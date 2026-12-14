@@ -37,18 +37,18 @@ def test_database_url_is_built_from_configured_settings() -> None:
     assert url == "postgresql+asyncpg://alice:s3cret@db.internal:6543/scribe"
 
 
-async def test_engine_targets_the_configured_database(settings: Settings) -> None:
-    engine = create_database_engine(settings)
+async def test_engine_targets_the_configured_database(app_settings: Settings) -> None:
+    engine = create_database_engine(app_settings)
 
     try:
         assert engine.url.drivername == "postgresql+asyncpg"
-        assert engine.url.database == settings.db_name
+        assert engine.url.database == app_settings.db_name
     finally:
         await engine.dispose()
 
 
-async def test_session_dependency_yields_an_async_session(settings: Settings) -> None:
-    app = create_app(settings)
+async def test_session_dependency_yields_an_async_session(app_settings: Settings) -> None:
+    app = create_app(app_settings)
     async with aclosing(get_db_session(Request({"type": "http", "app": app}))) as sessions:
         session = await anext(sessions)
 

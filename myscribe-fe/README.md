@@ -77,7 +77,9 @@ The Home view imports only `@/features/health` and renders the status states.
 `pnpm test` runs Vitest once in a jsdom environment via `vite.config.ts`. Test
 files sit beside the module they cover with a `.test.ts` suffix, and
 `src/test/setup.ts` registers Testing Library's DOM matchers. The command is
-part of `pnpm check`.
+part of `pnpm check`. The first test covers the existing route-error helper; the
+query-state hook and form schema tests named by the Projects work arrive with
+that feature.
 
 ## API configuration
 

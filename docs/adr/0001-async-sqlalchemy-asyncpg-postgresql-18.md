@@ -57,9 +57,10 @@ Use SQLAlchemy 2.x's asyncio extension with the asyncpg driver
 - Database-touching handlers are `async`, and a synchronous-only library must be
   wrapped (`run_sync` or a thread offload) at the boundary rather than called
   directly.
-- Tests can run without a database because no connection opens until a statement
-  runs; database readiness is verified operationally through Compose's health
-  check and the Alembic version check.
+- Database-free tests can run without a database because no connection opens
+  until a statement runs; tests marked `database` need the Compose database.
+  Database readiness is verified operationally through Compose's health check
+  and the Alembic version check.
 - Swapping drivers later means changing the URL convention and any assumptions
   about the async session; this decision is deliberate, not incidental.
 - Database startup and host-port recovery are operational steps in the root
