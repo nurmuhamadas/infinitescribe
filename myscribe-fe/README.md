@@ -69,8 +69,8 @@ The Home view imports only `@/features/health` and renders the status states.
 ## API configuration
 
 `VITE_API_BASE_URL` sets the API base URL and defaults to `/api/v1` when unset.
-The committed `.env.example` documents the variable and the absolute variant;
-copy it to `.env` only when a value needs to change. The dev server proxies
+The committed `.env.example` documents the variable and the absolute variant
+(see the root [runbook](../README.md#environment-setup)). The dev server proxies
 `/api` and `/health` to `http://localhost:8000`; an absolute base URL such as
 `http://localhost:8000/api/v1` bypasses the proxy and uses the backend CORS
 allow-list instead.
@@ -80,13 +80,11 @@ options: JSON response parsing, query parameters, per-request base URL
 overrides, and a typed `ApiError` carrying the HTTP status and parsed response
 body.
 
-## Manual smoke test
+## Running the full stack
 
-Start the backend (`cd myscribe-be && uv run uvicorn app.main:app --reload`) and
-the frontend (`pnpm dev`), then open http://localhost:5173. The Home view reports
-"Connected to the backend — health reports ok". Stop the backend and reload: the
-status shows "Backend unavailable (HTTP 502)" through the proxy, or "Backend
-unreachable" when the base URL points straight at the backend.
+The Home view needs the backend. Startup order, the expected connected state,
+failure states, and database port recovery live in the root
+[runbook](../README.md).
 
 ## Conventions
 
