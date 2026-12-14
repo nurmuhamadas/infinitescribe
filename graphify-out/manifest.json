@@ -30,8 +30,8 @@
     "semantic_hash": "e94970f883954c3c04ae8f54d44db6de"
   },
   "myscribe-be/app/db/migrations/env.py": {
-    "mtime": 1797241574.39715,
-    "seen": 1797241620.6876466,
+    "mtime": 1797245127.0356145,
+    "seen": 1797245127.725187,
     "ast_hash": "d477d6e128fdab4b2d26c77c93286677",
     "semantic_hash": ""
   },
@@ -54,10 +54,10 @@
     "semantic_hash": "77456873aee940755aa5ede20c82a920"
   },
   "myscribe-be/app/models/__init__.py": {
-    "mtime": 1797218340.2468863,
-    "seen": 1797222932.0657315,
-    "ast_hash": "1a37c5910371d6e53d286b85e90afc29",
-    "semantic_hash": "1a37c5910371d6e53d286b85e90afc29"
+    "mtime": 1797245361.484748,
+    "seen": 1797245718.6209188,
+    "ast_hash": "a1bd864136335194e5a7ae9a52ec3cca",
+    "semantic_hash": ""
   },
   "myscribe-be/app/routers/__init__.py": {
     "mtime": 1797215502.8976521,
@@ -72,10 +72,10 @@
     "semantic_hash": "9a67eab4a621a92feeae05f84ab5c2b6"
   },
   "myscribe-be/app/routers/v1.py": {
-    "mtime": 1797215502.8980289,
-    "seen": 1797222932.0657375,
-    "ast_hash": "dc41f0e5481468e6ab124294593f7068",
-    "semantic_hash": "dc41f0e5481468e6ab124294593f7068"
+    "mtime": 1797245361.484748,
+    "seen": 1797245718.6209283,
+    "ast_hash": "d19764d93ff02248754babd34e992461",
+    "semantic_hash": ""
   },
   "myscribe-be/app/schemas/__init__.py": {
     "mtime": 1797215502.8980289,
@@ -108,8 +108,8 @@
     "semantic_hash": "59abf2801fe340120ad8207028793acd"
   },
   "myscribe-be/pyproject.toml": {
-    "mtime": 1797241589.0764167,
-    "seen": 1797241620.6876621,
+    "mtime": 1797245127.0356145,
+    "seen": 1797245127.7252066,
     "ast_hash": "7e9ce5730bde1d17b06f6898407f7d25",
     "semantic_hash": ""
   },
@@ -120,14 +120,14 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "myscribe-be/tests/conftest.py": {
-    "mtime": 1797244581.433645,
-    "seen": 1797244645.9808624,
+    "mtime": 1797245127.0356145,
+    "seen": 1797245127.725211,
     "ast_hash": "d770910c6d21d8032a373e0b9d6b3137",
     "semantic_hash": ""
   },
   "myscribe-be/tests/support.py": {
-    "mtime": 1797244581.433645,
-    "seen": 1797244645.9808655,
+    "mtime": 1797245127.0356145,
+    "seen": 1797245127.7252133,
     "ast_hash": "27467c62119a94cded98ccecda92eab7",
     "semantic_hash": ""
   },
@@ -138,8 +138,8 @@
     "semantic_hash": "8212a64d014b64abbb9f6a2aa13687d9"
   },
   "myscribe-be/tests/test_database.py": {
-    "mtime": 1797244587.1017747,
-    "seen": 1797244645.980869,
+    "mtime": 1797245127.0356145,
+    "seen": 1797245127.725217,
     "ast_hash": "f7ee7caeb0264cb2e021447c3249c5f1",
     "semantic_hash": ""
   },
@@ -168,8 +168,8 @@
     "semantic_hash": "7855972ec5228536cbfa8094128081ed"
   },
   "myscribe-fe/package.json": {
-    "mtime": 1797241317.236235,
-    "seen": 1797241375.821988,
+    "mtime": 1797245127.0356145,
+    "seen": 1797245127.7252264,
     "ast_hash": "6928f463e847a17f5255634f84f5a8bd",
     "semantic_hash": ""
   },
@@ -186,10 +186,10 @@
     "semantic_hash": "4415f5207b7b0346b34500d58ae31683"
   },
   "myscribe-fe/src/components/layout/app-layout.tsx": {
-    "mtime": 1797216296.700964,
-    "seen": 1797222932.0657697,
-    "ast_hash": "fbbd6786f8ab4e1e6f13f09173219c91",
-    "semantic_hash": "fbbd6786f8ab4e1e6f13f09173219c91"
+    "mtime": 1797245505.1241899,
+    "seen": 1797245718.620957,
+    "ast_hash": "7de4f4f609a57a264961e2ee3e2c7688",
+    "semantic_hash": ""
   },
   "myscribe-fe/src/components/layout/index.ts": {
     "mtime": 1797216296.7010694,
@@ -240,10 +240,10 @@
     "semantic_hash": "9328d1c3261fe6da083a501c9637bd80"
   },
   "myscribe-fe/src/index.css": {
-    "mtime": 1797216296.7010694,
-    "seen": 1797222932.0657835,
-    "ast_hash": "3ed83ac23e5871d4c43945ad5df4b682",
-    "semantic_hash": "3ed83ac23e5871d4c43945ad5df4b682"
+    "mtime": 1797245505.1241899,
+    "seen": 1797245718.6209884,
+    "ast_hash": "fc3fbf68fd2cd922140b2d277ac669b5",
+    "semantic_hash": ""
   },
   "myscribe-fe/src/lib/http-client.ts": {
     "mtime": 1797218340.251652,
@@ -282,10 +282,10 @@
     "semantic_hash": "3cb2d063c33c1dbc7214289bb0339f41"
   },
   "myscribe-fe/src/routes/index.tsx": {
-    "mtime": 1797216296.7010694,
-    "seen": 1797222932.0657952,
-    "ast_hash": "4f6023eb2ca3a0e0087a14ada042b716",
-    "semantic_hash": "4f6023eb2ca3a0e0087a14ada042b716"
+    "mtime": 1797245505.1241899,
+    "seen": 1797245718.620997,
+    "ast_hash": "4ea04e3d785269b33f081452f9d9bcf6",
+    "semantic_hash": ""
   },
   "myscribe-fe/src/utils/route-error.ts": {
     "mtime": 1797216296.701174,
@@ -330,8 +330,8 @@
     "semantic_hash": "c15841775d4a12104e43d6dd688c89ed"
   },
   "myscribe-fe/vite.config.ts": {
-    "mtime": 1797241317.235235,
-    "seen": 1797241375.822024,
+    "mtime": 1797245127.0371118,
+    "seen": 1797245127.7252667,
     "ast_hash": "83e4af3bae34a9096d7c223fa6ac17ec",
     "semantic_hash": ""
   },
@@ -354,14 +354,14 @@
     "semantic_hash": "8048a427a122a992851f86ef419f3826"
   },
   "README.md": {
-    "mtime": 1797244604.8861787,
-    "seen": 1797244645.9809158,
+    "mtime": 1797245127.0342107,
+    "seen": 1797245127.7252748,
     "ast_hash": "537f1434be94f18353a0d8fb34639697",
     "semantic_hash": ""
   },
   "docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md": {
-    "mtime": 1797244604.8861787,
-    "seen": 1797244645.980918,
+    "mtime": 1797245127.0342107,
+    "seen": 1797245127.7252772,
     "ast_hash": "6e19ca7c73b200606b23d585c53a4506",
     "semantic_hash": ""
   },
@@ -384,15 +384,15 @@
     "semantic_hash": "4716865899d4a79cdc3a4475f6d32167"
   },
   "myscribe-be/README.md": {
-    "mtime": 1797244604.8911788,
-    "seen": 1797244645.9809232,
-    "ast_hash": "9adc44d5a98b22626383646d3b42721a",
+    "mtime": 1797245713.7916536,
+    "seen": 1797245718.6210213,
+    "ast_hash": "0f9f647e89db42dedb0d6fb62971302e",
     "semantic_hash": ""
   },
   "myscribe-fe/README.md": {
-    "mtime": 1797244604.8861787,
-    "seen": 1797244645.9809253,
-    "ast_hash": "2640013af6dab2c5d70283888f6594f7",
+    "mtime": 1797245539.409765,
+    "seen": 1797245718.6210234,
+    "ast_hash": "8dbc8b17518c7e06628a7f588493f3bf",
     "semantic_hash": ""
   },
   "myscribe-fe/index.html": {
@@ -408,20 +408,20 @@
     "semantic_hash": "9fd58be50fcdd0fdcf58f0f5ceedc539"
   },
   "myscribe-be/tests/test_test_database.py": {
-    "mtime": 1797244587.1017747,
-    "seen": 1797244645.980874,
+    "mtime": 1797245127.0356145,
+    "seen": 1797245127.7252216,
     "ast_hash": "dadc0b4a672d4c5fd072943566e40bb6",
     "semantic_hash": ""
   },
   "myscribe-fe/src/test/setup.ts": {
-    "mtime": 1797241574.4001503,
-    "seen": 1797241620.6876976,
+    "mtime": 1797245127.0371118,
+    "seen": 1797245127.7252529,
     "ast_hash": "85851d673825900fe154904acd98f6ce",
     "semantic_hash": ""
   },
   "myscribe-fe/src/utils/route-error.test.ts": {
-    "mtime": 1797241301.3289125,
-    "seen": 1797241375.8220136,
+    "mtime": 1797245127.0371118,
+    "seen": 1797245127.7252555,
     "ast_hash": "c379e9d62ca7adf1a21cb1dfaed2375b",
     "semantic_hash": ""
   },
@@ -431,9 +431,111 @@
     "ast_hash": "ead882e96ac349cde337a34a0a3b22a4",
     "semantic_hash": ""
   },
+  "project UI reference.png": {
+    "mtime": 1797245017.8056028,
+    "seen": 1797245127.7252922,
+    "ast_hash": "a2ee572ed7624142cff400903c5c310e",
+    "semantic_hash": ""
+  },
+  "myscribe-be/app/db/migrations/versions/a5d455a01e50_add_projects_table.py": {
+    "mtime": 1797245375.290985,
+    "seen": 1797245718.6209116,
+    "ast_hash": "b1984c5f8b29ee11276a840a24b69c15",
+    "semantic_hash": ""
+  },
+  "myscribe-be/app/models/project.py": {
+    "mtime": 1797245354.575629,
+    "seen": 1797245718.6209214,
+    "ast_hash": "53da671220270bc61991a659fd0683e0",
+    "semantic_hash": ""
+  },
+  "myscribe-be/app/routers/projects.py": {
+    "mtime": 1797245354.579629,
+    "seen": 1797245718.620926,
+    "ast_hash": "3eccce1fd93f1c556daba063a3862daa",
+    "semantic_hash": ""
+  },
+  "myscribe-be/app/schemas/project.py": {
+    "mtime": 1797245354.579629,
+    "seen": 1797245718.6209333,
+    "ast_hash": "020abd33e017d4737876245001c95c88",
+    "semantic_hash": ""
+  },
+  "myscribe-be/app/services/projects.py": {
+    "mtime": 1797245433.887119,
+    "seen": 1797245718.6209364,
+    "ast_hash": "15c20118fd02d79576ca7bd0eff8d620",
+    "semantic_hash": ""
+  },
+  "myscribe-be/tests/test_projects.py": {
+    "mtime": 1797245385.70312,
+    "seen": 1797245718.620947,
+    "ast_hash": "bd7ae7d500c305c29742ad2792c4952a",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/components/ui/alert.tsx": {
+    "mtime": 1797245508.9542542,
+    "seen": 1797245718.6209602,
+    "ast_hash": "f1ce4b4118d024c33c6b00b21f50f8bf",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/components/ui/skeleton.tsx": {
+    "mtime": 1797245508.9652543,
+    "seen": 1797245718.6209636,
+    "ast_hash": "517cfb08ecf74686fbeb6a4bb7fcb5d8",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/features/projects/api/fetch-projects.ts": {
+    "mtime": 1797245482.7968137,
+    "seen": 1797245718.6209724,
+    "ast_hash": "f63083d19e989eb9bd17fdc18758bf83",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/features/projects/components/project-card-skeleton.tsx": {
+    "mtime": 1797245578.5375857,
+    "seen": 1797245718.6209745,
+    "ast_hash": "9c5dd794e08d706c905656f3386c5f0c",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/features/projects/components/project-card.tsx": {
+    "mtime": 1797245582.2404797,
+    "seen": 1797245718.6209764,
+    "ast_hash": "6d3dd325355cdae3652fa83e00aadfb2",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/features/projects/components/projects-list.tsx": {
+    "mtime": 1797245493.488994,
+    "seen": 1797245718.6209788,
+    "ast_hash": "6e6bc0654784a196f8db95e27135908a",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/features/projects/hooks/use-projects.ts": {
+    "mtime": 1797245482.8008137,
+    "seen": 1797245718.6209807,
+    "ast_hash": "a50930bb41eca2980cf7d690e4100ac2",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/features/projects/index.ts": {
+    "mtime": 1797245493.488994,
+    "seen": 1797245718.6209838,
+    "ast_hash": "3a3e34358bece3f296bb93bed06cfe16",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/features/projects/types/project.ts": {
+    "mtime": 1797245482.7968137,
+    "seen": 1797245718.6209862,
+    "ast_hash": "eb4dbbf3f02ffc9e30e653db2fd8ff25",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/views/projects.tsx": {
+    "mtime": 1797245493.492994,
+    "seen": 1797245718.6210036,
+    "ast_hash": "41632868cb81b6d92e89d632cd948594",
+    "semantic_hash": ""
+  },
   "myscribe-fe/pnpm-lock.yaml": {
-    "mtime": 1797241309.3000743,
-    "seen": 1797241375.8220446,
+    "mtime": 1797245127.0371118,
+    "seen": 1797245127.7252948,
     "ast_hash": "f8ac0b93bcb7645ef745ac5105596f61",
     "semantic_hash": ""
   }
