@@ -73,6 +73,12 @@ export default tseslint.config(
   },
   js.configs.recommended,
   {
+    files: ['**/*.{js,mjs,cjs}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     extends: [
       ...tseslint.configs.strictTypeChecked,

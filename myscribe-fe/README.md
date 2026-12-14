@@ -8,7 +8,9 @@ headings, large radius).
 ## Prerequisites
 
 - Node 24.24.0 — use `nvm use` in this directory (see `.nvmrc`); it does not
-  change your global Node default.
+  change your global Node default. The preinstall check in
+  `scripts/check-node-version.mjs` fails an install on another Node version
+  instead of letting it succeed quietly.
 - pnpm 12.28.0.
 
 ## Commands
@@ -16,6 +18,7 @@ headings, large radius).
 ```sh
 pnpm install       # install dependencies
 pnpm dev           # start the Vite dev server
+pnpm check         # run every required gate in order
 pnpm build         # type check, then build for production
 pnpm typecheck     # TypeScript only
 pnpm lint          # ESLint, zero warnings allowed
@@ -24,7 +27,8 @@ pnpm format:check  # verify formatting
 pnpm preview       # serve the production build locally
 ```
 
-The required gates are `pnpm typecheck`, `pnpm lint`, and `pnpm build`.
+`pnpm check` runs the required gates: `format:check`, `lint`, `typecheck`, then
+`build`. Run it before opening a PR.
 
 ## Structure
 
