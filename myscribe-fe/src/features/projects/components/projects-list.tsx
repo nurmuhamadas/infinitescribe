@@ -1,16 +1,12 @@
-import {
-  FolderDashedIcon,
-  PlusIcon,
-  WarningCircleIcon,
-} from '@phosphor-icons/react'
+import { FolderDashedIcon, PlusIcon } from '@phosphor-icons/react'
 
 import { AppState } from '@/components/app-state'
 import { Button } from '@/components/ui/button'
-import { ApiError } from '@/lib/http-client'
 
 import { useProjects } from '../hooks/use-projects'
 import { ProjectCard } from './project-card'
 import { ProjectCardSkeleton } from './project-card-skeleton'
+import { ProjectsQueryError } from './projects-query-error'
 
 const gridClassName = 'grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3'
 
@@ -49,39 +45,6 @@ function ProjectsEmpty({ onCreateProject }: ProjectsEmptyProps) {
   )
 }
 
-interface ProjectsErrorProps {
-  error: unknown
-  onRetry: () => void
-  isRetrying: boolean
-}
-
-function ProjectsError({ error, onRetry, isRetrying }: ProjectsErrorProps) {
-  const reason =
-    error instanceof ApiError
-      ? `The server answered with HTTP ${String(error.status)}.`
-      : 'The server could not be reached.'
-
-  return (
-    <AppState
-      role="alert"
-      className="border-solid border-destructive/30 bg-destructive/5"
-      icon={<WarningCircleIcon className="text-destructive" />}
-      title="Could not load projects"
-      description={`${reason} Try again in a moment.`}
-      primaryAction={
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onRetry}
-          disabled={isRetrying}
-        >
-          {isRetrying ? 'Retrying…' : 'Retry'}
-        </Button>
-      }
-    />
-  )
-}
-
 export interface ProjectsListProps {
   onCreateProject?: (() => void) | undefined
 }
@@ -95,7 +58,8 @@ export function ProjectsList({ onCreateProject }: ProjectsListProps) {
 
   if (isError) {
     return (
-      <ProjectsError
+      <ProjectsQueryError
+        title="Could not load projects"
         error={error}
         isRetrying={isFetching}
         onRetry={() => {
