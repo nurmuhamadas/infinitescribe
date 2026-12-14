@@ -9,20 +9,11 @@ export type QueryParameters =
       QueryParameterValue | null | undefined | readonly QueryParameterValue[]
     >
 
-export interface HttpClientOptions {
-  /** Base URL for every request. An absolute or root-relative value is allowed. */
-  baseUrl?: string
-  headers?: HeadersInit
-  fetch?: typeof globalThis.fetch
-}
-
 export interface RequestOptions extends Omit<
   RequestInit,
-  'body' | 'headers' | 'method'
+  'headers' | 'method'
 > {
   headers?: HeadersInit
-  /** JSON request body. Sets `Content-Type: application/json`. */
-  json?: unknown
   method?: string
   /** Query string parameters. `null` and `undefined` values are skipped. */
   searchParams?: QueryParameters
@@ -98,46 +89,26 @@ function buildUrl(
 
 export class HttpClient {
   readonly #baseUrl: string
-  readonly #defaultHeaders: HeadersInit | undefined
-  readonly #fetch: typeof globalThis.fetch
 
-  constructor({
-    baseUrl = '',
-    headers,
-    fetch: fetchImplementation,
-  }: HttpClientOptions = {}) {
+  constructor(baseUrl = '') {
     this.#baseUrl = baseUrl
-    this.#defaultHeaders = headers
-    this.#fetch = (fetchImplementation ?? globalThis.fetch).bind(globalThis)
   }
 
   async request<T = unknown>(
     path: string,
     options: RequestOptions = {},
   ): Promise<T> {
-    const {
-      baseUrl = this.#baseUrl,
-      json,
-      searchParams,
-      headers,
-      ...init
-    } = options
-    const requestHeaders = new Headers(this.#defaultHeaders)
-    new Headers(headers).forEach((value, key) => {
-      requestHeaders.set(key, value)
-    })
+    const { baseUrl = this.#baseUrl, searchParams, headers, ...init } = options
+    const requestHeaders = new Headers(headers)
     requestHeaders.set('Accept', 'application/json')
 
-    const body = json === undefined ? undefined : JSON.stringify(json)
-    if (body !== undefined) {
-      requestHeaders.set('Content-Type', 'application/json')
-    }
-
-    const response = await this.#fetch(buildUrl(path, baseUrl, searchParams), {
-      ...init,
-      headers: requestHeaders,
-      ...(body === undefined ? {} : { body }),
-    })
+    const response = await globalThis.fetch(
+      buildUrl(path, baseUrl, searchParams),
+      {
+        ...init,
+        headers: requestHeaders,
+      },
+    )
     const responseBody = await readBody(response)
 
     if (!response.ok) {
@@ -153,35 +124,7 @@ export class HttpClient {
   ): Promise<T> {
     return this.request<T>(path, { ...options, method: 'GET' })
   }
-
-  post<T = unknown>(
-    path: string,
-    options: Omit<RequestOptions, 'method'> = {},
-  ): Promise<T> {
-    return this.request<T>(path, { ...options, method: 'POST' })
-  }
-
-  put<T = unknown>(
-    path: string,
-    options: Omit<RequestOptions, 'method'> = {},
-  ): Promise<T> {
-    return this.request<T>(path, { ...options, method: 'PUT' })
-  }
-
-  patch<T = unknown>(
-    path: string,
-    options: Omit<RequestOptions, 'method'> = {},
-  ): Promise<T> {
-    return this.request<T>(path, { ...options, method: 'PATCH' })
-  }
-
-  delete<T = unknown>(
-    path: string,
-    options: Omit<RequestOptions, 'method'> = {},
-  ): Promise<T> {
-    return this.request<T>(path, { ...options, method: 'DELETE' })
-  }
 }
 
 /** Shared client pointed at the versioned API base URL from the app config. */
-export const httpClient = new HttpClient({ baseUrl: appConfig.apiBaseUrl })
+export const httpClient = new HttpClient(appConfig.apiBaseUrl)

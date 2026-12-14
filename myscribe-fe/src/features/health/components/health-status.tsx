@@ -34,8 +34,9 @@ export function HealthStatus() {
           aria-hidden="true"
         />
         <span>
-          Backend unreachable
-          {error instanceof ApiError ? ` (HTTP ${String(error.status)})` : ''}
+          {error instanceof ApiError
+            ? `Backend unavailable (HTTP ${String(error.status)})`
+            : 'Backend unreachable'}
         </span>
       </p>
     )
