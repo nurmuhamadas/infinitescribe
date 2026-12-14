@@ -30,10 +30,10 @@
     "semantic_hash": "e94970f883954c3c04ae8f54d44db6de"
   },
   "myscribe-be/app/db/migrations/env.py": {
-    "mtime": 1797218340.246263,
-    "seen": 1797222932.0657237,
-    "ast_hash": "7abe86b157756be17aa47e0889f78142",
-    "semantic_hash": "7abe86b157756be17aa47e0889f78142"
+    "mtime": 1797241574.39715,
+    "seen": 1797241620.6876466,
+    "ast_hash": "d477d6e128fdab4b2d26c77c93286677",
+    "semantic_hash": ""
   },
   "myscribe-be/app/db/session.py": {
     "mtime": 1797218340.2466378,
@@ -108,10 +108,10 @@
     "semantic_hash": "59abf2801fe340120ad8207028793acd"
   },
   "myscribe-be/pyproject.toml": {
-    "mtime": 1797218340.2472572,
-    "seen": 1797222932.0657468,
-    "ast_hash": "38812308e7aad7a0c92f39c4681cf015",
-    "semantic_hash": "38812308e7aad7a0c92f39c4681cf015"
+    "mtime": 1797241589.0764167,
+    "seen": 1797241620.6876621,
+    "ast_hash": "7e9ce5730bde1d17b06f6898407f7d25",
+    "semantic_hash": ""
   },
   "myscribe-be/tests/__init__.py": {
     "mtime": 1797215502.8983054,
@@ -120,16 +120,16 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "myscribe-be/tests/conftest.py": {
-    "mtime": 1797215502.8985639,
-    "seen": 1797222932.0657504,
-    "ast_hash": "db16707ecf042a688076d36561730291",
-    "semantic_hash": "db16707ecf042a688076d36561730291"
+    "mtime": 1797244581.433645,
+    "seen": 1797244645.9808624,
+    "ast_hash": "d770910c6d21d8032a373e0b9d6b3137",
+    "semantic_hash": ""
   },
   "myscribe-be/tests/support.py": {
-    "mtime": 1797215502.8985639,
-    "seen": 1797222932.0657525,
-    "ast_hash": "1c73e91328c7ab89995060cba6578974",
-    "semantic_hash": "1c73e91328c7ab89995060cba6578974"
+    "mtime": 1797244581.433645,
+    "seen": 1797244645.9808655,
+    "ast_hash": "27467c62119a94cded98ccecda92eab7",
+    "semantic_hash": ""
   },
   "myscribe-be/tests/test_cors.py": {
     "mtime": 1797215502.8985639,
@@ -138,10 +138,10 @@
     "semantic_hash": "8212a64d014b64abbb9f6a2aa13687d9"
   },
   "myscribe-be/tests/test_database.py": {
-    "mtime": 1797218340.2473772,
-    "seen": 1797222932.0657563,
-    "ast_hash": "f9a0905265455ac705566e74e5f04bd6",
-    "semantic_hash": "f9a0905265455ac705566e74e5f04bd6"
+    "mtime": 1797244587.1017747,
+    "seen": 1797244645.980869,
+    "ast_hash": "f7ee7caeb0264cb2e021447c3249c5f1",
+    "semantic_hash": ""
   },
   "myscribe-be/tests/test_health.py": {
     "mtime": 1797215502.8985639,
@@ -168,10 +168,10 @@
     "semantic_hash": "7855972ec5228536cbfa8094128081ed"
   },
   "myscribe-fe/package.json": {
-    "mtime": 1797222188.9518862,
-    "seen": 1797222932.0657642,
-    "ast_hash": "324fa15c977c0f65fb762610bef4a106",
-    "semantic_hash": "324fa15c977c0f65fb762610bef4a106"
+    "mtime": 1797241317.236235,
+    "seen": 1797241375.821988,
+    "ast_hash": "6928f463e847a17f5255634f84f5a8bd",
+    "semantic_hash": ""
   },
   "myscribe-fe/prettier.config.js": {
     "mtime": 1797216296.7004895,
@@ -330,10 +330,10 @@
     "semantic_hash": "c15841775d4a12104e43d6dd688c89ed"
   },
   "myscribe-fe/vite.config.ts": {
-    "mtime": 1797218340.2520752,
-    "seen": 1797222932.065807,
-    "ast_hash": "9f6ffcc03ebfe4dc2561b8fe48ca5b60",
-    "semantic_hash": "9f6ffcc03ebfe4dc2561b8fe48ca5b60"
+    "mtime": 1797241317.235235,
+    "seen": 1797241375.822024,
+    "ast_hash": "83e4af3bae34a9096d7c223fa6ac17ec",
+    "semantic_hash": ""
   },
   "skills-lock.json": {
     "mtime": 1797208173.5862958,
@@ -354,16 +354,16 @@
     "semantic_hash": "8048a427a122a992851f86ef419f3826"
   },
   "README.md": {
-    "mtime": 1797222655.7397838,
-    "seen": 1797222932.0658133,
-    "ast_hash": "542d85bf37713e7d95a4119d0495474c",
-    "semantic_hash": "542d85bf37713e7d95a4119d0495474c"
+    "mtime": 1797244604.8861787,
+    "seen": 1797244645.9809158,
+    "ast_hash": "537f1434be94f18353a0d8fb34639697",
+    "semantic_hash": ""
   },
   "docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md": {
-    "mtime": 1797222655.7397838,
-    "seen": 1797222932.065815,
-    "ast_hash": "81b95e49ee30de785b38b29d776d3de0",
-    "semantic_hash": "81b95e49ee30de785b38b29d776d3de0"
+    "mtime": 1797244604.8861787,
+    "seen": 1797244645.980918,
+    "ast_hash": "6e19ca7c73b200606b23d585c53a4506",
+    "semantic_hash": ""
   },
   "docs/agents/domain.md": {
     "mtime": 1797162179.728802,
@@ -384,16 +384,16 @@
     "semantic_hash": "4716865899d4a79cdc3a4475f6d32167"
   },
   "myscribe-be/README.md": {
-    "mtime": 1797222655.7397838,
-    "seen": 1797222932.0658202,
-    "ast_hash": "7cbd7e4ac278097b1eda17884409cc8b",
-    "semantic_hash": "7cbd7e4ac278097b1eda17884409cc8b"
+    "mtime": 1797244604.8911788,
+    "seen": 1797244645.9809232,
+    "ast_hash": "9adc44d5a98b22626383646d3b42721a",
+    "semantic_hash": ""
   },
   "myscribe-fe/README.md": {
-    "mtime": 1797222655.7397838,
-    "seen": 1797222932.0658221,
-    "ast_hash": "728cef3d0b7f5b192e2c78d6e2c7113b",
-    "semantic_hash": "728cef3d0b7f5b192e2c78d6e2c7113b"
+    "mtime": 1797244604.8861787,
+    "seen": 1797244645.9809253,
+    "ast_hash": "2640013af6dab2c5d70283888f6594f7",
+    "semantic_hash": ""
   },
   "myscribe-fe/index.html": {
     "mtime": 1797216296.698753,
@@ -407,10 +407,34 @@
     "ast_hash": "9fd58be50fcdd0fdcf58f0f5ceedc539",
     "semantic_hash": "9fd58be50fcdd0fdcf58f0f5ceedc539"
   },
+  "myscribe-be/tests/test_test_database.py": {
+    "mtime": 1797244587.1017747,
+    "seen": 1797244645.980874,
+    "ast_hash": "dadc0b4a672d4c5fd072943566e40bb6",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/test/setup.ts": {
+    "mtime": 1797241574.4001503,
+    "seen": 1797241620.6876976,
+    "ast_hash": "85851d673825900fe154904acd98f6ce",
+    "semantic_hash": ""
+  },
+  "myscribe-fe/src/utils/route-error.test.ts": {
+    "mtime": 1797241301.3289125,
+    "seen": 1797241375.8220136,
+    "ast_hash": "c379e9d62ca7adf1a21cb1dfaed2375b",
+    "semantic_hash": ""
+  },
+  "GLOSSARY.md": {
+    "mtime": 1797234032.8332705,
+    "seen": 1797241375.8220298,
+    "ast_hash": "ead882e96ac349cde337a34a0a3b22a4",
+    "semantic_hash": ""
+  },
   "myscribe-fe/pnpm-lock.yaml": {
-    "mtime": 1797218340.2505908,
-    "seen": 1797222947.4434168,
-    "ast_hash": "d24162bf3399039889e4f091a3704065",
+    "mtime": 1797241309.3000743,
+    "seen": 1797241375.8220446,
+    "ast_hash": "f8ac0b93bcb7645ef745ac5105596f61",
     "semantic_hash": ""
   }
 }

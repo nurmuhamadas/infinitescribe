@@ -38,7 +38,8 @@ uv run alembic current
 
 No migrations exist yet; the version check succeeds against the running database and reports nothing. `alembic revision --autogenerate` sees models through `app/models/__init__.py`, so every model module must be imported there. Generated revisions are linted and formatted by the `ruff` hooks in `alembic.ini`.
 
-The backend builds an async SQLAlchemy engine and a session factory at startup and disposes the engine on shutdown, including when shutdown is triggered by an error. Handlers get a session from `app.dependencies.get_db_session`; the session commits when the request succeeds and rolls back when it raises, so handlers never manage the transaction boundary themselves. No connection opens until a statement runs, so the app and its tests run with no database running.
+The backend builds an async SQLAlchemy engine and a session factory at startup and disposes the engine on shutdown, including when shutdown is triggered by an error. Handlers get a session from `app.dependencies.get_db_session`; the session commits when the request succeeds and rolls back when it raises, so handlers never manage the transaction boundary themselves. No connection opens until a statement runs, so the app and its database-free
+tests run with no database running.
 
 The async SQLAlchemy, asyncpg, and PostgreSQL 18 choice is recorded in [ADR-0001](../docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md).
 
@@ -50,6 +51,12 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 ```
+
+`uv run pytest -m "not database"` runs the unit tests without PostgreSQL. Tests
+marked `database` need the Compose database: a session-scoped fixture creates a
+disposable `myscribe_test` database, runs Alembic to head, and drops it when the
+session ends, while application tables are truncated between tests. Plain
+`uv run pytest` collects those tests too, so it requires the database.
 
 ## Layout
 
