@@ -176,3 +176,111 @@ async def test_project_descriptions_must_be_trimmed_and_one_to_two_hundred_chara
     description: str,
 ) -> None:
     await expect_rejected(db_session, Project(name="Alpha", description=description))
+
+
+async def test_create_project_returns_201_with_zero_count_project(
+    database_client: AsyncClient,
+) -> None:
+    response = await database_client.post(
+        PROJECTS_PATH,
+        json={"name": "Alpha", "description": "First project"},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert set(body) == {
+        "id",
+        "name",
+        "description",
+        "folder_count",
+        "item_count",
+        "created_at",
+        "updated_at",
+    }
+    assert UUID(body["id"]).version == 7
+    assert body["name"] == "Alpha"
+    assert body["description"] == "First project"
+    assert body["folder_count"] == 0
+    assert body["item_count"] == 0
+    assert datetime.fromisoformat(body["created_at"]).utcoffset() == timedelta(0)
+    assert datetime.fromisoformat(body["updated_at"]).utcoffset() == timedelta(0)
+
+
+async def test_create_project_trims_name_and_description(
+    database_client: AsyncClient,
+) -> None:
+    response = await database_client.post(
+        PROJECTS_PATH,
+        json={"name": "  Alpha \n", "description": "\tFirst project  "},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["name"] == "Alpha"
+    assert body["description"] == "First project"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"name": "Alpha"},
+        {"name": "Alpha", "description": None},
+        {"name": "Alpha", "description": ""},
+        {"name": "Alpha", "description": "   \t\n "},
+    ],
+)
+async def test_create_project_stores_empty_or_missing_description_as_null(
+    database_client: AsyncClient,
+    payload: dict[str, object],
+) -> None:
+    response = await database_client.post(PROJECTS_PATH, json=payload)
+
+    assert response.status_code == 201
+    assert response.json()["description"] is None
+
+
+@pytest.mark.parametrize(
+    ("name", "description"),
+    [
+        ("A", None),
+        ("a" * 60, "b" * 200),
+        (f" {'a' * 60} ", f" {'b' * 200} "),
+    ],
+)
+async def test_create_project_accepts_length_boundaries(
+    database_client: AsyncClient,
+    name: str,
+    description: str | None,
+) -> None:
+    response = await database_client.post(
+        PROJECTS_PATH,
+        json={"name": name, "description": description},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["name"] == name.strip()
+    assert body["description"] == (description.strip() if description is not None else None)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"name": None},
+        {"name": ""},
+        {"name": "   \t\n "},
+        {"name": "a" * 61},
+        {"name": "Alpha", "description": "b" * 201},
+    ],
+)
+async def test_create_project_rejects_invalid_payloads_with_422(
+    database_client: AsyncClient,
+    payload: dict[str, object],
+) -> None:
+    response = await database_client.post(PROJECTS_PATH, json=payload)
+
+    assert response.status_code == 422
+    body = response.json()
+    assert isinstance(body["detail"], list)
+    assert len(body["detail"]) >= 1

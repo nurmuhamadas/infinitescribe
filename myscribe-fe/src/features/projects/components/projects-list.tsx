@@ -1,4 +1,8 @@
-import { FolderDashedIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import {
+  FolderDashedIcon,
+  PlusIcon,
+  WarningCircleIcon,
+} from '@phosphor-icons/react'
 
 import { AppState } from '@/components/app-state'
 import { Button } from '@/components/ui/button'
@@ -23,12 +27,24 @@ function ProjectsLoading() {
   )
 }
 
-function ProjectsEmpty() {
+interface ProjectsEmptyProps {
+  onCreateProject?: (() => void) | undefined
+}
+
+function ProjectsEmpty({ onCreateProject }: ProjectsEmptyProps) {
   return (
     <AppState
       icon={<FolderDashedIcon />}
       title="No projects yet"
       description="Projects you create will appear here, ready for transcription work."
+      primaryAction={
+        onCreateProject !== undefined ? (
+          <Button type="button" onClick={onCreateProject}>
+            <PlusIcon />
+            Create project
+          </Button>
+        ) : undefined
+      }
     />
   )
 }
@@ -66,7 +82,11 @@ function ProjectsError({ error, onRetry, isRetrying }: ProjectsErrorProps) {
   )
 }
 
-export function ProjectsList() {
+export interface ProjectsListProps {
+  onCreateProject?: (() => void) | undefined
+}
+
+export function ProjectsList({ onCreateProject }: ProjectsListProps) {
   const { data, error, isError, isFetching, isPending, refetch } = useProjects()
 
   if (isPending) {
@@ -86,7 +106,7 @@ export function ProjectsList() {
   }
 
   if (data.items.length === 0) {
-    return <ProjectsEmpty />
+    return <ProjectsEmpty onCreateProject={onCreateProject} />
   }
 
   return (
