@@ -2,6 +2,7 @@ from functools import lru_cache
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
 
 
 class Settings(BaseSettings):
@@ -17,6 +18,24 @@ class Settings(BaseSettings):
     app_name: str = "MyScribe API"
     api_v1_prefix: str = "/api/v1"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+
+    db_host: str = "localhost"
+    db_port: int = 5432
+    db_name: str = "myscribe"
+    db_user: str = "myscribe"
+    db_password: str = "myscribe"  # noqa: S105 - local development default
+
+    @property
+    def database_url(self) -> URL:
+        """Async SQLAlchemy URL assembled from the database settings."""
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.db_user,
+            password=self.db_password,
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+        )
 
 
 @lru_cache
