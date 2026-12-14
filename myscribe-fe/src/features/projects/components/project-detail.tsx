@@ -1,7 +1,6 @@
-import { FolderSimpleIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { FolderSimpleIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
-import { AppState } from '@/components/app-state'
 import { NotFound } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +15,7 @@ import { ApiError } from '@/lib/http-client'
 import { cn } from '@/lib/utils'
 
 import { useProject } from '../hooks/use-project'
+import { ProjectsQueryError } from './projects-query-error'
 
 interface ProjectDetailProps {
   projectId: string
@@ -50,45 +50,6 @@ function ProjectDetailLoading() {
   )
 }
 
-interface ProjectDetailErrorProps {
-  error: unknown
-  onRetry: () => void
-  isRetrying: boolean
-}
-
-function ProjectDetailError({
-  error,
-  onRetry,
-  isRetrying,
-}: ProjectDetailErrorProps) {
-  const reason =
-    error instanceof ApiError
-      ? `The server answered with HTTP ${String(error.status)}.`
-      : 'The server could not be reached.'
-
-  return (
-    <section className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-24">
-      <AppState
-        role="alert"
-        className="border-solid border-destructive/30 bg-destructive/5"
-        icon={<WarningCircleIcon className="text-destructive" />}
-        title="Could not load project"
-        description={`${reason} Try again in a moment.`}
-        primaryAction={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onRetry}
-            disabled={isRetrying}
-          >
-            {isRetrying ? 'Retrying…' : 'Retry'}
-          </Button>
-        }
-      />
-    </section>
-  )
-}
-
 function FoldersEmptyMessage() {
   return <p className="text-sm text-muted-foreground italic">No folders yet</p>
 }
@@ -118,13 +79,16 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
     }
 
     return (
-      <ProjectDetailError
-        error={error}
-        isRetrying={isFetching}
-        onRetry={() => {
-          void refetch()
-        }}
-      />
+      <section className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-24">
+        <ProjectsQueryError
+          title="Could not load project"
+          error={error}
+          isRetrying={isFetching}
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </section>
     )
   }
 
