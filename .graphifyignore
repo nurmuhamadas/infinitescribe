@@ -1,0 +1,5 @@
+# Vendored agent skills: third-party reference docs, not project content.
+.agents/skills/
+
+# graphify's own output directory.
+graphify-out/
