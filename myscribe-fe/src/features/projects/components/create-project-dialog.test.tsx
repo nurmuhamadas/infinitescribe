@@ -43,16 +43,10 @@ describe('CreateProjectDialog', () => {
     const queryClient = new QueryClient()
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     const onOpenChange = vi.fn()
-    const onCreated = vi.fn()
 
-    render(
-      <CreateProjectDialog
-        open
-        onOpenChange={onOpenChange}
-        onCreated={onCreated}
-      />,
-      { wrapper: CreateWrapper(queryClient) },
-    )
+    render(<CreateProjectDialog open onOpenChange={onOpenChange} />, {
+      wrapper: CreateWrapper(queryClient),
+    })
 
     fireEvent.change(screen.getByLabelText('Name'), {
       target: { value: '  Alpha  ' },
@@ -83,7 +77,6 @@ describe('CreateProjectDialog', () => {
 
     await waitFor(() => {
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['projects'] })
-      expect(onCreated).toHaveBeenCalledTimes(1)
       expect(onOpenChange).toHaveBeenCalledWith(false)
     })
   })

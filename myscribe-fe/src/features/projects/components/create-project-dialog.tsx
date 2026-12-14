@@ -28,7 +28,6 @@ import {
 export interface CreateProjectDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onCreated?: () => void
 }
 
 const defaultValues: CreateProjectFormValues = {
@@ -46,7 +45,6 @@ const getErrorMessage = (error: unknown): string => {
 export function CreateProjectDialog({
   open,
   onOpenChange,
-  onCreated,
 }: CreateProjectDialogProps) {
   const {
     register,
@@ -83,7 +81,6 @@ export function CreateProjectDialog({
   const onSubmit = (payload: CreateProjectPayload) => {
     mutate(payload, {
       onSuccess: () => {
-        onCreated?.()
         onOpenChange(false)
       },
     })

@@ -48,7 +48,7 @@ src/
 ├── config/          # app configuration and environment values
 ├── features/        # domain modules
 │   ├── health/      # backend liveness request, query hook, and status
-│   └── projects/    # project list request, query hook, cards, and states
+│   └── projects/    # project list and creation requests, hooks, dialog, cards, and states
 ├── hooks/           # global custom hooks
 ├── lib/             # HTTP client, query client, and third-party wrappers
 ├── providers/       # global React context providers
@@ -74,9 +74,9 @@ explicit `index` import is still allowed.
 
 The `health` feature owns its request, query hook, status component, and types.
 The Home view imports only `@/features/health` and renders the status states.
-The `projects` feature owns the list request, query hook, folder-shaped cards,
-and the loading, error, and empty states. The Projects view imports only
-`@/features/projects`.
+The `projects` feature owns the project list and creation requests, query and
+mutation hooks, create dialog, folder-shaped cards, and the loading, error, and
+empty states. The Projects view imports only `@/features/projects`.
 
 `AppState` is domain-agnostic: it renders an icon or image, title, description,
 and primary/secondary action slots for empty and error pages. Paginated list
