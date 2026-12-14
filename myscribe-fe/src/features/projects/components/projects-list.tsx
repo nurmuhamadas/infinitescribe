@@ -1,11 +1,6 @@
 import { FolderDashedIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from '@/components/ui/alert'
+import { AppState } from '@/components/app-state'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/http-client'
 
@@ -30,18 +25,11 @@ function ProjectsLoading() {
 
 function ProjectsEmpty() {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-16 text-center">
-      <FolderDashedIcon
-        className="size-10 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <h2 className="mt-4 font-heading text-lg font-semibold tracking-tight">
-        No projects yet
-      </h2>
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-        Projects you create will appear here, ready for transcription work.
-      </p>
-    </div>
+    <AppState
+      icon={<FolderDashedIcon />}
+      title="No projects yet"
+      description="Projects you create will appear here, ready for transcription work."
+    />
   )
 }
 
@@ -58,11 +46,13 @@ function ProjectsError({ error, onRetry, isRetrying }: ProjectsErrorProps) {
       : 'The server could not be reached.'
 
   return (
-    <Alert variant="destructive">
-      <WarningCircleIcon aria-hidden="true" />
-      <AlertTitle>Could not load projects</AlertTitle>
-      <AlertDescription>{reason} Try again in a moment.</AlertDescription>
-      <AlertAction>
+    <AppState
+      role="alert"
+      className="border-solid border-destructive/30 bg-destructive/5"
+      icon={<WarningCircleIcon className="text-destructive" />}
+      title="Could not load projects"
+      description={`${reason} Try again in a moment.`}
+      primaryAction={
         <Button
           variant="outline"
           size="sm"
@@ -71,8 +61,8 @@ function ProjectsError({ error, onRetry, isRetrying }: ProjectsErrorProps) {
         >
           {isRetrying ? 'Retrying…' : 'Retry'}
         </Button>
-      </AlertAction>
-    </Alert>
+      }
+    />
   )
 }
 
