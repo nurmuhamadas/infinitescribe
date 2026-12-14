@@ -9,9 +9,10 @@ The repository holds two independent sibling applications:
 
 Each application has its own dependency lockfile and README. This root README
 is the runbook: prerequisites, environment setup, startup order, the expected
-connected state, port-conflict recovery, and fresh-clone verification. Commands
-live in the application README that owns them, so each command has exactly one
-copy to keep current.
+connected state, port-conflict recovery, and fresh-clone verification.
+Application startup and gate commands live in the application README that owns
+them, so each command has exactly one copy to keep current; this runbook adds
+only the cross-application order, expected states, and recovery steps.
 
 ## Prerequisites
 
@@ -26,17 +27,22 @@ copy to keep current.
 
 ## Environment setup
 
-Both applications start from their committed defaults. Copy an application's
-example environment file to `.env` in the same directory only when a value needs
-to change:
+Neither application needs edited values to run. Copy an application's example
+environment file to `.env` in the same directory when a value needs to change:
 
-- Backend: `myscribe-be/.env.example` → `myscribe-be/.env`. This copy is
-  required before starting the database, because Compose reads the same file.
-- Frontend: `myscribe-fe/.env.example` → `myscribe-fe/.env`. This copy is
+- Backend: `myscribe-be/.env.example` → `myscribe-be/.env`. The copy is required
+  before starting the database even without edits, because Compose reads the
+  same file.
+- Frontend: `myscribe-fe/.env.example` → `myscribe-fe/.env`. The copy is
   optional; the proxy and default API base URL work without it.
 
 The example files are the only place the variables and their defaults are
-documented. Real `.env` files are git-ignored.
+documented. Real `.env` files are git-ignored. From the repository root:
+
+```bash
+cp myscribe-be/.env.example myscribe-be/.env   # required before the database starts
+cp myscribe-fe/.env.example myscribe-fe/.env   # optional
+```
 
 ## Startup order
 
@@ -76,27 +82,26 @@ The same wiring can be checked from the command line through the dev proxy:
 | <http://localhost:5173/api/v1> | `{"version":"v1"}`  |
 
 The status polls every five seconds. Stopping the backend changes it to
-"Backend unavailable (HTTP 502)" through the proxy without a reload.
+"Backend unavailable (HTTP 502)" through the proxy, or "Backend unreachable"
+when the API base URL points straight at the backend, without a reload.
 Configuration that bypasses the proxy is covered in
 [frontend README → API configuration](myscribe-fe/README.md#api-configuration).
 
 ## Database port conflict
 
 The default host port is recorded in `myscribe-be/.env.example`. If another
-PostgreSQL already listens there, starting the database container fails to bind
-the port and the container exits.
+PostgreSQL already listens there, the database startup step fails before the
+container runs and Compose reports a bind error.
 
-Detect the conflict:
+Detect the conflict from `myscribe-be/`:
 
 ```bash
-cd myscribe-be
-docker compose ps
-docker compose logs postgres
 ss -ltnp | grep ':5432'
 ```
 
-The Compose error names the port (`bind: address already in use`), and
-`ss -ltnp` shows the process holding it. Resolve it either way:
+The startup failure names the port (`bind: address already in use`), and
+`ss -ltnp` shows the process holding it; `docker compose ps` shows no running
+database container. Resolve it either way:
 
 - **Free the port.** Stop the other service, for example
   `sudo systemctl stop postgresql` for a host installation, or
@@ -108,13 +113,12 @@ The Compose error names the port (`bind: address already in use`), and
 
 ## Verification gates
 
-Both applications expose one command that runs every required gate; the
-application READMEs own them:
+The application READMEs own the gates:
 
-- [Frontend README → Commands](myscribe-fe/README.md#commands) — formatting,
-  lint, type check, and production build.
-- [Backend README → Checks](myscribe-be/README.md#checks) — tests, lint,
-  formatting, and strict typing.
+- [Frontend README → Commands](myscribe-fe/README.md#commands) — one command
+  runs formatting, lint, type check, and the production build.
+- [Backend README → Checks](myscribe-be/README.md#checks) — the test, lint,
+  formatting, and strict typing commands are listed there.
 - [Backend README → Database](myscribe-be/README.md#database) — the Alembic
   version check proves the async migration environment connects to the running
   database.
@@ -125,19 +129,18 @@ Follow this checklist from a clean checkout before changing infrastructure. Ever
 item points at the section that owns its command.
 
 - [ ] Clone the repository and enter it.
+- [ ] Create the backend `.env` from its example:
+      [environment setup](#environment-setup).
+- [ ] Start the database: [startup order](#startup-order).
+- [ ] Sync backend dependencies and start the API: [startup order](#startup-order).
 - [ ] Install frontend dependencies and start the development server:
-      [frontend README → Commands](myscribe-fe/README.md#commands).
-- [ ] Sync backend dependencies and start the API:
-      [backend README → Run](myscribe-be/README.md#run).
-- [ ] Start the database: [backend README → Database](myscribe-be/README.md#database).
+      [startup order](#startup-order).
 - [ ] Open <http://localhost:5173> and confirm the
       [expected connected state](#expected-connected-state).
-- [ ] Run every frontend gate:
-      [frontend README → Commands](myscribe-fe/README.md#commands).
-- [ ] Run every backend check:
-      [backend README → Checks](myscribe-be/README.md#checks).
+- [ ] Run every frontend gate: [verification gates](#verification-gates).
+- [ ] Run every backend check: [verification gates](#verification-gates).
 - [ ] Prove the async migration environment connects:
-      [backend README → Database](myscribe-be/README.md#database).
+      [verification gates](#verification-gates).
 
 ## Documentation map
 

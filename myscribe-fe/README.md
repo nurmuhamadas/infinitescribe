@@ -5,6 +5,10 @@ Router 8 (data mode), Tailwind CSS 4, and the shadcn/ui `b14pk5I7o8` preset
 (mira style, olive base, lime theme, phosphor icons, Roboto body, Nunito Sans
 headings, large radius).
 
+The Home view reports backend health. The root [runbook](../README.md) covers
+running both applications, the expected connected state, and database port
+recovery.
+
 ## Prerequisites
 
 - Node 24.24.0 — use `nvm use` in this directory (see `.nvmrc`); it does not
@@ -79,12 +83,6 @@ allow-list instead.
 options: JSON response parsing, query parameters, per-request base URL
 overrides, and a typed `ApiError` carrying the HTTP status and parsed response
 body.
-
-## Running the full stack
-
-The Home view needs the backend. Startup order, the expected connected state,
-failure states, and database port recovery live in the root
-[runbook](../README.md).
 
 ## Conventions
 
