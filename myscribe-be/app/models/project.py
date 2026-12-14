@@ -13,12 +13,12 @@ class Project(Base):
     __tablename__ = "projects"
     __table_args__ = (
         CheckConstraint(
-            "name = btrim(name) AND char_length(name) BETWEEN 1 AND 60",
+            r"name = btrim(name, E' \t\n\r\f\v') AND char_length(name) BETWEEN 1 AND 60",
             name="ck_projects_name",
         ),
         CheckConstraint(
-            "description IS NULL OR "
-            "(description = btrim(description) AND char_length(description) <= 200)",
+            r"description IS NULL OR (description = btrim(description, E' \t\n\r\f\v') "
+            r"AND char_length(description) BETWEEN 1 AND 200)",
             name="ck_projects_description",
         ),
     )

@@ -1,5 +1,7 @@
 import { FolderSimpleIcon } from '@phosphor-icons/react'
 
+import { cn } from '@/lib/utils'
+
 import type { Project } from '../types/project'
 
 interface ProjectCardProps {
@@ -17,15 +19,14 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <h2 className="mt-3 font-heading text-lg font-semibold tracking-tight">
           {project.name}
         </h2>
-        {project.description === null ? (
-          <p className="mt-1 line-clamp-2 text-sm text-muted-foreground italic">
-            No description
-          </p>
-        ) : (
-          <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-            {project.description}
-          </p>
-        )}
+        <p
+          className={cn(
+            'mt-1 line-clamp-2 text-sm text-muted-foreground',
+            project.description === null && 'italic',
+          )}
+        >
+          {project.description ?? 'No description'}
+        </p>
         <p className="mt-6 text-xs text-muted-foreground">
           {project.folder_count} folders · {project.item_count} files
         </p>

@@ -1,17 +1,17 @@
 # Graph Report - MyScribe  (2026-12-14)
 
 ## Corpus Check
-- 86 files · ~11,051 words
+- 86 files · ~11,126 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: (none) 14, .example 2, .ini 1)
 
 ## Summary
-- 535 nodes · 869 edges · 37 communities (22 shown, 15 thin omitted)
+- 534 nodes · 871 edges · 37 communities (22 shown, 15 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 35 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b89ed7dd`
+- Built from commit: `4cde26ad`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,13 +21,13 @@
 - Coding Standards and ADR
 - Health Feature and Config
 - TypeScript App Config
-- main.tsx
+- index.tsx
 - devDependencies
 - Database and Migrations
 - shadcn Component Aliases
 - TypeScript Node Config
 - PostgreSQL Compose Service
-- main.py
+- routers/projects.py
 - Frontend Package Scripts
 - package.json
 - Issue Triage Workflow
@@ -51,10 +51,10 @@
 2. `compilerOptions` - 27 edges
 3. `compilerOptions` - 19 edges
 4. `create_app()` - 15 edges
-5. `Project` - 13 edges
+5. `Project` - 12 edges
 6. `create_database_engine()` - 11 edges
 7. `scripts` - 11 edges
-8. `ProjectsList()` - 9 edges
+8. `create_project()` - 9 edges
 9. `get_db_session()` - 9 edges
 10. `MyScribe FastAPI Backend` - 9 edges
 
@@ -81,8 +81,8 @@
 ## Communities (37 total, 15 thin omitted)
 
 ### Community 0 - "Backend FastAPI Core"
-Cohesion: 0.09
-Nodes (17): Settings, create_database_engine(), alembic_config(), app_settings(), client(), _create_database(), database_app(), database_client() (+9 more)
+Cohesion: 0.06
+Nodes (26): get_settings(), Settings, create_database_engine(), create_app(), alembic_config(), app_settings(), client(), _create_database() (+18 more)
 
 ### Community 1 - "eslint.config.js"
 Cohesion: 0.10
@@ -100,17 +100,17 @@ Nodes (21): AppConfig, appConfig, configuredApiBaseUrl, fetchHealth(), HealthSta
 Cohesion: 0.07
 Nodes (28): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, exactOptionalPropertyTypes, forceConsistentCasingInFileNames, jsx, lib (+20 more)
 
-### Community 5 - "main.tsx"
-Cohesion: 0.16
-Nodes (11): react@^19.3.1, queryClient, rootElement, AppProviders(), AppProvidersProps, router, describeRouteError(), RouteErrorView() (+3 more)
+### Community 5 - "index.tsx"
+Cohesion: 0.13
+Nodes (12): react@^19.3.1, queryClient, rootElement, AppProviders(), AppProvidersProps, router, describeRouteError(), ProjectsView() (+4 more)
 
 ### Community 6 - "devDependencies"
 Cohesion: 0.12
 Nodes (17): devDependencies, eslint@^9.39.5, jsdom@^31.3.0, prettier@^3.10.2, prettier-plugin-tailwindcss@^0.8.1, @testing-library/dom@^10.4.2, @types/node@^24.19.5, @types/react-dom@^19.3.0 (+9 more)
 
 ### Community 7 - "Database and Migrations"
-Cohesion: 0.12
-Nodes (7): get_settings(), configure_database_url(), do_run_migrations(), run_async_migrations(), run_migrations_offline(), run_migrations_online(), upgrade()
+Cohesion: 0.11
+Nodes (7): Base, configure_database_url(), do_run_migrations(), run_async_migrations(), run_migrations_offline(), run_migrations_online(), upgrade()
 
 ### Community 8 - "shadcn Component Aliases"
 Cohesion: 0.09
@@ -124,9 +124,9 @@ Nodes (20): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib
 Cohesion: 0.11
 Nodes (17): POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, interval, retries, start_period, test, timeout (+9 more)
 
-### Community 11 - "main.py"
-Cohesion: 0.07
-Nodes (13): get_db_session(), create_app(), read_health(), read_projects(), create_v1_router(), read_api_root(), ApiRootResponse, HealthResponse (+5 more)
+### Community 11 - "routers/projects.py"
+Cohesion: 0.08
+Nodes (10): get_db_session(), read_health(), read_projects(), create_v1_router(), read_api_root(), ApiRootResponse, HealthResponse, ProjectListResponse (+2 more)
 
 ### Community 12 - "Frontend Package Scripts"
 Cohesion: 0.18
@@ -141,8 +141,8 @@ Cohesion: 0.29
 Nodes (7): Agent Issue Tracker Convention, Agent Triage Label Roles, Native Issue Blocking Dependencies, GitHub Issue Tracker via gh CLI, PRs as a Request Surface: no, Wayfinder Operations (map plus child tickets), Five Canonical Triage Roles
 
 ### Community 15 - "test_test_database.py"
-Cohesion: 0.10
-Nodes (10): preflight(), test_cors_preflight_allows_configured_origin(), test_cors_preflight_rejects_default_origin_when_not_configured(), test_health_returns_ok(), test_unknown_path_returns_404(), test_versioned_router_exposes_no_domain_endpoints(), test_versioned_router_follows_configured_prefix(), test_versioned_router_is_mounted() (+2 more)
+Cohesion: 0.11
+Nodes (6): preflight(), test_cors_preflight_allows_configured_origin(), test_cors_preflight_rejects_default_origin_when_not_configured(), test_health_returns_ok(), test_database_client_serves_handlers_from_the_test_database(), test_test_database_is_disposable_and_migrated()
 
 ### Community 30 - "vite.config.ts"
 Cohesion: 0.33
@@ -161,16 +161,16 @@ Cohesion: 0.12
 Nodes (17): dependencies, @base-ui/react@^1.9.0, @fontsource-variable/nunito-sans@^5.3.1, @fontsource-variable/roboto@^5.3.1, react-dom@^19.3.1, react-router@^8.5.4, shadcn@^4.24.1, tailwindcss@^4.3.5 (+9 more)
 
 ### Community 35 - "projects-list.tsx"
-Cohesion: 0.09
-Nodes (28): class-variance-authority@^0.7.1, cn@^0.5.2, @phosphor-icons/react@^2.1.10, AppLayout(), Alert(), AlertAction(), AlertDescription(), AlertTitle() (+20 more)
+Cohesion: 0.10
+Nodes (27): class-variance-authority@^0.7.1, cn@^0.5.2, @phosphor-icons/react@^2.1.10, AppLayout(), Alert(), AlertAction(), AlertDescription(), AlertTitle() (+19 more)
 
 ### Community 36 - "test_projects.py"
-Cohesion: 0.12
-Nodes (15): Base, Project, build_list_projects_query(), list_projects(), create_project(), parse_iso_8601(), test_list_projects_orders_by_case_insensitive_name(), test_list_projects_returns_an_empty_page() (+7 more)
+Cohesion: 0.27
+Nodes (13): Project, create_project(), expect_rejected(), test_list_projects_breaks_name_ties_by_id(), test_list_projects_orders_by_case_insensitive_name(), test_list_projects_returns_an_empty_page(), test_list_projects_returns_at_most_twelve_projects(), test_list_projects_returns_fields_and_zero_counts() (+5 more)
 
 ## Knowledge Gaps
 - **15 isolated node(s):** `myscribe-be`, `Native Issue Blocking Dependencies`, `PRs as a Request Surface: no`, `Agent Issue Tracker Convention`, `Agent Triage Label Roles` (+10 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 219 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 218 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -183,7 +183,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `myscribe-be`, `Native Issue Blocking Dependencies`, `PRs as a Request Surface: no` to the rest of the system?**
   _15 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Backend FastAPI Core` be split into smaller, more focused modules?**
-  _Cohesion score 0.08970099667774087 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.060764587525150904 - nodes in this community are weakly interconnected._
 - **Why does `devDependencies` connect `devDependencies` to `vitest`, `eslint.config.js`, `package.json`, `vite.config.ts`?**
   _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `create_app()` (e.g. with `Settings` and `lifespan()`) actually correct?**

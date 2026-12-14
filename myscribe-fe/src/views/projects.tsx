@@ -5,7 +5,7 @@ export function ProjectsView() {
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-12 sm:py-16">
       <header className="flex flex-col gap-1">
         <p className="text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">
-          Workspace
+          Transcription work
         </p>
         <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
           Projects

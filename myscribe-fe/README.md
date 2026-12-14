@@ -5,8 +5,8 @@ Router 8 (data mode), Tailwind CSS 4, and the shadcn/ui `b14pk5I7o8` preset
 (mira style, olive base, lime theme, phosphor icons, Roboto body, Nunito Sans
 headings, large radius).
 
-The Home view reports backend health. The Projects view lists the workspace's
-Projects in a responsive grid of folder-shaped cards. The root
+The Home view reports backend health. The Projects view lists Projects in a
+responsive grid of folder-shaped cards. The root
 [runbook](../README.md) covers running both applications, the expected connected
 state, and database port recovery.
 
@@ -82,9 +82,9 @@ and the loading, error, and empty states. The Projects view imports only
 `pnpm test` runs Vitest once in a jsdom environment via `vite.config.ts`. Test
 files sit beside the module they cover with a `.test.ts` suffix, and
 `src/test/setup.ts` registers Testing Library's DOM matchers. The command is
-part of `pnpm check`. The first test covers the existing route-error helper; the
-query-state hook and form schema tests named by the Projects work arrive with
-that feature.
+part of `pnpm check`. The first test covers the existing route-error helper. The
+query-state hook and form schema tests named by the parent Projects spec arrive
+with the tickets that add those modules.
 
 ## API configuration
 
