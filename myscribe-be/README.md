@@ -51,6 +51,12 @@ uv run ruff format --check .
 uv run mypy
 ```
 
+`uv run pytest` runs the database-free unit tests without PostgreSQL. Tests that
+request the database fixtures need the Compose database: a session-scoped
+fixture creates a disposable `myscribe_test` database, runs Alembic to head, and
+drops it when the session ends, while application tables are truncated between
+tests.
+
 ## Layout
 
 ```text

@@ -1,11 +1,9 @@
 {
   "0": "Backend FastAPI Core",
-  "1": "Frontend ESLint Config",
   "2": "Coding Standards and ADR",
   "3": "Health Feature and Config",
   "4": "TypeScript App Config",
   "5": "Frontend UI Dependencies",
-  "6": "App Shell and Providers",
   "7": "Database and Migrations",
   "8": "shadcn Component Aliases",
   "9": "TypeScript Node Config",

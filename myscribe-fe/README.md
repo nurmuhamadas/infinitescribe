@@ -22,6 +22,7 @@ recovery.
 ```sh
 pnpm install       # install dependencies
 pnpm dev           # start the Vite dev server
+pnpm test          # run the unit tests once with Vitest
 pnpm check         # run every required gate in order
 pnpm build         # type check, then build for production
 pnpm typecheck     # TypeScript only
@@ -31,8 +32,8 @@ pnpm format:check  # verify formatting
 pnpm preview       # serve the production build locally
 ```
 
-`pnpm check` runs the required gates: `format:check`, `lint`, `typecheck`, then
-`build`. Run it before opening a PR.
+`pnpm check` runs the required gates: `format:check`, `lint`, `typecheck`,
+`test`, then `build`. Run it before opening a PR.
 
 ## Structure
 
@@ -50,6 +51,7 @@ src/
 ├── providers/       # global React context providers
 ├── routes/          # the single browser router and its route tree
 ├── store/           # global client state
+├── test/            # shared Vitest setup for jsdom and Testing Library
 ├── types/           # global TypeScript types
 ├── utils/           # pure helpers
 └── views/           # thin page compositions used by routes
@@ -69,6 +71,13 @@ explicit `index` import is still allowed.
 
 The `health` feature owns its request, query hook, status component, and types.
 The Home view imports only `@/features/health` and renders the status states.
+
+## Testing
+
+`pnpm test` runs Vitest once in a jsdom environment via `vite.config.ts`. Test
+files sit beside the module they cover with a `.test.ts` suffix, and
+`src/test/setup.ts` registers Testing Library's DOM matchers. The command is
+part of `pnpm check`.
 
 ## API configuration
 

@@ -19,7 +19,13 @@ target_metadata = Base.metadata
 
 
 def configure_database_url() -> None:
-    """Point Alembic at the database assembled by the application settings."""
+    """Point Alembic at the database assembled by the application settings.
+
+    A URL already supplied by the caller wins, so tests can migrate a
+    disposable database without changing the process environment.
+    """
+    if config.get_main_option("sqlalchemy.url"):
+        return
     url = get_settings().database_url.render_as_string(hide_password=False)
     # ConfigParser interpolates "%", so escape it before storing the URL.
     config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
