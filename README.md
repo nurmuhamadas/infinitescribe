@@ -74,12 +74,12 @@ Open <http://localhost:5173>. The Home view reports:
 
 The same wiring can be checked from the command line through the dev proxy:
 
-| URL                           | Expected body       |
-| ----------------------------- | ------------------- |
-| <http://localhost:8000/health> | `{"status":"ok"}`   |
-| <http://localhost:8000/api/v1> | `{"version":"v1"}`  |
-| <http://localhost:5173/health> | `{"status":"ok"}`   |
-| <http://localhost:5173/api/v1> | `{"version":"v1"}`  |
+| URL                            | Expected body      |
+| ------------------------------ | ------------------ |
+| <http://localhost:8000/health> | `{"status":"ok"}`  |
+| <http://localhost:8000/api/v1> | `{"version":"v1"}` |
+| <http://localhost:5173/health> | `{"status":"ok"}`  |
+| <http://localhost:5173/api/v1> | `{"version":"v1"}` |
 
 The status polls every five seconds. Stopping the backend changes it to
 "Backend unavailable (HTTP 502)" through the proxy, or "Backend unreachable"
@@ -116,7 +116,8 @@ container. Resolve it either way:
 The application READMEs own the gates:
 
 - [Frontend README → Commands](myscribe-fe/README.md#commands) — one command
-  runs formatting, lint, type check, and the production build.
+  runs formatting, lint, type check, the production build, and the repository
+  docs check that validates relative links and anchors.
 - [Backend README → Checks](myscribe-be/README.md#checks) — the test, lint,
   formatting, and strict typing commands are listed there.
 - [Backend README → Database](myscribe-be/README.md#database) — the Alembic

@@ -26,13 +26,18 @@ pnpm check         # run every required gate in order
 pnpm build         # type check, then build for production
 pnpm typecheck     # TypeScript only
 pnpm lint          # ESLint, zero warnings allowed
-pnpm format        # write Prettier formatting
+pnpm format        # write Prettier formatting, including docs
 pnpm format:check  # verify formatting
+pnpm docs:check    # verify docs formatting, relative links, and anchors
+pnpm docs:format   # write docs formatting
 pnpm preview       # serve the production build locally
 ```
 
-`pnpm check` runs the required gates: `format:check`, `lint`, `typecheck`, then
-`build`. Run it before opening a PR.
+`pnpm check` runs the required gates: `format:check`, `docs:check`, `lint`,
+`typecheck`, then `build`. `docs:check` covers repository Markdown (root docs,
+`docs/`, and the backend README), so a broken relative link or a stale heading
+anchor fails the same command as a type error. Run `pnpm check` before opening a
+PR.
 
 ## Structure
 
