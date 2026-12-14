@@ -45,9 +45,9 @@ def alembic_config(test_settings: Settings) -> Config:
     """Alembic configuration aimed at the disposable test database."""
     config = Config(str(BACKEND_DIRECTORY / "alembic.ini"))
     config.set_main_option("prepend_sys_path", str(BACKEND_DIRECTORY))
-    url = test_settings.database_url.render_as_string(hide_password=False)
-    # ConfigParser interpolates "%", so escape it before storing the URL.
-    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
+    config.attributes["database_url"] = test_settings.database_url.render_as_string(
+        hide_password=False
+    )
     return config
 
 
@@ -81,16 +81,6 @@ async def db_session(db_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
         yield session
 
 
-@pytest.fixture
-async def db_client(test_database: Settings, db_engine: AsyncEngine) -> AsyncIterator[AsyncClient]:
-    """The ASGI app wired to the test database, cleared after each test."""
-    app = create_app(test_database)
-    app.state.session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://testserver") as http_client:
-        yield http_client
-
-
 async def _maintenance_connection(settings: Settings) -> asyncpg.Connection:
     """Connect to the maintenance database so databases can be created."""
     return await asyncpg.connect(
@@ -105,8 +95,8 @@ async def _maintenance_connection(settings: Settings) -> asyncpg.Connection:
 async def _create_database(settings: Settings) -> None:
     connection = await _maintenance_connection(settings)
     try:
-        await connection.execute(f'DROP DATABASE IF EXISTS "{TEST_DATABASE_NAME}" WITH (FORCE)')
-        await connection.execute(f'CREATE DATABASE "{TEST_DATABASE_NAME}"')
+        await _drop_database_if_exists(connection, settings.db_name)
+        await connection.execute(f'CREATE DATABASE "{settings.db_name}"')
     finally:
         await connection.close()
 
@@ -114,9 +104,16 @@ async def _create_database(settings: Settings) -> None:
 async def _drop_database(settings: Settings) -> None:
     connection = await _maintenance_connection(settings)
     try:
-        await connection.execute(f'DROP DATABASE IF EXISTS "{TEST_DATABASE_NAME}" WITH (FORCE)')
+        await _drop_database_if_exists(connection, settings.db_name)
     finally:
         await connection.close()
+
+
+async def _drop_database_if_exists(
+    connection: asyncpg.Connection,
+    database_name: str,
+) -> None:
+    await connection.execute(f'DROP DATABASE IF EXISTS "{database_name}" WITH (FORCE)')
 
 
 async def _truncate_application_tables(engine: AsyncEngine) -> None:
