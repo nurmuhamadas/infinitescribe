@@ -15,11 +15,18 @@ function toOrigin(baseUrl: string): string {
   try {
     return new URL(baseUrl).origin
   } catch {
-    return ''
+    throw new Error(
+      `VITE_API_BASE_URL must be root-relative or an absolute URL. Received "${baseUrl}".`,
+    )
   }
 }
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+
+const apiBaseUrl =
+  configuredApiBaseUrl === undefined || configuredApiBaseUrl === ''
+    ? DEFAULT_API_BASE_URL
+    : configuredApiBaseUrl
 
 export const appConfig: AppConfig = {
   apiBaseUrl,

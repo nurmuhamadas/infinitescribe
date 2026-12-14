@@ -92,10 +92,10 @@ unreachable" when the base URL points straight at the backend.
 
 - Files are kebab-case.
 - Components are PascalCase. The linter enforces PascalCase for function
-  declarations under `components/` and `views/`, for arrow-function components
-  under `views/`, and for component names at JSX usage sites. A component that
-  is never rendered and is declared as a lowercase arrow function is the one
-  remaining gap.
+  declarations under `components/`, `views/`, feature `components/` directories,
+  and `providers/`, for arrow-function components under `views/`, and for
+  component names at JSX usage sites. A component that is never rendered and is
+  declared as a lowercase arrow function is the one remaining gap.
 - Functions are camelCase.
 - Imports use the `@/` alias for `src`.
 

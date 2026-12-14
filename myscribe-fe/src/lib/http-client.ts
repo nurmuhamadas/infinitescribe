@@ -2,19 +2,13 @@ import { appConfig } from '@/config/env'
 
 export type QueryParameterValue = string | number | boolean
 
+export type QueryParameterInput = QueryParameterValue | null | undefined
+
 export type QueryParameters =
   | URLSearchParams
-  | Record<
-      string,
-      QueryParameterValue | null | undefined | readonly QueryParameterValue[]
-    >
+  | Record<string, QueryParameterInput | readonly QueryParameterValue[]>
 
-export interface RequestOptions extends Omit<
-  RequestInit,
-  'headers' | 'method'
-> {
-  headers?: HeadersInit
-  method?: string
+export interface RequestOptions extends RequestInit {
   /** Query string parameters. `null` and `undefined` values are skipped. */
   searchParams?: QueryParameters
   /** Overrides the client base URL for this request. */
@@ -68,8 +62,9 @@ function buildUrl(
     })
   } else if (searchParams !== undefined) {
     for (const [key, value] of Object.entries(searchParams)) {
-      const values: readonly (QueryParameterValue | null | undefined)[] =
-        Array.isArray(value) ? value : [value]
+      const values: readonly QueryParameterInput[] = Array.isArray(value)
+        ? value
+        : [value]
 
       for (const item of values) {
         if (item === undefined || item === null) {
@@ -115,13 +110,14 @@ export class HttpClient {
       throw new ApiError(response, responseBody)
     }
 
+    if (responseBody === undefined) {
+      throw new Error(`Expected a response body from ${response.url}`)
+    }
+
     return responseBody as T
   }
 
-  get<T = unknown>(
-    path: string,
-    options: Omit<RequestOptions, 'method'> = {},
-  ): Promise<T> {
+  get<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
     return this.request<T>(path, { ...options, method: 'GET' })
   }
 }

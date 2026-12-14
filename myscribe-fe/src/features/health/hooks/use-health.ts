@@ -8,6 +8,7 @@ export function useHealth() {
   return useQuery({
     queryKey: healthQueryKey,
     queryFn: fetchHealth,
+    refetchInterval: 5_000,
     retry: false,
   })
 }
