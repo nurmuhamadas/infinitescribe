@@ -5,11 +5,12 @@ from httpx import ASGITransport, AsyncClient
 
 from app.core.config import Settings
 from app.main import create_app
+from tests.support import CONFIGURED_ORIGIN
 
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings(cors_origins=["http://localhost:5173"])
+    return Settings(cors_origins=[CONFIGURED_ORIGIN])
 
 
 @pytest.fixture
