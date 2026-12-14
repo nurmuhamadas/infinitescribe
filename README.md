@@ -99,9 +99,9 @@ Detect the conflict from `myscribe-be/`:
 ss -ltnp | grep ':5432'
 ```
 
-The startup failure names the port (`bind: address already in use`), and
-`ss -ltnp` shows the process holding it; `docker compose ps` shows no running
-database container. Resolve it either way:
+The startup failure names the port (`address already in use`), and `ss -ltnp`
+shows the process holding it; `docker compose ps` shows no running database
+container. Resolve it either way:
 
 - **Free the port.** Stop the other service, for example
   `sudo systemctl stop postgresql` for a host installation, or
