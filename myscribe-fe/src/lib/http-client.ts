@@ -120,6 +120,29 @@ export class HttpClient {
   get<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
     return this.request<T>(path, { ...options, method: 'GET' })
   }
+
+  post<T = unknown>(
+    path: string,
+    body?: unknown,
+    options: RequestOptions = {},
+  ): Promise<T> {
+    const requestHeaders = new Headers(options.headers)
+    let serializedBody = options.body
+
+    if (body !== undefined) {
+      if (!requestHeaders.has('Content-Type')) {
+        requestHeaders.set('Content-Type', 'application/json')
+      }
+      serializedBody = JSON.stringify(body)
+    }
+
+    return this.request<T>(path, {
+      ...options,
+      method: 'POST',
+      headers: requestHeaders,
+      ...(serializedBody !== undefined ? { body: serializedBody } : {}),
+    })
+  }
 }
 
 /** Shared client pointed at the versioned API base URL from the app config. */

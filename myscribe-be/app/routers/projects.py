@@ -1,11 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_db_session
-from app.schemas.project import ProjectListResponse, ProjectResponse
-from app.services.projects import list_projects
+from app.schemas.project import ProjectCreateRequest, ProjectListResponse, ProjectResponse
+from app.services.projects import create_project, list_projects
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -18,3 +18,16 @@ async def read_projects(
     return ProjectListResponse(
         items=[ProjectResponse.model_validate(project) for project in projects],
     )
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, summary="Create a project")
+async def create_project_endpoint(
+    payload: ProjectCreateRequest,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> ProjectResponse:
+    project = await create_project(
+        session,
+        name=payload.name,
+        description=payload.description,
+    )
+    return ProjectResponse.model_validate(project)

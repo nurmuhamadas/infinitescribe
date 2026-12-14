@@ -1,7 +1,21 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class ProjectCreateRequest(BaseModel):
+    """Payload to create a new Project."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=60)
+    description: str | None = Field(default=None, max_length=200)
+
+    @field_validator("description", mode="after")
+    @classmethod
+    def _empty_description_to_none(cls, value: str | None) -> str | None:
+        return None if value == "" else value
 
 
 class ProjectResponse(BaseModel):
