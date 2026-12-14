@@ -13,6 +13,7 @@ Issues and specs for this repo live as GitHub issues in `nurmuhamadas/myscribe`.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
+- **Read a PR review**: `gh api repos/<owner>/<repo>/pulls/<n>/reviews --jq '[.[] | {user: .user.login, state, body}]'` for the verdict, then `gh api repos/<owner>/<repo>/pulls/<n>/comments --jq '[.[] | {path, line, body, diff_hunk}]'` for inline threads. Use the `--json` issue form above for the same reason: in this repo, plain `gh issue view <n>` and `gh pr view <n> --comments` can fail on the Projects-classic GraphQL deprecation.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
@@ -24,7 +25,7 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 
 When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents:
 
-- **Read a PR**: `gh pr view <number>`, then `gh pr view <number> --comments` (off a TTY, `--comments` prints only the comments, not the body), and `gh pr diff <number>` for the diff.
+- **Read a PR**: `gh pr view <number>`, then read review threads with the REST calls in **Conventions** above, and `gh pr diff <number>` for the diff.
 - **List external PRs for triage**: `gh api --paginate 'repos/{owner}/{repo}/pulls?state=open' --jq '.[] | select(.author_association | IN("OWNER","MEMBER","COLLABORATOR") | not) | {number, title, author: .user.login, author_association, labels: [.labels[].name]}'`.
 - **Comment / label / close**: `gh pr comment`, `gh pr edit --add-label`/`--remove-label`, `gh pr close`.
 

@@ -1,0 +1,83 @@
+# MyScribe Frontend
+
+React single-page frontend for MyScribe. Vite, React 19, TypeScript 7, React
+Router 8 (data mode), Tailwind CSS 4, and the shadcn/ui `b14pk5I7o8` preset
+(mira style, olive base, lime theme, phosphor icons, Roboto body, Nunito Sans
+headings, large radius).
+
+## Prerequisites
+
+- Node 24.24.0 — use `nvm use` in this directory (see `.nvmrc`); it does not
+  change your global Node default. The preinstall check in
+  `scripts/check-node-version.mjs` fails an install on another Node version
+  instead of letting it succeed quietly.
+- pnpm 12.28.0.
+
+## Commands
+
+```sh
+pnpm install       # install dependencies
+pnpm dev           # start the Vite dev server
+pnpm check         # run every required gate in order
+pnpm build         # type check, then build for production
+pnpm typecheck     # TypeScript only
+pnpm lint          # ESLint, zero warnings allowed
+pnpm format        # write Prettier formatting
+pnpm format:check  # verify formatting
+pnpm preview       # serve the production build locally
+```
+
+`pnpm check` runs the required gates: `format:check`, `lint`, `typecheck`, then
+`build`. Run it before opening a PR.
+
+## Structure
+
+```txt
+src/
+├── assets/          # static files
+├── components/
+│   ├── layout/      # app shells
+│   └── ui/          # shadcn/ui primitives
+├── config/          # app configuration and environment values
+├── features/        # domain modules
+├── hooks/           # global custom hooks
+├── lib/             # third-party configuration and wrappers
+├── providers/       # global React context providers
+├── routes/          # the single browser router and its route tree
+├── store/           # global client state
+├── types/           # global TypeScript types
+├── utils/           # pure helpers
+└── views/           # thin page compositions used by routes
+```
+
+Directories outside `components`, `lib`, `routes`, and `views` currently hold a
+`.gitkeep` and arrive with the domain work that needs them.
+
+Route definitions live only in `src/routes`. Views compose layout and feature
+components and contain no routing logic.
+
+Feature modules expose a public API from their `index.ts`. Code outside a
+feature imports only the feature root (for example `@/features/transcription`);
+feature internals are reached with relative paths from inside the feature. The
+linter blocks deep imports through both the `@/` alias and relative paths, and an
+explicit `index` import is still allowed.
+
+## Conventions
+
+- Files are kebab-case.
+- Components are PascalCase. The linter enforces PascalCase for function
+  declarations under `components/` and `views/`, for arrow-function components
+  under `views/`, and for component names at JSX usage sites. A component that
+  is never rendered and is declared as a lowercase arrow function is the one
+  remaining gap.
+- Functions are camelCase.
+- Imports use the `@/` alias for `src`.
+
+## TypeScript tooling note
+
+TypeScript 7 does not expose a programmatic API yet, so the linter runs against
+the TypeScript 6 API. `typescript` is aliased to `@typescript/typescript6` and
+`typescript7` is aliased to TypeScript 7, which provides the `tsc` binary used
+by `pnpm typecheck` and `pnpm build`. This follows the side-by-side setup
+recommended by the TypeScript team and should be removed once typescript-eslint
+supports the TypeScript 7 API.
