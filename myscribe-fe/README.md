@@ -5,9 +5,10 @@ Router 8 (data mode), Tailwind CSS 4, and the shadcn/ui `b14pk5I7o8` preset
 (mira style, olive base, lime theme, phosphor icons, Roboto body, Nunito Sans
 headings, large radius).
 
-The Home view reports backend health. The root [runbook](../README.md) covers
-running both applications, the expected connected state, and database port
-recovery.
+The Home view reports backend health. The Projects view lists the workspace's
+Projects in a responsive grid of folder-shaped cards. The root
+[runbook](../README.md) covers running both applications, the expected connected
+state, and database port recovery.
 
 ## Prerequisites
 
@@ -45,7 +46,8 @@ src/
 │   └── ui/          # shadcn/ui primitives
 ├── config/          # app configuration and environment values
 ├── features/        # domain modules
-│   └── health/      # backend liveness request, query hook, and status
+│   ├── health/      # backend liveness request, query hook, and status
+│   └── projects/    # project list request, query hook, cards, and states
 ├── hooks/           # global custom hooks
 ├── lib/             # HTTP client, query client, and third-party wrappers
 ├── providers/       # global React context providers
@@ -71,6 +73,9 @@ explicit `index` import is still allowed.
 
 The `health` feature owns its request, query hook, status component, and types.
 The Home view imports only `@/features/health` and renders the status states.
+The `projects` feature owns the list request, query hook, folder-shaped cards,
+and the loading, error, and empty states. The Projects view imports only
+`@/features/projects`.
 
 ## Testing
 

@@ -12,7 +12,8 @@ uv run uvicorn app.main:app --reload
 Settings load from `MYSCRIBE_*` environment variables and an optional `.env`;
 the root [runbook](../README.md#environment-setup) covers environment setup.
 `GET /health` is a database-free liveness check; the versioned API is mounted
-under `/api/v1`.
+under `/api/v1`. `GET /api/v1/projects` returns the first page of Projects, at
+most 12, in case-insensitive name order.
 
 ## Database
 
@@ -36,7 +37,11 @@ uv run alembic upgrade head
 uv run alembic current
 ```
 
-No migrations exist yet; the version check succeeds against the running database and reports nothing. `alembic revision --autogenerate` sees models through `app/models/__init__.py`, so every model module must be imported there. Generated revisions are linted and formatted by the `ruff` hooks in `alembic.ini`.
+The first migration creates the `projects` table with its UUIDv7 primary key,
+ordering indexes, and validation constraints. `alembic revision --autogenerate`
+sees models through `app/models/__init__.py`, so every model module must be
+imported there. Generated revisions are linted and formatted by the `ruff` hooks
+in `alembic.ini`.
 
 The backend builds an async SQLAlchemy engine and a session factory at startup and disposes the engine on shutdown, including when shutdown is triggered by an error. Handlers get a session from `app.dependencies.get_db_session`; the session commits when the request succeeds and rolls back when it raises, so handlers never manage the transaction boundary themselves. No connection opens until a statement runs, so the app and its database-free
 tests run with no database running.
