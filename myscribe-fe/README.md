@@ -40,8 +40,9 @@ src/
 │   └── ui/          # shadcn/ui primitives
 ├── config/          # app configuration and environment values
 ├── features/        # domain modules
+│   └── health/      # backend liveness request, query hook, and status
 ├── hooks/           # global custom hooks
-├── lib/             # third-party configuration and wrappers
+├── lib/             # HTTP client, query client, and third-party wrappers
 ├── providers/       # global React context providers
 ├── routes/          # the single browser router and its route tree
 ├── store/           # global client state
@@ -50,8 +51,8 @@ src/
 └── views/           # thin page compositions used by routes
 ```
 
-Directories outside `components`, `lib`, `routes`, and `views` currently hold a
-`.gitkeep` and arrive with the domain work that needs them.
+`assets`, `hooks`, `store`, and `types` currently hold a `.gitkeep` and arrive
+with the domain work that needs them.
 
 Route definitions live only in `src/routes`. Views compose layout and feature
 components and contain no routing logic.
@@ -62,14 +63,39 @@ feature internals are reached with relative paths from inside the feature. The
 linter blocks deep imports through both the `@/` alias and relative paths, and an
 explicit `index` import is still allowed.
 
+The `health` feature owns its request, query hook, status component, and types.
+The Home view imports only `@/features/health` and renders the status states.
+
+## API configuration
+
+`VITE_API_BASE_URL` sets the API base URL and defaults to `/api/v1` when unset.
+The committed `.env.example` documents the variable and the absolute variant;
+copy it to `.env` only when a value needs to change. The dev server proxies
+`/api` and `/health` to `http://localhost:8000`; an absolute base URL such as
+`http://localhost:8000/api/v1` bypasses the proxy and uses the backend CORS
+allow-list instead.
+
+`src/lib/http-client.ts` is a dependency-free fetch wrapper with ky-like
+options: JSON response parsing, query parameters, per-request base URL
+overrides, and a typed `ApiError` carrying the HTTP status and parsed response
+body.
+
+## Manual smoke test
+
+Start the backend (`cd myscribe-be && uv run uvicorn app.main:app --reload`) and
+the frontend (`pnpm dev`), then open http://localhost:5173. The Home view reports
+"Connected to the backend — health reports ok". Stop the backend and reload: the
+status shows "Backend unavailable (HTTP 502)" through the proxy, or "Backend
+unreachable" when the base URL points straight at the backend.
+
 ## Conventions
 
 - Files are kebab-case.
 - Components are PascalCase. The linter enforces PascalCase for function
-  declarations under `components/` and `views/`, for arrow-function components
-  under `views/`, and for component names at JSX usage sites. A component that
-  is never rendered and is declared as a lowercase arrow function is the one
-  remaining gap.
+  declarations under `components/`, `views/`, feature `components/` directories,
+  and `providers/`, for arrow-function components under `views/`, and for
+  component names at JSX usage sites. A component that is never rendered and is
+  declared as a lowercase arrow function is the one remaining gap.
 - Functions are camelCase.
 - Imports use the `@/` alias for `src`.
 

@@ -138,6 +138,16 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/features/*/components/**/*.tsx', 'src/providers/**/*.tsx'],
+    rules: {
+      // Components in feature folders and providers follow the same naming rule.
+      '@typescript-eslint/naming-convention': [
+        'error',
+        ...componentNamingRules,
+      ],
+    },
+  },
+  {
     files: ['src/views/**/*.{ts,tsx}'],
     rules: {
       // Views are components whether declared as functions or arrow functions.
