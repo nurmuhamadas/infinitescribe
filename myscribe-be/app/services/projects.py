@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,3 +28,8 @@ async def create_project(
     await session.flush()
     await session.refresh(project)
     return project
+
+
+async def get_project(session: AsyncSession, project_id: UUID) -> Project | None:
+    """Return a single project by its primary key, or None when it does not exist."""
+    return await session.get(Project, project_id)

@@ -39,6 +39,43 @@ async def test_list_projects_returns_an_empty_page(database_client: AsyncClient)
     assert response.json() == {"items": [], "next_cursor": None, "prev_cursor": None}
 
 
+async def test_get_project_returns_project_with_zero_counts(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project(db_session, "Alpha", "First project")
+
+    response = await database_client.get(f"{PROJECTS_PATH}/{project.id}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {
+        "id",
+        "name",
+        "description",
+        "folder_count",
+        "item_count",
+        "created_at",
+        "updated_at",
+    }
+    assert body["id"] == str(project.id)
+    assert body["name"] == "Alpha"
+    assert body["description"] == "First project"
+    assert body["folder_count"] == 0
+    assert body["item_count"] == 0
+    assert datetime.fromisoformat(body["created_at"]).utcoffset() == timedelta(0)
+    assert datetime.fromisoformat(body["updated_at"]).utcoffset() == timedelta(0)
+
+
+async def test_get_project_returns_404_when_not_found(database_client: AsyncClient) -> None:
+    missing_id = UUID("00000000-0000-7000-8000-000000000000")
+
+    response = await database_client.get(f"{PROJECTS_PATH}/{missing_id}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Project not found"}
+
+
 async def test_list_projects_returns_fields_and_zero_counts(
     database_client: AsyncClient,
     db_session: AsyncSession,
