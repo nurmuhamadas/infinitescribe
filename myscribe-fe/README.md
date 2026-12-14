@@ -40,8 +40,9 @@ src/
 │   └── ui/          # shadcn/ui primitives
 ├── config/          # app configuration and environment values
 ├── features/        # domain modules
+│   └── health/      # backend liveness request, query hook, and status
 ├── hooks/           # global custom hooks
-├── lib/             # third-party configuration and wrappers
+├── lib/             # HTTP client, query client, and third-party wrappers
 ├── providers/       # global React context providers
 ├── routes/          # the single browser router and its route tree
 ├── store/           # global client state
@@ -50,8 +51,8 @@ src/
 └── views/           # thin page compositions used by routes
 ```
 
-Directories outside `components`, `lib`, `routes`, and `views` currently hold a
-`.gitkeep` and arrive with the domain work that needs them.
+`assets`, `hooks`, `store`, and `types` currently hold a `.gitkeep` and arrive
+with the domain work that needs them.
 
 Route definitions live only in `src/routes`. Views compose layout and feature
 components and contain no routing logic.
@@ -61,6 +62,21 @@ feature imports only the feature root (for example `@/features/transcription`);
 feature internals are reached with relative paths from inside the feature. The
 linter blocks deep imports through both the `@/` alias and relative paths, and an
 explicit `index` import is still allowed.
+
+The `health` feature owns its request, query hook, status component, and types.
+The Home view imports only `@/features/health` and renders the status states.
+
+## API configuration
+
+`VITE_API_BASE_URL` sets the API base URL and defaults to `/api/v1`. Copy
+`.env.example` to `.env` to override it. The dev server proxies `/api` and
+`/health` to `http://localhost:8000`; an absolute base URL such as
+`http://localhost:8000/api/v1` bypasses the proxy and uses the backend CORS
+allow-list instead.
+
+`src/lib/http-client.ts` is a dependency-free fetch wrapper with ky-like
+options: JSON bodies, query parameters, per-request base URL overrides, and a
+typed `ApiError` carrying the HTTP status and parsed response body.
 
 ## Conventions
 

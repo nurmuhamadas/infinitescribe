@@ -1,3 +1,5 @@
+import { HealthStatus } from '@/features/health'
+
 export function HomeView() {
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-24">
@@ -11,6 +13,7 @@ export function HomeView() {
         Turn audio and video into text. The frontend shell is ready for the
         transcription domain to move in.
       </p>
+      <HealthStatus />
     </section>
   )
 }
