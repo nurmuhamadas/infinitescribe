@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
@@ -24,8 +25,11 @@ async def create_project(
     return project
 
 
-def parse_iso_8601(value: str) -> datetime:
-    return datetime.fromisoformat(value)
+async def expect_rejected(session: AsyncSession, project: Project) -> None:
+    session.add(project)
+    with pytest.raises(DBAPIError):
+        await session.commit()
+    await session.rollback()
 
 
 async def test_list_projects_returns_an_empty_page(database_client: AsyncClient) -> None:
@@ -45,9 +49,19 @@ async def test_list_projects_returns_fields_and_zero_counts(
 
     assert response.status_code == 200
     body = response.json()
+    assert set(body) == {"items", "next_cursor", "prev_cursor"}
     assert body["next_cursor"] is None
     assert body["prev_cursor"] is None
     [item] = body["items"]
+    assert set(item) == {
+        "id",
+        "name",
+        "description",
+        "folder_count",
+        "item_count",
+        "created_at",
+        "updated_at",
+    }
     assert item["id"] == str(project.id)
     assert item["name"] == "Alpha"
     assert item["description"] == "First project"
@@ -58,8 +72,8 @@ async def test_list_projects_returns_fields_and_zero_counts(
     updated_at = item["updated_at"]
     assert isinstance(created_at, str)
     assert isinstance(updated_at, str)
-    assert parse_iso_8601(created_at).utcoffset() == timedelta(0)
-    assert parse_iso_8601(updated_at).utcoffset() == timedelta(0)
+    assert datetime.fromisoformat(created_at).utcoffset() == timedelta(0)
+    assert datetime.fromisoformat(updated_at).utcoffset() == timedelta(0)
 
 
 async def test_list_projects_returns_null_for_a_missing_description(
@@ -87,6 +101,27 @@ async def test_list_projects_orders_by_case_insensitive_name(
     assert names == ["Apple", "apricot", "banana", "cherry"]
 
 
+async def test_list_projects_breaks_name_ties_by_id(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    db_session.add_all(
+        [
+            Project(id=UUID("00000000-0000-4000-8000-000000000002"), name="alpha"),
+            Project(id=UUID("00000000-0000-4000-8000-000000000001"), name="Alpha"),
+        ]
+    )
+    await db_session.commit()
+
+    response = await database_client.get(PROJECTS_PATH)
+
+    ids = [item["id"] for item in response.json()["items"]]
+    assert ids == [
+        "00000000-0000-4000-8000-000000000001",
+        "00000000-0000-4000-8000-000000000002",
+    ]
+
+
 async def test_list_projects_returns_at_most_twelve_projects(
     database_client: AsyncClient,
     db_session: AsyncSession,
@@ -105,10 +140,7 @@ async def test_list_projects_returns_at_most_twelve_projects(
 
 
 async def test_project_ids_are_uuidv7_with_timestamps(db_session: AsyncSession) -> None:
-    project = Project(name="Alpha")
-    db_session.add(project)
-    await db_session.commit()
-    await db_session.refresh(project)
+    project = await create_project(db_session, "Alpha")
 
     assert project.id.version == 7
     assert project.created_at.utcoffset() == timedelta(0)
@@ -118,34 +150,29 @@ async def test_project_ids_are_uuidv7_with_timestamps(db_session: AsyncSession) 
 async def test_project_accepts_a_trimmed_name_and_description(
     db_session: AsyncSession,
 ) -> None:
-    project = Project(name="Alpha", description="First project")
-    db_session.add(project)
-    await db_session.commit()
-    await db_session.refresh(project)
+    project = await create_project(db_session, "Alpha", "First project")
 
     assert project.name == "Alpha"
     assert project.description == "First project"
 
 
-@pytest.mark.parametrize("name", ["", " ", "Alpha ", " a", "a" * 61])
+@pytest.mark.parametrize(
+    "name",
+    ["", " ", "\t", "\n", "\tAlpha", "Alpha\n", "Alpha ", " a", "a" * 61],
+)
 async def test_project_names_must_be_trimmed_and_one_to_sixty_characters(
     db_session: AsyncSession,
     name: str,
 ) -> None:
-    db_session.add(Project(name=name))
-
-    with pytest.raises(DBAPIError):
-        await db_session.commit()
-    await db_session.rollback()
+    await expect_rejected(db_session, Project(name=name))
 
 
-@pytest.mark.parametrize("description", [" ", " First project", "First project ", "a" * 201])
-async def test_project_descriptions_must_be_trimmed_and_at_most_two_hundred_characters(
+@pytest.mark.parametrize(
+    "description",
+    ["", " ", "\t", "\n", "\tFirst project", "First project\n", "First project ", "a" * 201],
+)
+async def test_project_descriptions_must_be_trimmed_and_one_to_two_hundred_characters(
     db_session: AsyncSession,
     description: str,
 ) -> None:
-    db_session.add(Project(name="Alpha", description=description))
-
-    with pytest.raises(DBAPIError):
-        await db_session.commit()
-    await db_session.rollback()
+    await expect_rejected(db_session, Project(name="Alpha", description=description))

@@ -39,12 +39,13 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "description IS NULL OR "
-            "(description = btrim(description) AND char_length(description) <= 200)",
+            r"description IS NULL OR (description = btrim(description, E' \t\n\r\f\v') "
+            r"AND char_length(description) BETWEEN 1 AND 200)",
             name="ck_projects_description",
         ),
         sa.CheckConstraint(
-            "name = btrim(name) AND char_length(name) BETWEEN 1 AND 60", name="ck_projects_name"
+            r"name = btrim(name, E' \t\n\r\f\v') AND char_length(name) BETWEEN 1 AND 60",
+            name="ck_projects_name",
         ),
         sa.PrimaryKeyConstraint("id"),
     )
