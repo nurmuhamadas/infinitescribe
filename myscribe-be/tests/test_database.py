@@ -1,13 +1,26 @@
 from contextlib import aclosing
+from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.core.config import Settings
-from app.db.base import Base
-from app.db.session import create_engine
+from app.db.session import create_database_engine
 from app.dependencies import get_db_session
 from app.main import create_app
+
+
+def read_example_environment() -> dict[str, str]:
+    """Parse the committed example environment file into key/value pairs."""
+    example = Path(__file__).resolve().parents[1] / ".env.example"
+    entries: dict[str, str] = {}
+    for line in example.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        key, separator, value = line.partition("=")
+        if separator:
+            entries[key] = value
+    return entries
 
 
 def test_database_url_is_built_from_configured_settings() -> None:
@@ -25,7 +38,7 @@ def test_database_url_is_built_from_configured_settings() -> None:
 
 
 async def test_engine_targets_the_configured_database(settings: Settings) -> None:
-    engine = create_engine(settings)
+    engine = create_database_engine(settings)
 
     try:
         assert engine.url.drivername == "postgresql+asyncpg"
@@ -34,13 +47,20 @@ async def test_engine_targets_the_configured_database(settings: Settings) -> Non
         await engine.dispose()
 
 
-def test_declarative_base_has_no_models_yet() -> None:
-    assert Base.metadata.tables == {}
-
-
 async def test_session_dependency_yields_an_async_session(settings: Settings) -> None:
     app = create_app(settings)
     async with aclosing(get_db_session(Request({"type": "http", "app": app}))) as sessions:
         session = await anext(sessions)
 
     assert isinstance(session, AsyncSession)
+
+
+def test_example_environment_matches_database_defaults() -> None:
+    settings = Settings(_env_file=None)
+    example = read_example_environment()
+
+    assert example["MYSCRIBE_DB_HOST"] == settings.db_host
+    assert example["MYSCRIBE_DB_PORT"] == str(settings.db_port)
+    assert example["MYSCRIBE_DB_NAME"] == settings.db_name
+    assert example["MYSCRIBE_DB_USER"] == settings.db_user
+    assert example["MYSCRIBE_DB_PASSWORD"] == settings.db_password

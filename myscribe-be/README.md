@@ -16,12 +16,14 @@ Copy `.env.example` to `.env` to override settings. `GET /health` is a database-
 PostgreSQL 18 runs through the backend-owned Docker Compose file:
 
 ```bash
+cp .env.example .env
 docker compose up -d
 ```
 
-Compose and the application read the same git-ignored `.env` file (copy it from
-`.env.example`) and share the same defaults: database `myscribe`, user
-`myscribe`, password `myscribe`, host port `5432`.
+Compose interpolates the same git-ignored `.env` the application loads, so the
+container and the backend cannot drift apart. `.env.example` is the only place
+the local database name, user, password, and port are documented; Compose fails
+fast when `.env` is missing instead of keeping its own copy of the defaults.
 
 Alembic migrates over the async engine and reads the `MYSCRIBE_DB_*` settings, so the URL is never duplicated in `alembic.ini`:
 
@@ -30,9 +32,9 @@ uv run alembic upgrade head
 uv run alembic current
 ```
 
-No migrations exist yet; the version check succeeds against the running database and reports nothing.
+No migrations exist yet; the version check succeeds against the running database and reports nothing. `alembic revision --autogenerate` sees models through `app/models/__init__.py`, so every model module must be imported there. Generated revisions are linted and formatted by the `ruff` hooks in `alembic.ini`.
 
-The backend builds an async SQLAlchemy engine and a session factory at startup and disposes the engine on shutdown. Request handlers get a session from `app.dependencies.get_db_session`. Sessions connect lazily, so the app and its tests run with no database running.
+The backend builds an async SQLAlchemy engine and a session factory at startup and disposes the engine on shutdown, including when shutdown is triggered by an error. Handlers get a session from `app.dependencies.get_db_session`; the session commits when the request succeeds and rolls back when it raises, so handlers never manage the transaction boundary themselves. No connection opens until a statement runs, so the app and its tests run with no database running.
 
 ## Checks
 
@@ -48,8 +50,8 @@ uv run mypy
 ```text
 app/
 ├── core/           # settings
-├── db/             # engine, session factory, declarative base, and migrations
-├── models/         # SQLAlchemy tables
+├── db/             # engine, declarative base, and migrations
+├── models/         # SQLAlchemy tables; import each module in __init__.py
 ├── routers/        # HTTP endpoints
 ├── schemas/        # Pydantic request and response models
 ├── services/       # business logic
