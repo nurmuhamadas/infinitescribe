@@ -1,3 +1,5 @@
+import type { CursorPage } from '@/types/pagination'
+
 export interface Project {
   id: string
   name: string
@@ -8,8 +10,4 @@ export interface Project {
   updated_at: string
 }
 
-export interface ProjectListResponse {
-  items: Project[]
-  next_cursor: string | null
-  prev_cursor: string | null
-}
+export type ProjectListResponse = CursorPage<Project>
