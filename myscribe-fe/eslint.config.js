@@ -7,6 +7,66 @@ import unicorn from 'eslint-plugin-unicorn'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+const featureImportMessage =
+  'Import a feature through its public entry point (for example "@/features/transcription"). Deep imports are only allowed inside the feature itself, using relative paths.'
+
+const namingConventionRules = [
+  {
+    selector: 'function',
+    format: ['camelCase', 'PascalCase'],
+  },
+  {
+    selector: 'variable',
+    format: ['camelCase', 'PascalCase', 'UPPER_CASE'],
+    leadingUnderscore: 'allow',
+    trailingUnderscore: 'allow',
+  },
+  {
+    selector: 'parameter',
+    format: ['camelCase', 'PascalCase'],
+    leadingUnderscore: 'allow',
+  },
+  {
+    selector: 'typeLike',
+    format: ['PascalCase'],
+  },
+  {
+    selector: 'import',
+    format: ['camelCase', 'PascalCase'],
+  },
+]
+
+/**
+ * Block deep feature imports from anywhere except inside the feature itself.
+ * Alias and relative forms are both covered, and an explicit `index` entry is
+ * still allowed so the public API can be imported by name.
+ */
+const featureBoundaryRules = [
+  'error',
+  {
+    patterns: [
+      {
+        regex: '^@/features/[^/]+/(?!index$).+',
+        message: featureImportMessage,
+      },
+      {
+        regex: '^\\.{1,2}/(?:[^/]+/)*features/[^/]+/(?!index$).+',
+        message: featureImportMessage,
+      },
+    ],
+  },
+]
+
+/**
+ * Component files narrow the `function` selector to PascalCase. The base entry
+ * must be removed because naming-convention uses the first matching config and
+ * equal-weight entries keep declaration order.
+ */
+const componentNamingRules = [
+  ...namingConventionRules.filter((rule) => rule.selector !== 'function'),
+  { selector: 'function', format: ['PascalCase'] },
+]
+
 export default tseslint.config(
   {
     ignores: ['dist', 'node_modules', 'coverage'],
@@ -55,42 +115,30 @@ export default tseslint.config(
 
       '@typescript-eslint/naming-convention': [
         'error',
-        {
-          selector: 'function',
-          format: ['camelCase', 'PascalCase'],
-        },
-        {
-          selector: 'variable',
-          format: ['camelCase', 'PascalCase', 'UPPER_CASE'],
-          leadingUnderscore: 'allow',
-          trailingUnderscore: 'allow',
-        },
-        {
-          selector: 'parameter',
-          format: ['camelCase', 'PascalCase'],
-          leadingUnderscore: 'allow',
-        },
-        {
-          selector: 'typeLike',
-          format: ['PascalCase'],
-        },
-        {
-          selector: 'import',
-          format: ['camelCase', 'PascalCase'],
-        },
+        ...namingConventionRules,
       ],
 
-      'no-restricted-imports': [
+      'no-restricted-imports': featureBoundaryRules,
+    },
+  },
+  {
+    files: ['src/components/**/*.{ts,tsx}'],
+    rules: {
+      // Component declarations live under components/, so names are PascalCase.
+      '@typescript-eslint/naming-convention': [
         'error',
-        {
-          patterns: [
-            {
-              group: ['@/features/*/*'],
-              message:
-                'Import features through their public entry point (for example "@/features/transcription"), not from their internals.',
-            },
-          ],
-        },
+        ...componentNamingRules,
+      ],
+    },
+  },
+  {
+    files: ['src/views/**/*.{ts,tsx}'],
+    rules: {
+      // Views are components whether declared as functions or arrow functions.
+      '@typescript-eslint/naming-convention': [
+        'error',
+        ...componentNamingRules,
+        { selector: 'variable', types: ['function'], format: ['PascalCase'] },
       ],
     },
   },
@@ -99,13 +147,6 @@ export default tseslint.config(
     rules: {
       // shadcn/ui primitives export variants alongside their components.
       'react-refresh/only-export-components': 'off',
-    },
-  },
-  {
-    files: ['src/features/**/*.{ts,tsx}'],
-    rules: {
-      // Modules inside a feature may import their own internals.
-      'no-restricted-imports': 'off',
     },
   },
   prettier,

@@ -30,31 +30,42 @@ The required gates are `pnpm typecheck`, `pnpm lint`, and `pnpm build`.
 
 ```txt
 src/
+├── assets/          # static files
 ├── components/
 │   ├── layout/      # app shells
 │   └── ui/          # shadcn/ui primitives
-├── lib/             # third-party configuration and shared helpers
+├── config/          # app configuration and environment values
+├── features/        # domain modules
+├── hooks/           # global custom hooks
+├── lib/             # third-party configuration and wrappers
+├── providers/       # global React context providers
 ├── routes/          # the single browser router and its route tree
-├── views/           # thin page compositions used by routes
-├── features/        # domain modules (empty until the transcription domain lands)
-├── hooks/
-├── providers/
-├── store/
-├── types/
-└── utils/
+├── store/           # global client state
+├── types/           # global TypeScript types
+├── utils/           # pure helpers
+└── views/           # thin page compositions used by routes
 ```
+
+Directories outside `components`, `lib`, `routes`, and `views` currently hold a
+`.gitkeep` and arrive with the domain work that needs them.
 
 Route definitions live only in `src/routes`. Views compose layout and feature
 components and contain no routing logic.
 
-Feature modules expose a public API from their `index.ts`; imports from outside
-a feature must target the feature root, never its internals. ESLint enforces
-that boundary.
+Feature modules expose a public API from their `index.ts`. Code outside a
+feature imports only the feature root (for example `@/features/transcription`);
+feature internals are reached with relative paths from inside the feature. The
+linter blocks deep imports through both the `@/` alias and relative paths, and an
+explicit `index` import is still allowed.
 
 ## Conventions
 
 - Files are kebab-case.
-- Components are PascalCase.
+- Components are PascalCase. The linter enforces PascalCase for function
+  declarations under `components/` and `views/`, for arrow-function components
+  under `views/`, and for component names at JSX usage sites. A component that
+  is never rendered and is declared as a lowercase arrow function is the one
+  remaining gap.
 - Functions are camelCase.
 - Imports use the `@/` alias for `src`.
 
