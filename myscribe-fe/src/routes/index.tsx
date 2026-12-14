@@ -1,11 +1,13 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, type RouteObject } from 'react-router'
 
 import { AppLayout } from '@/components/layout'
 import { HomeView } from '@/views/home'
+import { NotFoundView } from '@/views/not-found'
+import { ProjectDetailView } from '@/views/project-detail'
 import { ProjectsView } from '@/views/projects'
 import { RouteErrorView } from '@/views/route-error'
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     path: '/',
     element: <AppLayout />,
@@ -20,6 +22,17 @@ export const router = createBrowserRouter([
         element: <ProjectsView />,
         errorElement: <RouteErrorView />,
       },
+      {
+        path: 'projects/:projectId',
+        element: <ProjectDetailView />,
+        errorElement: <RouteErrorView />,
+      },
+      {
+        path: '*',
+        element: <NotFoundView />,
+      },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)

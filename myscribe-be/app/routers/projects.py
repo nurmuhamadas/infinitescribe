@@ -1,11 +1,12 @@
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_db_session
 from app.schemas.project import ProjectCreateRequest, ProjectListResponse, ProjectResponse
-from app.services.projects import create_project, list_projects
+from app.services.projects import create_project, get_project, list_projects
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -18,6 +19,20 @@ async def read_projects(
     return ProjectListResponse(
         items=[ProjectResponse.model_validate(project) for project in projects],
     )
+
+
+@router.get("/{project_id}", summary="Get project")
+async def read_project(
+    project_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> ProjectResponse:
+    project = await get_project(session, project_id)
+    if project is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        )
+    return ProjectResponse.model_validate(project)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Create a project")
