@@ -9,21 +9,25 @@ uv sync
 uv run uvicorn app.main:app --reload
 ```
 
-Copy `.env.example` to `.env` to override settings. `GET /health` is a database-free liveness check; the versioned API is mounted under `/api/v1`.
+Settings load from `MYSCRIBE_*` environment variables and an optional `.env`;
+the root [runbook](../README.md#environment-setup) covers environment setup.
+`GET /health` is a database-free liveness check; the versioned API is mounted
+under `/api/v1`.
 
 ## Database
 
 PostgreSQL 18 runs through the backend-owned Docker Compose file:
 
 ```bash
-cp .env.example .env
 docker compose up -d
 ```
 
-Compose interpolates the same git-ignored `.env` the application loads, so the
-container and the backend cannot drift apart. `.env.example` is the only place
-the local database name, user, password, and port are documented; Compose fails
-fast when `.env` is missing instead of keeping its own copy of the defaults.
+Compose reads the backend `.env`, which must exist first (root runbook →
+[Environment setup](../README.md#environment-setup)). It interpolates the same
+git-ignored file the application loads, so the container and the backend cannot
+drift apart. `.env.example` is the only place the local database name, user,
+password, and port are documented; Compose fails fast when `.env` is missing
+instead of keeping its own copy of the defaults.
 
 Alembic migrates over the async engine and reads the `MYSCRIBE_DB_*` settings, so the URL is never duplicated in `alembic.ini`:
 
@@ -35,6 +39,8 @@ uv run alembic current
 No migrations exist yet; the version check succeeds against the running database and reports nothing. `alembic revision --autogenerate` sees models through `app/models/__init__.py`, so every model module must be imported there. Generated revisions are linted and formatted by the `ruff` hooks in `alembic.ini`.
 
 The backend builds an async SQLAlchemy engine and a session factory at startup and disposes the engine on shutdown, including when shutdown is triggered by an error. Handlers get a session from `app.dependencies.get_db_session`; the session commits when the request succeeds and rolls back when it raises, so handlers never manage the transaction boundary themselves. No connection opens until a statement runs, so the app and its tests run with no database running.
+
+The async SQLAlchemy, asyncpg, and PostgreSQL 18 choice is recorded in [ADR-0001](../docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md).
 
 ## Checks
 

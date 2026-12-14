@@ -37,7 +37,10 @@ Create a GitHub issue.
 
 ## When a skill says "fetch the relevant ticket"
 
-Read it as in **Read an issue** above.
+Read it as in **Read an issue** above. Before starting, confirm the ticket is
+startable: it is open and has no open blockers (see **Blocking**). If it is
+closed or blocked, stop and ask; the work may already be merged or waiting on
+another issue.
 
 ## Wayfinding operations
 

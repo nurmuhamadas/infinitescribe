@@ -5,6 +5,10 @@ Router 8 (data mode), Tailwind CSS 4, and the shadcn/ui `b14pk5I7o8` preset
 (mira style, olive base, lime theme, phosphor icons, Roboto body, Nunito Sans
 headings, large radius).
 
+The Home view reports backend health. The root [runbook](../README.md) covers
+running both applications, the expected connected state, and database port
+recovery.
+
 ## Prerequisites
 
 - Node 24.24.0 — use `nvm use` in this directory (see `.nvmrc`); it does not
@@ -69,8 +73,8 @@ The Home view imports only `@/features/health` and renders the status states.
 ## API configuration
 
 `VITE_API_BASE_URL` sets the API base URL and defaults to `/api/v1` when unset.
-The committed `.env.example` documents the variable and the absolute variant;
-copy it to `.env` only when a value needs to change. The dev server proxies
+The committed `.env.example` documents the variable and the absolute variant
+(see the root [runbook](../README.md#environment-setup)). The dev server proxies
 `/api` and `/health` to `http://localhost:8000`; an absolute base URL such as
 `http://localhost:8000/api/v1` bypasses the proxy and uses the backend CORS
 allow-list instead.
@@ -79,14 +83,6 @@ allow-list instead.
 options: JSON response parsing, query parameters, per-request base URL
 overrides, and a typed `ApiError` carrying the HTTP status and parsed response
 body.
-
-## Manual smoke test
-
-Start the backend (`cd myscribe-be && uv run uvicorn app.main:app --reload`) and
-the frontend (`pnpm dev`), then open http://localhost:5173. The Home view reports
-"Connected to the backend — health reports ok". Stop the backend and reload: the
-status shows "Backend unavailable (HTTP 502)" through the proxy, or "Backend
-unreachable" when the base URL points straight at the backend.
 
 ## Conventions
 
