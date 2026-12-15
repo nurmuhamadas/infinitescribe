@@ -165,34 +165,20 @@ async def list_projects(
 
     has_more = len(rows) > PROJECT_PAGE_SIZE
     page_rows = rows[:PROJECT_PAGE_SIZE]
-    if is_prev:
-        items = list(reversed(page_rows))
-        has_prev = has_more
-        has_next = (
-            await _has_adjacent(
-                session,
-                base_statement,
-                keyset,
-                is_greater=not is_desc,
-                key=_item_key(items[-1], sort),
-            )
-            if items
-            else False
+    items = list(reversed(page_rows)) if is_prev else page_rows
+    has_other_side = False
+    if items and (is_prev or decoded is not None):
+        probe_item = items[-1] if is_prev else items[0]
+        probe_greater = (not is_desc) if is_prev else is_desc
+        has_other_side = await _has_adjacent(
+            session,
+            base_statement,
+            keyset,
+            is_greater=probe_greater,
+            key=_item_key(probe_item, sort),
         )
-    else:
-        items = page_rows
-        has_next = has_more
-        has_prev = (
-            await _has_adjacent(
-                session,
-                base_statement,
-                keyset,
-                is_greater=is_desc,
-                key=_item_key(items[0], sort),
-            )
-            if decoded is not None and items
-            else False
-        )
+    has_next = has_other_side if is_prev else has_more
+    has_prev = has_more if is_prev else has_other_side
 
     return ProjectPage(
         items=items,
