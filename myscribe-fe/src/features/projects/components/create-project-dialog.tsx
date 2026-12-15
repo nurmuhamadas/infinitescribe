@@ -16,7 +16,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { ApiError } from '@/lib/http-client'
 
 import { useCreateProject } from '../hooks/use-create-project'
 import { useUpdateProject } from '../hooks/use-update-project'
@@ -26,6 +25,7 @@ import {
   type CreateProjectPayload,
 } from '../schemas/create-project'
 import type { Project } from '../types/project'
+import { getProjectMutationErrorMessage } from '../utils/error-message'
 
 export interface CreateProjectDialogProps {
   open: boolean
@@ -36,16 +36,6 @@ export interface CreateProjectDialogProps {
 const defaultValues: CreateProjectFormValues = {
   name: '',
   description: '',
-}
-
-const getErrorMessage = (error: unknown): string => {
-  if (error instanceof ApiError) {
-    if (error.status >= 400 && error.status < 500) {
-      return 'Please check your project details and try again.'
-    }
-    return 'Something went wrong on our end. Try again in a moment.'
-  }
-  return 'Unable to reach the server. Check your connection and try again.'
 }
 
 export function CreateProjectDialog({
@@ -135,7 +125,12 @@ export function CreateProjectDialog({
                   ? 'Could not update project'
                   : 'Could not create project'}
               </AlertTitle>
-              <AlertDescription>{getErrorMessage(error)}</AlertDescription>
+              <AlertDescription>
+                {getProjectMutationErrorMessage(
+                  error,
+                  'Please check your project details and try again.',
+                )}
+              </AlertDescription>
             </Alert>
           ) : null}
 

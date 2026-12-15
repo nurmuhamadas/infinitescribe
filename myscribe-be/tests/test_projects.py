@@ -545,16 +545,27 @@ async def test_create_project_rejects_invalid_payloads_with_422(
     assert len(body["detail"]) >= 1
 
 
+async def _create_project_id(
+    database_client: AsyncClient,
+    *,
+    name: str = "Alpha",
+    description: str | None = None,
+) -> str:
+    payload: dict[str, object] = {"name": name}
+    if description is not None:
+        payload["description"] = description
+    response = await database_client.post(PROJECTS_PATH, json=payload)
+    assert response.status_code == 201
+    return str(response.json()["id"])
+
+
 async def test_update_project_applies_partial_updates_and_trims(
     database_client: AsyncClient,
 ) -> None:
-    created = (
-        await database_client.post(
-            PROJECTS_PATH,
-            json={"name": "Alpha", "description": "Initial description"},
-        )
-    ).json()
-    project_id = created["id"]
+    project_id = await _create_project_id(
+        database_client,
+        description="Initial description",
+    )
 
     name_only = await database_client.patch(
         f"{PROJECTS_PATH}/{project_id}",
@@ -581,13 +592,10 @@ async def test_update_project_stores_empty_description_as_null(
     database_client: AsyncClient,
     description: str | None,
 ) -> None:
-    created = (
-        await database_client.post(
-            PROJECTS_PATH,
-            json={"name": "Alpha", "description": "Initial description"},
-        )
-    ).json()
-    project_id = created["id"]
+    project_id = await _create_project_id(
+        database_client,
+        description="Initial description",
+    )
 
     response = await database_client.patch(
         f"{PROJECTS_PATH}/{project_id}",
@@ -616,13 +624,7 @@ async def test_update_project_rejects_empty_or_invalid_payloads_with_422(
     database_client: AsyncClient,
     payload: dict[str, object],
 ) -> None:
-    created = (
-        await database_client.post(
-            PROJECTS_PATH,
-            json={"name": "Alpha"},
-        )
-    ).json()
-    project_id = created["id"]
+    project_id = await _create_project_id(database_client)
 
     response = await database_client.patch(
         f"{PROJECTS_PATH}/{project_id}",
@@ -648,13 +650,7 @@ async def test_update_project_returns_404_when_missing(
 async def test_delete_project_returns_204_and_removes_project(
     database_client: AsyncClient,
 ) -> None:
-    created = (
-        await database_client.post(
-            PROJECTS_PATH,
-            json={"name": "Alpha"},
-        )
-    ).json()
-    project_id = created["id"]
+    project_id = await _create_project_id(database_client)
 
     delete_response = await database_client.delete(f"{PROJECTS_PATH}/{project_id}")
     assert delete_response.status_code == 204
