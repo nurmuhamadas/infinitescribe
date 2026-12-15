@@ -19,15 +19,18 @@ import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@/lib/http-client'
 
 import { useCreateProject } from '../hooks/use-create-project'
+import { useUpdateProject } from '../hooks/use-update-project'
 import {
   createProjectSchema,
   type CreateProjectFormValues,
   type CreateProjectPayload,
 } from '../schemas/create-project'
+import type { Project } from '../types/project'
 
 export interface CreateProjectDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  project?: Project | null
 }
 
 const defaultValues: CreateProjectFormValues = {
@@ -48,7 +51,9 @@ const getErrorMessage = (error: unknown): string => {
 export function CreateProjectDialog({
   open,
   onOpenChange,
+  project = null,
 }: CreateProjectDialogProps) {
+  const isEdit = project !== null
   const {
     register,
     handleSubmit,
@@ -59,20 +64,27 @@ export function CreateProjectDialog({
     defaultValues,
   })
 
-  const {
-    mutate,
-    isPending,
-    isError,
-    error,
-    reset: resetMutation,
-  } = useCreateProject()
+  const createMutation = useCreateProject()
+  const updateMutation = useUpdateProject()
+
+  const activeMutation = isEdit ? updateMutation : createMutation
+  const { isPending, isError, error } = activeMutation
+  const resetCreateMutation = createMutation.reset
+  const resetUpdateMutation = updateMutation.reset
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      reset(
+        project !== null
+          ? { name: project.name, description: project.description ?? '' }
+          : defaultValues,
+      )
+    } else {
       reset(defaultValues)
-      resetMutation()
     }
-  }, [open, reset, resetMutation])
+    resetCreateMutation()
+    resetUpdateMutation()
+  }, [open, project, reset, resetCreateMutation, resetUpdateMutation])
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (isPending && !nextOpen) {
@@ -82,20 +94,29 @@ export function CreateProjectDialog({
   }
 
   const onSubmit = (payload: CreateProjectPayload) => {
-    mutate(payload, {
+    const options = {
       onSuccess: () => {
         onOpenChange(false)
       },
-    })
+    }
+    if (project !== null) {
+      updateMutation.mutate({ projectId: project.id, payload }, options)
+      return
+    }
+    createMutation.mutate(payload, options)
   }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent showCloseButton={!isPending}>
         <DialogHeader>
-          <DialogTitle>Create project</DialogTitle>
+          <DialogTitle>
+            {isEdit ? 'Edit project' : 'Create project'}
+          </DialogTitle>
           <DialogDescription>
-            Give your project a name and an optional description.
+            {isEdit
+              ? 'Update your project’s name and description.'
+              : 'Give your project a name and an optional description.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -109,7 +130,11 @@ export function CreateProjectDialog({
           {isError ? (
             <Alert variant="destructive">
               <WarningCircleIcon />
-              <AlertTitle>Could not create project</AlertTitle>
+              <AlertTitle>
+                {isEdit
+                  ? 'Could not update project'
+                  : 'Could not create project'}
+              </AlertTitle>
               <AlertDescription>{getErrorMessage(error)}</AlertDescription>
             </Alert>
           ) : null}
@@ -180,7 +205,13 @@ export function CreateProjectDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? 'Creating…' : 'Create project'}
+              {isEdit
+                ? isPending
+                  ? 'Saving…'
+                  : 'Save changes'
+                : isPending
+                  ? 'Creating…'
+                  : 'Create project'}
             </Button>
           </DialogFooter>
         </form>

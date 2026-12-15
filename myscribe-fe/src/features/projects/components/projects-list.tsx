@@ -9,7 +9,7 @@ import {
 import { AppState } from '@/components/app-state'
 import { Button } from '@/components/ui/button'
 
-import type { ProjectListResponse } from '../types/project'
+import type { Project, ProjectListResponse } from '../types/project'
 import { ProjectCard } from './project-card'
 import { ProjectCardSkeleton } from './project-card-skeleton'
 import { ProjectsQueryError } from './projects-query-error'
@@ -95,6 +95,8 @@ export interface ProjectsListProps {
   onPageChange: (cursor: string | null) => void
   onClearSearch: () => void
   onCreateProject?: (() => void) | undefined
+  onEditProject?: ((project: Project) => void) | undefined
+  onDeleteProject?: ((project: Project) => void) | undefined
 }
 
 export function ProjectsList({
@@ -108,6 +110,8 @@ export function ProjectsList({
   onPageChange,
   onClearSearch,
   onCreateProject,
+  onEditProject,
+  onDeleteProject,
 }: ProjectsListProps) {
   if (isPending) {
     return <ProjectsLoading />
@@ -141,7 +145,12 @@ export function ProjectsList({
     <div className="flex flex-col gap-6">
       <ul className={gridClassName}>
         {data.items.map((project) => (
-          <ProjectCard key={project.id} project={project} />
+          <ProjectCard
+            key={project.id}
+            project={project}
+            onEdit={onEditProject}
+            onDelete={onDeleteProject}
+          />
         ))}
       </ul>
       <nav

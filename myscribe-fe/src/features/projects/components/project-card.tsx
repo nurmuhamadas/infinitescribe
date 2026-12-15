@@ -1,23 +1,38 @@
-import { ArrowRightIcon, FolderSimpleIcon } from '@phosphor-icons/react'
+import {
+  ArrowRightIcon,
+  DotsThreeVerticalIcon,
+  FolderSimpleIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 
 import type { Project } from '../types/project'
 
 interface ProjectCardProps {
   project: Project
+  onEdit?: ((project: Project) => void) | undefined
+  onDelete?: ((project: Project) => void) | undefined
 }
 
-export function ProjectCard({ project }: ProjectCardProps) {
+export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
   return (
-    <li className="project-card">
+    <li className="project-card relative">
       <Link
         to={`/projects/${project.id}`}
         className="group block rounded-lg focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
       >
         <article className="project-card-shape bg-muted p-5 pt-9 text-foreground transition-colors group-hover:bg-muted/80">
-          <p className="flex items-center gap-1.5 text-[0.625rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+          <p className="flex items-center gap-1.5 pr-8 text-[0.625rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
             <FolderSimpleIcon className="size-3.5" aria-hidden="true" />
             <span className="-mb-0.5">Project</span>
           </p>
@@ -43,6 +58,40 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </div>
         </article>
       </Link>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Actions for ${project.name}`}
+              className="absolute top-7 right-3 z-10 text-muted-foreground hover:text-foreground"
+            />
+          }
+        >
+          <DotsThreeVerticalIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onClick={() => {
+              onEdit?.(project)
+            }}
+          >
+            <PencilSimpleIcon aria-hidden="true" />
+            Edit
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => {
+              onDelete?.(project)
+            }}
+          >
+            <TrashIcon aria-hidden="true" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </li>
   )
 }

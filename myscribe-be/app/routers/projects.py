@@ -10,12 +10,15 @@ from app.schemas.project import (
     ProjectListResponse,
     ProjectResponse,
     ProjectSort,
+    ProjectUpdateRequest,
 )
 from app.services.projects import (
     InvalidCursorError,
     create_project,
+    delete_project,
     get_project,
     list_projects,
+    update_project,
 )
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -67,3 +70,39 @@ async def create_project_endpoint(
         description=payload.description,
     )
     return ProjectResponse.model_validate(project)
+
+
+@router.patch("/{project_id}", summary="Update a project")
+async def update_project_endpoint(
+    project_id: UUID,
+    payload: ProjectUpdateRequest,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> ProjectResponse:
+    project = await update_project(
+        session,
+        project_id,
+        changes=payload.model_dump(exclude_unset=True),
+    )
+    if project is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        )
+    return ProjectResponse.model_validate(project)
+
+
+@router.delete(
+    "/{project_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a project",
+)
+async def delete_project_endpoint(
+    project_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> None:
+    deleted = await delete_project(session, project_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        )

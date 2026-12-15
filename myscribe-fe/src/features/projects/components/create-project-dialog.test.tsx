@@ -111,4 +111,74 @@ describe('CreateProjectDialog', () => {
     ).toBeInTheDocument()
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
   })
+
+  it('pre-fills fields in edit mode, sends PATCH, updates detail cache, and invalidates queries', async () => {
+    const project = {
+      id: '01950000-0000-7000-8000-000000000001',
+      name: 'Alpha',
+      description: 'Original description',
+      folder_count: 0,
+      item_count: 0,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    }
+    const updatedProject = {
+      ...project,
+      name: 'Beta',
+      description: null,
+      updated_at: '2026-01-02T00:00:00Z',
+    }
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(updatedProject), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    const queryClient = new QueryClient()
+    const setQueryDataSpy = vi.spyOn(queryClient, 'setQueryData')
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const onOpenChange = vi.fn()
+
+    render(
+      <CreateProjectDialog
+        open
+        project={project}
+        onOpenChange={onOpenChange}
+      />,
+      { wrapper: CreateWrapper(queryClient) },
+    )
+
+    expect(screen.getByLabelText('Name')).toHaveValue('Alpha')
+    expect(screen.getByLabelText(/Description/)).toHaveValue(
+      'Original description',
+    )
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: '  Beta  ' },
+    })
+    fireEvent.change(screen.getByLabelText(/Description/), {
+      target: { value: '   ' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        `/api/v1/projects/${project.id}`,
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({ name: 'Beta', description: null }),
+        }),
+      )
+      expect(setQueryDataSpy).toHaveBeenCalledWith(
+        ['projects', project.id],
+        updatedProject,
+      )
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['projects'] })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: ['projects', project.id],
+      })
+      expect(onOpenChange).toHaveBeenCalledWith(false)
+    })
+  })
 })

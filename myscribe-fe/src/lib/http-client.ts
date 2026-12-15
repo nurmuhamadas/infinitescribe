@@ -110,6 +110,10 @@ export class HttpClient {
       throw new ApiError(response, responseBody)
     }
 
+    if (response.status === 204) {
+      return undefined as T
+    }
+
     if (responseBody === undefined) {
       throw new Error(`Expected a response body from ${response.url}`)
     }
@@ -117,11 +121,8 @@ export class HttpClient {
     return responseBody as T
   }
 
-  get<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
-    return this.request<T>(path, { ...options, method: 'GET' })
-  }
-
-  post<T = unknown>(
+  private sendJson<T>(
+    method: 'POST' | 'PATCH',
     path: string,
     body?: unknown,
     options: RequestOptions = {},
@@ -138,10 +139,34 @@ export class HttpClient {
 
     return this.request<T>(path, {
       ...options,
-      method: 'POST',
+      method,
       headers: requestHeaders,
       ...(serializedBody !== undefined ? { body: serializedBody } : {}),
     })
+  }
+
+  get<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
+    return this.request<T>(path, { ...options, method: 'GET' })
+  }
+
+  post<T = unknown>(
+    path: string,
+    body?: unknown,
+    options: RequestOptions = {},
+  ): Promise<T> {
+    return this.sendJson<T>('POST', path, body, options)
+  }
+
+  patch<T = unknown>(
+    path: string,
+    body?: unknown,
+    options: RequestOptions = {},
+  ): Promise<T> {
+    return this.sendJson<T>('PATCH', path, body, options)
+  }
+
+  delete<T = void>(path: string, options: RequestOptions = {}): Promise<T> {
+    return this.request<T>(path, { ...options, method: 'DELETE' })
   }
 }
 

@@ -5,12 +5,16 @@ import { Button } from '@/components/ui/button'
 
 import { useProjects } from '../hooks/use-projects'
 import { useProjectsQueryState } from '../hooks/use-projects-query-state'
+import type { Project } from '../types/project'
 import { CreateProjectDialog } from './create-project-dialog'
+import { DeleteProjectDialog } from './delete-project-dialog'
 import { ProjectsList } from './projects-list'
 import { ProjectsToolbar } from './projects-toolbar'
 
 export function ProjectsSection() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [editingProject, setEditingProject] = useState<Project | null>(null)
+  const [deletingProject, setDeletingProject] = useState<Project | null>(null)
   const { q, sort, cursor, setSearch, setSort, setCursor, clearSearch } =
     useProjectsQueryState()
   const { data, error, isError, isFetching, isPending, refetch } = useProjects({
@@ -71,8 +75,37 @@ export function ProjectsSection() {
         onCreateProject={() => {
           setIsCreateOpen(true)
         }}
+        onEditProject={setEditingProject}
+        onDeleteProject={setDeletingProject}
       />
       <CreateProjectDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
+      <CreateProjectDialog
+        open={editingProject !== null}
+        project={editingProject}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingProject(null)
+          }
+        }}
+      />
+      <DeleteProjectDialog
+        open={deletingProject !== null}
+        project={deletingProject}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingProject(null)
+          }
+        }}
+        onDeleted={() => {
+          if (
+            cursor !== null &&
+            data?.items.length === 1 &&
+            data.prev_cursor !== null
+          ) {
+            setCursor(data.prev_cursor)
+          }
+        }}
+      />
     </section>
   )
 }

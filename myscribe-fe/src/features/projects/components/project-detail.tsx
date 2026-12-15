@@ -1,5 +1,10 @@
-import { FolderSimpleIcon } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { useState } from 'react'
+import {
+  FolderSimpleIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
+import { Link, useNavigate } from 'react-router'
 
 import { NotFound } from '@/components/layout'
 import { Button } from '@/components/ui/button'
@@ -15,6 +20,8 @@ import { ApiError } from '@/lib/http-client'
 import { cn } from '@/lib/utils'
 
 import { useProject } from '../hooks/use-project'
+import { CreateProjectDialog } from './create-project-dialog'
+import { DeleteProjectDialog } from './delete-project-dialog'
 import { ProjectsQueryError } from './projects-query-error'
 
 interface ProjectDetailProps {
@@ -55,6 +62,9 @@ function FoldersEmptyMessage() {
 }
 
 export function ProjectDetail({ projectId }: ProjectDetailProps) {
+  const navigate = useNavigate()
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const {
     data: project,
     error,
@@ -132,9 +142,35 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
           </Sheet>
         </div>
 
-        <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
-          {project.name}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
+            {project.name}
+          </h1>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsEditOpen(true)
+              }}
+            >
+              <PencilSimpleIcon aria-hidden="true" />
+              Edit
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                setIsDeleteOpen(true)
+              }}
+            >
+              <TrashIcon aria-hidden="true" />
+              Delete
+            </Button>
+          </div>
+        </div>
 
         <p
           className={cn(
@@ -184,6 +220,19 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
           </div>
         </dl>
       </div>
+      <CreateProjectDialog
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        project={project}
+      />
+      <DeleteProjectDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        project={project}
+        onDeleted={() => {
+          void navigate('/projects')
+        }}
+      />
     </section>
   )
 }
