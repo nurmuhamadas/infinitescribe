@@ -1,4 +1,4 @@
-import { FolderSimpleIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, FolderSimpleIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <article className="project-card-shape bg-muted p-5 pt-9 text-foreground transition-colors group-hover:bg-muted/80">
           <p className="flex items-center gap-1.5 text-[0.625rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
             <FolderSimpleIcon className="size-3.5" aria-hidden="true" />
-            Project
+            <span className="-mb-0.5">Project</span>
           </p>
           <h2 className="mt-3 font-heading text-lg font-semibold tracking-tight">
             {project.name}
@@ -32,9 +32,15 @@ export function ProjectCard({ project }: ProjectCardProps) {
           >
             {project.description ?? 'No description'}
           </p>
-          <p className="mt-6 text-xs text-muted-foreground">
-            {project.folder_count} folders · {project.item_count} files
-          </p>
+          <div className="mt-6 flex items-center justify-between text-xs text-muted-foreground">
+            <p>
+              {project.folder_count} folders · {project.item_count} files
+            </p>
+            <ArrowRightIcon
+              className="size-3.5 -translate-x-1 text-primary-foreground opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </div>
         </article>
       </Link>
     </li>

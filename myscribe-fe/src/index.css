@@ -121,6 +121,26 @@
 @layer components {
   .project-card {
     filter: drop-shadow(0 1px 2px oklch(0 0 0 / 0.06));
+    transition:
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 200ms ease;
+  }
+
+  .project-card:has(> a:hover),
+  .project-card:has(> a:focus-visible) {
+    transform: translateY(-3px);
+    filter: drop-shadow(0 4px 8px oklch(0 0 0 / 0.05));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-card {
+      transition: filter 200ms ease;
+    }
+
+    .project-card:has(> a:hover),
+    .project-card:has(> a:focus-visible) {
+      transform: none;
+    }
   }
 
   .project-card-shape {
