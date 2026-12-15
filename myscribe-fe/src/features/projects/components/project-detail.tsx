@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import {
+  CaretRightIcon,
   FolderSimpleIcon,
   PencilSimpleIcon,
   TrashIcon,
+  WaveformIcon,
 } from '@phosphor-icons/react'
 import { Link, useNavigate } from 'react-router'
 
+import { AppState } from '@/components/app-state'
 import { NotFound } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import {
@@ -41,14 +44,15 @@ function ProjectDetailLoading() {
     <section
       role="status"
       aria-live="polite"
-      className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-12 sm:py-16"
+      className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10 sm:py-14"
     >
       <span className="sr-only">Loading project…</span>
       <div className="flex flex-col gap-3" aria-hidden="true">
         <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-9 w-64" />
+        <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
+      <Skeleton className="h-12 w-full rounded-lg" aria-hidden="true" />
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]" aria-hidden="true">
         <Skeleton className="hidden h-56 rounded-xl lg:block" />
         <Skeleton className="h-56 rounded-xl" />
@@ -103,8 +107,8 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-12 sm:py-16">
-      <header className="flex flex-col gap-3">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10 sm:py-14">
+      <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <nav
             aria-label="Breadcrumb"
@@ -112,11 +116,14 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
           >
             <Link
               to="/projects"
-              className="shrink-0 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
+              className="shrink-0 rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
             >
               Projects
             </Link>
-            <span aria-hidden="true">/</span>
+            <CaretRightIcon
+              className="size-3.5 shrink-0 text-muted-foreground/70"
+              aria-hidden="true"
+            />
             <span className="truncate font-medium text-foreground">
               {project.name}
             </span>
@@ -128,14 +135,14 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
                 <Button variant="outline" size="sm" className="lg:hidden" />
               }
             >
-              <FolderSimpleIcon aria-hidden="true" />
+              <FolderSimpleIcon data-icon="inline-start" aria-hidden="true" />
               Folders
             </SheetTrigger>
             <SheetContent side="left">
               <SheetHeader>
                 <SheetTitle>Folders</SheetTitle>
               </SheetHeader>
-              <div className="mt-4">
+              <div className="px-4 pt-2">
                 <FoldersEmptyMessage />
               </div>
             </SheetContent>
@@ -143,9 +150,19 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
         </div>
 
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
-            {project.name}
-          </h1>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              {project.name}
+            </h1>
+            <p
+              className={cn(
+                'max-w-prose text-sm leading-relaxed text-muted-foreground',
+                project.description === null && 'italic',
+              )}
+            >
+              {project.description ?? 'No description'}
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -155,7 +172,7 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
                 setIsEditOpen(true)
               }}
             >
-              <PencilSimpleIcon aria-hidden="true" />
+              <PencilSimpleIcon data-icon="inline-start" aria-hidden="true" />
               Edit
             </Button>
             <Button
@@ -166,26 +183,48 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
                 setIsDeleteOpen(true)
               }}
             >
-              <TrashIcon aria-hidden="true" />
+              <TrashIcon data-icon="inline-start" aria-hidden="true" />
               Delete
             </Button>
           </div>
         </div>
-
-        <p
-          className={cn(
-            'max-w-prose text-sm text-muted-foreground',
-            project.description === null && 'italic',
-          )}
-        >
-          {project.description ?? 'No description'}
-        </p>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[16rem_1fr]">
+      <dl className="flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-border py-3.5 text-xs tabular-nums">
+        <div className="flex items-center gap-2">
+          <dt className="text-muted-foreground">Folders</dt>
+          <dd className="font-medium text-foreground">
+            {project.folder_count} folders
+          </dd>
+        </div>
+        <div className="flex items-center gap-2">
+          <dt className="text-muted-foreground">Files</dt>
+          <dd className="font-medium text-foreground">
+            {project.item_count} files
+          </dd>
+        </div>
+        <div className="flex items-center gap-2">
+          <dt className="text-muted-foreground">Created</dt>
+          <dd className="font-medium text-foreground">
+            <time dateTime={project.created_at}>
+              {formatTimestamp(project.created_at)}
+            </time>
+          </dd>
+        </div>
+        <div className="flex items-center gap-2">
+          <dt className="text-muted-foreground">Updated</dt>
+          <dd className="font-medium text-foreground">
+            <time dateTime={project.updated_at}>
+              {formatTimestamp(project.updated_at)}
+            </time>
+          </dd>
+        </div>
+      </dl>
+
+      <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
         <aside
           aria-label="Folders"
-          className="hidden rounded-xl border border-border bg-muted/30 p-4 lg:block"
+          className="hidden rounded-xl border border-border bg-card p-5 lg:block"
         >
           <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
             Folders
@@ -195,31 +234,13 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
           </div>
         </aside>
 
-        <dl className="flex flex-wrap content-start gap-x-8 gap-y-3 border-t border-border pt-6 text-xs text-muted-foreground lg:border-t-0 lg:pt-0">
-          <div>
-            <dt className="font-medium text-foreground">Contents</dt>
-            <dd className="mt-1">
-              {project.folder_count} folders · {project.item_count} files
-            </dd>
-          </div>
-          <div>
-            <dt className="font-medium text-foreground">Created</dt>
-            <dd className="mt-1">
-              <time dateTime={project.created_at}>
-                {formatTimestamp(project.created_at)}
-              </time>
-            </dd>
-          </div>
-          <div>
-            <dt className="font-medium text-foreground">Updated</dt>
-            <dd className="mt-1">
-              <time dateTime={project.updated_at}>
-                {formatTimestamp(project.updated_at)}
-              </time>
-            </dd>
-          </div>
-        </dl>
+        <AppState
+          icon={<WaveformIcon />}
+          title="Ready for recordings"
+          description="Audio and video files added to this project will appear here for transcription."
+        />
       </div>
+
       <CreateProjectDialog
         open={isEditOpen}
         onOpenChange={setIsEditOpen}

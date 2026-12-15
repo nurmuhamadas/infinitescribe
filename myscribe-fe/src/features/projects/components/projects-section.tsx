@@ -29,17 +29,14 @@ export function ProjectsSection() {
     (data !== undefined && data.items.length > 0)
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-12 sm:py-16">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-10 sm:py-14">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <p className="text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">
-            Transcription work
-          </p>
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Projects
           </h1>
-          <p className="max-w-prose text-sm text-muted-foreground">
-            Every body of transcription work starts as a project.
+          <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+            Organize audio and video files for transcription.
           </p>
         </div>
         <Button
@@ -48,7 +45,7 @@ export function ProjectsSection() {
             setIsCreateOpen(true)
           }}
         >
-          <PlusIcon />
+          <PlusIcon data-icon="inline-start" aria-hidden="true" />
           Create project
         </Button>
       </header>

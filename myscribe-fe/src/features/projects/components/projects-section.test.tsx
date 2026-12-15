@@ -134,7 +134,13 @@ describe('ProjectsSection', () => {
     expect(screen.getByRole('button', { name: /next/i })).toBeDisabled()
 
     const sortSelect = screen.getByRole('combobox', { name: /sort projects/i })
-    fireEvent.change(sortSelect, { target: { value: 'created_desc' } })
+    fireEvent.click(sortSelect)
+    const newestOption = await screen.findByRole('option', {
+      name: 'Newest first',
+    })
+    fireEvent.pointerDown(newestOption)
+    fireEvent.mouseUp(newestOption)
+    fireEvent.click(newestOption)
 
     await screen.findByText('Alpha')
     const lastUrlAfterSort = requestUrl(fetchSpy.mock.calls.at(-1)?.[0])

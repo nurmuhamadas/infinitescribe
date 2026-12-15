@@ -14,7 +14,7 @@ import { ProjectCard } from './project-card'
 import { ProjectCardSkeleton } from './project-card-skeleton'
 import { ProjectsQueryError } from './projects-query-error'
 
-const gridClassName = 'grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3'
+const gridClassName = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3'
 
 function ProjectsLoading() {
   return (
@@ -38,11 +38,11 @@ function ProjectsEmpty({ onCreateProject }: ProjectsEmptyProps) {
     <AppState
       icon={<FolderDashedIcon />}
       title="No projects yet"
-      description="Projects you create will appear here, ready for transcription work."
+      description="Create your first project to organize audio and video files for transcription."
       primaryAction={
         onCreateProject !== undefined ? (
           <Button type="button" onClick={onCreateProject}>
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" aria-hidden="true" />
             Create project
           </Button>
         ) : undefined
@@ -75,7 +75,7 @@ function ProjectsNoMatch({
       secondaryAction={
         onCreateProject !== undefined ? (
           <Button type="button" variant="outline" onClick={onCreateProject}>
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" aria-hidden="true" />
             Create project
           </Button>
         ) : undefined
@@ -167,7 +167,7 @@ export function ProjectsList({
             }
           }}
         >
-          <CaretLeftIcon />
+          <CaretLeftIcon data-icon="inline-start" aria-hidden="true" />
           Previous
         </Button>
         <Button
@@ -181,7 +181,7 @@ export function ProjectsList({
           }}
         >
           Next
-          <CaretRightIcon />
+          <CaretRightIcon data-icon="inline-end" aria-hidden="true" />
         </Button>
       </nav>
     </div>

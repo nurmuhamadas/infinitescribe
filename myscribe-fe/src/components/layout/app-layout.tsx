@@ -1,28 +1,45 @@
-import { FolderSimpleIcon, WaveformIcon } from '@phosphor-icons/react'
-import { NavLink, Outlet } from 'react-router'
+import {
+  FolderSimpleIcon,
+  HouseIcon,
+  WaveformIcon,
+} from '@phosphor-icons/react'
+import { Link, NavLink, Outlet } from 'react-router'
 
 import { cn } from '@/lib/utils'
 
 const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none',
+    'relative inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
     isActive
-      ? 'bg-muted text-foreground'
+      ? 'bg-primary/10 text-primary'
       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
   )
 
 export function AppLayout() {
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="mx-auto flex h-16 w-full max-w-5xl items-center gap-3 px-6">
-          <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <WaveformIcon className="size-5" weight="bold" aria-hidden="true" />
-          </span>
-          <span className="font-heading text-lg font-semibold tracking-tight">
-            MyScribe
-          </span>
-          <nav aria-label="Primary" className="ml-auto">
+      <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+          >
+            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <WaveformIcon
+                className="size-4"
+                weight="bold"
+                aria-hidden="true"
+              />
+            </span>
+            <span className="font-heading text-base font-semibold tracking-tight text-foreground">
+              MyScribe
+            </span>
+          </Link>
+          <nav aria-label="Primary" className="ml-auto flex items-center gap-1">
+            <NavLink to="/" end className={navLinkClassName}>
+              <HouseIcon className="size-4" aria-hidden="true" />
+              Overview
+            </NavLink>
             <NavLink to="/projects" className={navLinkClassName}>
               <FolderSimpleIcon className="size-4" aria-hidden="true" />
               Projects
