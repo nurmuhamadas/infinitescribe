@@ -1,5 +1,10 @@
 import { ApiError } from '@/lib/http-client'
 
+const SERVER_ERROR_MESSAGE =
+  'Something went wrong on our end. Try again in a moment.'
+const NETWORK_ERROR_MESSAGE =
+  'Unable to reach the server. Check your connection and try again.'
+
 const extractApiDetail = (body: unknown): string | null => {
   if (
     typeof body === 'object' &&
@@ -13,18 +18,25 @@ const extractApiDetail = (body: unknown): string | null => {
   return null
 }
 
+const mapMutationError = (
+  error: unknown,
+  onClientError: (error: ApiError) => string,
+): string => {
+  if (error instanceof ApiError) {
+    if (error.status >= 400 && error.status < 500) {
+      return onClientError(error)
+    }
+    return SERVER_ERROR_MESSAGE
+  }
+  return NETWORK_ERROR_MESSAGE
+}
+
 /** Map a project mutation error into a user-facing message. */
 export function getProjectMutationErrorMessage(
   error: unknown,
   clientErrorMessage: string,
 ): string {
-  if (error instanceof ApiError) {
-    if (error.status >= 400 && error.status < 500) {
-      return clientErrorMessage
-    }
-    return 'Something went wrong on our end. Try again in a moment.'
-  }
-  return 'Unable to reach the server. Check your connection and try again.'
+  return mapMutationError(error, () => clientErrorMessage)
 }
 
 /** Map a folder mutation error into a user-facing message, surfacing 409 conflicts clearly. */
@@ -32,17 +44,13 @@ export function getFolderMutationErrorMessage(
   error: unknown,
   fallbackClientMessage: string,
 ): string {
-  if (error instanceof ApiError) {
-    if (error.status === 409) {
+  return mapMutationError(error, (apiError) => {
+    if (apiError.status === 409) {
       return (
-        extractApiDetail(error.body) ??
+        extractApiDetail(apiError.body) ??
         'A folder with this name already exists in this location.'
       )
     }
-    if (error.status >= 400 && error.status < 500) {
-      return extractApiDetail(error.body) ?? fallbackClientMessage
-    }
-    return 'Something went wrong on our end. Try again in a moment.'
-  }
-  return 'Unable to reach the server. Check your connection and try again.'
+    return extractApiDetail(apiError.body) ?? fallbackClientMessage
+  })
 }

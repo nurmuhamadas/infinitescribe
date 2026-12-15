@@ -122,6 +122,18 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
     setIsCreateFolderOpen(true)
   }
 
+  const sharedFolderTreeProps = {
+    roots: folderTree,
+    activeFolderId: effectiveActiveFolderId,
+    isPending: isFoldersPending,
+    isError: isFoldersError,
+    isFetching: isFoldersFetching,
+    onCreateInFolder: handleCreateInFolder,
+    onRetry: () => {
+      void refetchFolders()
+    },
+  }
+
   if (isPending) {
     return <ProjectDetailLoading />
   }
@@ -188,18 +200,10 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
               </SheetHeader>
               <div className="px-4 pt-2">
                 <FolderTreePanel
-                  roots={folderTree}
-                  activeFolderId={effectiveActiveFolderId}
-                  isPending={isFoldersPending}
-                  isError={isFoldersError}
-                  isFetching={isFoldersFetching}
+                  {...sharedFolderTreeProps}
                   onSelectFolder={(folderId) => {
                     setActiveFolderId(folderId)
                     setIsSheetOpen(false)
-                  }}
-                  onCreateInFolder={handleCreateInFolder}
-                  onRetry={() => {
-                    void refetchFolders()
                   }}
                 />
               </div>
@@ -307,16 +311,8 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
             </span>
           </div>
           <FolderTreePanel
-            roots={folderTree}
-            activeFolderId={effectiveActiveFolderId}
-            isPending={isFoldersPending}
-            isError={isFoldersError}
-            isFetching={isFoldersFetching}
+            {...sharedFolderTreeProps}
             onSelectFolder={setActiveFolderId}
-            onCreateInFolder={handleCreateInFolder}
-            onRetry={() => {
-              void refetchFolders()
-            }}
           />
         </aside>
 
