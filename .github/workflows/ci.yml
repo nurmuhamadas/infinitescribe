@@ -33,6 +33,20 @@ jobs:
   backend:
     name: Backend checks
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: myscribe
+          POSTGRES_USER: myscribe
+          POSTGRES_PASSWORD: myscribe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U myscribe -d myscribe"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
     defaults:
       run:
         working-directory: myscribe-be
@@ -52,4 +66,10 @@ jobs:
 
       - run: uv run mypy
 
-      - run: uv run pytest -m "not database"
+      - run: uv run pytest
+        env:
+          MYSCRIBE_DB_HOST: 127.0.0.1
+          MYSCRIBE_DB_PORT: 5432
+          MYSCRIBE_DB_NAME: myscribe
+          MYSCRIBE_DB_USER: myscribe
+          MYSCRIBE_DB_PASSWORD: myscribe
