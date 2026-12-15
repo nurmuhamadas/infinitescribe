@@ -2,6 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { MagnifyingGlassIcon } from '@phosphor-icons/react'
 
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 import type { ProjectSort } from '../types/project'
 
@@ -54,12 +62,15 @@ export function ProjectsToolbar({
     }
   }, [inputValue, q])
 
+  const selectedSortLabel =
+    SORT_LABELS.find((option) => option.value === sort)?.label ?? 'Name (A–Z)'
+
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative w-full sm:max-w-xs">
         <MagnifyingGlassIcon
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           type="search"
@@ -69,31 +80,37 @@ export function ProjectsToolbar({
           onChange={(event) => {
             setInputValue(event.target.value)
           }}
-          className="h-8 pl-8"
+          className="bg-card pl-9"
         />
       </div>
-      <div className="flex items-center gap-2">
-        <label
-          htmlFor="projects-sort"
-          className="text-xs font-medium text-muted-foreground"
-        >
+      <div className="flex items-center gap-2.5">
+        <span className="text-xs font-medium text-muted-foreground">
           Sort by
-        </label>
-        <select
-          id="projects-sort"
-          aria-label="Sort projects"
+        </span>
+        <Select
           value={sort}
-          onChange={(event) => {
-            onSortChange(event.target.value as ProjectSort)
+          onValueChange={(value) => {
+            if (value !== null) {
+              onSortChange(value)
+            }
           }}
-          className="h-8 rounded-md border border-input bg-input/20 px-2.5 text-xs text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"
         >
-          {SORT_LABELS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="Sort projects"
+            className="w-40 bg-card text-sm"
+          >
+            <SelectValue>{selectedSortLabel}</SelectValue>
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectGroup>
+              {SORT_LABELS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       </div>
     </div>
   )

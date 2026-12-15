@@ -1,12 +1,12 @@
 # MyScribe Frontend
 
 React single-page frontend for MyScribe. Vite, React 19, TypeScript 7, React
-Router 8 (data mode), Tailwind CSS 4, and the shadcn/ui `b14pk5I7o8` preset
-(mira style, olive base, lime theme, phosphor icons, Roboto body, Nunito Sans
-headings, large radius).
+Router 8 (data mode), Tailwind CSS 4, and shadcn/ui (`base-vega` style,
+Studio Paper & Cobalt Ink OKLCH theme, phosphor icons, IBM Plex Sans body,
+Instrument Sans headings).
 
-The Home view reports backend health. The Projects view lists Projects in a
-responsive grid of folder-shaped cards. The root
+The Home view introduces the workspace and reports backend health. The Projects
+view lists Projects in a responsive grid of hairline-framed cards. The root
 [runbook](../README.md) covers running both applications, the expected connected
 state, and database port recovery.
 

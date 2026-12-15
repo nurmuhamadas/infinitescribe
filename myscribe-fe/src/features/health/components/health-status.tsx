@@ -1,8 +1,4 @@
-import {
-  CheckCircleIcon,
-  CircleNotchIcon,
-  WarningCircleIcon,
-} from '@phosphor-icons/react'
+import { CircleNotchIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/http-client'
@@ -10,7 +6,7 @@ import { ApiError } from '@/lib/http-client'
 import { useHealth } from '../hooks/use-health'
 
 const statusClassName =
-  'inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground'
+  'inline-flex items-center gap-2.5 rounded-lg border border-border bg-card px-3.5 py-2 text-sm text-card-foreground'
 
 interface StatusRowProps {
   role: 'alert' | 'status'
@@ -58,8 +54,8 @@ export function HealthStatus() {
 
   return (
     <StatusRow role="status">
-      <CheckCircleIcon
-        className="size-4 text-primary-foreground"
+      <span
+        className="size-2 shrink-0 rounded-full bg-primary"
         aria-hidden="true"
       />
       <span>

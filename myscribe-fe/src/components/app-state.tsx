@@ -39,7 +39,7 @@ export function AppState({
     <div
       data-slot="app-state"
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-16 text-center',
+        'flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-14 text-center',
         className,
       )}
       {...props}
@@ -48,11 +48,11 @@ export function AppState({
         <img
           src={image.src}
           alt={image.alt}
-          className="size-16 rounded-2xl object-contain"
+          className="size-14 rounded-xl object-contain"
         />
       ) : icon !== undefined ? (
         <div
-          className="flex size-16 items-center justify-center text-muted-foreground [&_svg]:size-10"
+          className="flex size-11 items-center justify-center rounded-lg border border-border bg-muted/60 text-muted-foreground [&_svg]:size-5"
           aria-hidden="true"
         >
           {icon}
@@ -60,19 +60,19 @@ export function AppState({
       ) : null}
       <h2
         className={cn(
-          'font-heading text-lg font-semibold tracking-tight',
+          'font-heading text-base font-semibold tracking-tight text-foreground',
           hasMedia && 'mt-4',
         )}
       >
         {title}
       </h2>
       {description !== undefined ? (
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+        <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
       ) : null}
       {hasActions ? (
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
           {primaryAction}
           {secondaryAction}
         </div>
