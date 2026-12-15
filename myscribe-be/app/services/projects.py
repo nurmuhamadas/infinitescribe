@@ -137,9 +137,7 @@ async def list_projects(
         trimmed = q.strip()
         if trimmed:
             escaped = _escape_like_pattern(trimmed)
-            base_statement = base_statement.where(
-                Project.name.ilike(f"%{escaped}%", escape="\\")
-            )
+            base_statement = base_statement.where(Project.name.ilike(f"%{escaped}%", escape="\\"))
 
     decoded = _decode_cursor(cursor, sort) if cursor is not None else None
     primary_col, id_col = _sort_columns(sort)
