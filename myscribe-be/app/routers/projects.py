@@ -5,8 +5,18 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_db_session
-from app.schemas.project import ProjectCreateRequest, ProjectListResponse, ProjectResponse
-from app.services.projects import create_project, get_project, list_projects
+from app.schemas.project import (
+    ProjectCreateRequest,
+    ProjectListResponse,
+    ProjectResponse,
+    ProjectSort,
+)
+from app.services.projects import (
+    InvalidCursorError,
+    create_project,
+    get_project,
+    list_projects,
+)
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -14,10 +24,21 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 @router.get("", summary="List projects")
 async def read_projects(
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    q: str | None = None,
+    sort: ProjectSort = ProjectSort.NAME_ASC,
+    cursor: str | None = None,
 ) -> ProjectListResponse:
-    projects = await list_projects(session)
+    try:
+        page = await list_projects(session, q=q, sort=sort, cursor=cursor)
+    except InvalidCursorError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid cursor",
+        ) from exc
     return ProjectListResponse(
-        items=[ProjectResponse.model_validate(project) for project in projects],
+        items=[ProjectResponse.model_validate(project) for project in page.items],
+        next_cursor=page.next_cursor,
+        prev_cursor=page.prev_cursor,
     )
 
 

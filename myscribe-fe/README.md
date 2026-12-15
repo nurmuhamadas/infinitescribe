@@ -60,8 +60,8 @@ src/
 └── views/           # thin page compositions used by routes
 ```
 
-`assets`, `hooks`, and `store` currently hold a `.gitkeep` and arrive with the
-domain work that needs them.
+`assets` and `store` currently hold a `.gitkeep` and arrive with the domain work
+that needs them.
 
 Route definitions live only in `src/routes`. Views compose layout and feature
 components and contain no routing logic.

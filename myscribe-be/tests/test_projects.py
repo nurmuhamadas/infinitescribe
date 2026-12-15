@@ -172,8 +172,230 @@ async def test_list_projects_returns_at_most_twelve_projects(
     names = [item["name"] for item in body["items"]]
     assert len(names) == 12
     assert names == [f"Project {index:02d}" for index in range(12)]
-    assert body["next_cursor"] is None
+    assert body["next_cursor"] is not None
     assert body["prev_cursor"] is None
+
+
+async def test_list_projects_filters_by_trimmed_case_insensitive_substring(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    for name in ("Alpha Study", "beta", "ALPHABET", "Gamma"):
+        await create_project(db_session, name)
+
+    response = await database_client.get(PROJECTS_PATH, params={"q": "  alpha  "})
+
+    assert response.status_code == 200
+    names = [item["name"] for item in response.json()["items"]]
+    assert names == ["Alpha Study", "ALPHABET"]
+
+
+async def test_list_projects_ignores_blank_search_query(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    for name in ("Alpha", "Beta"):
+        await create_project(db_session, name)
+
+    response = await database_client.get(PROJECTS_PATH, params={"q": "   \t  "})
+
+    assert response.status_code == 200
+    names = [item["name"] for item in response.json()["items"]]
+    assert names == ["Alpha", "Beta"]
+
+
+async def test_list_projects_escapes_sql_wildcards_in_search_query(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    for name in ("100% done", "1000 done", "foo_bar", "fooxbar", r"back\slash"):
+        await create_project(db_session, name)
+
+    percent_res = await database_client.get(PROJECTS_PATH, params={"q": "100%"})
+    assert [item["name"] for item in percent_res.json()["items"]] == ["100% done"]
+
+    underscore_res = await database_client.get(PROJECTS_PATH, params={"q": "foo_bar"})
+    assert [item["name"] for item in underscore_res.json()["items"]] == ["foo_bar"]
+
+    backslash_res = await database_client.get(PROJECTS_PATH, params={"q": r"back\slash"})
+    assert [item["name"] for item in backslash_res.json()["items"]] == [r"back\slash"]
+
+
+async def test_list_projects_supports_all_sort_orders(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    from datetime import UTC
+
+    t1 = datetime(2026, 1, 1, 10, 0, tzinfo=UTC)
+    t2 = datetime(2026, 1, 2, 10, 0, tzinfo=UTC)
+    db_session.add_all(
+        [
+            Project(
+                id=UUID("00000000-0000-4000-8000-000000000001"),
+                name="banana",
+                created_at=t2,
+            ),
+            Project(
+                id=UUID("00000000-0000-4000-8000-000000000002"),
+                name="Apple",
+                created_at=t1,
+            ),
+            Project(
+                id=UUID("00000000-0000-4000-8000-000000000003"),
+                name="cherry",
+                created_at=t2,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    name_asc = await database_client.get(PROJECTS_PATH, params={"sort": "name_asc"})
+    assert [item["name"] for item in name_asc.json()["items"]] == ["Apple", "banana", "cherry"]
+
+    name_desc = await database_client.get(PROJECTS_PATH, params={"sort": "name_desc"})
+    assert [item["name"] for item in name_desc.json()["items"]] == ["cherry", "banana", "Apple"]
+
+    created_desc = await database_client.get(PROJECTS_PATH, params={"sort": "created_desc"})
+    assert [item["id"] for item in created_desc.json()["items"]] == [
+        "00000000-0000-4000-8000-000000000003",
+        "00000000-0000-4000-8000-000000000001",
+        "00000000-0000-4000-8000-000000000002",
+    ]
+
+    created_asc = await database_client.get(PROJECTS_PATH, params={"sort": "created_asc"})
+    assert [item["id"] for item in created_asc.json()["items"]] == [
+        "00000000-0000-4000-8000-000000000002",
+        "00000000-0000-4000-8000-000000000001",
+        "00000000-0000-4000-8000-000000000003",
+    ]
+
+
+async def test_list_projects_pages_forward_and_backward_across_more_than_twelve_rows(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    for index in range(25):
+        await create_project(db_session, f"Project {index:02d}")
+
+    page1 = (await database_client.get(PROJECTS_PATH)).json()
+    assert [item["name"] for item in page1["items"]] == [
+        f"Project {index:02d}" for index in range(0, 12)
+    ]
+    assert page1["prev_cursor"] is None
+    assert page1["next_cursor"] is not None
+
+    page2 = (
+        await database_client.get(PROJECTS_PATH, params={"cursor": page1["next_cursor"]})
+    ).json()
+    assert [item["name"] for item in page2["items"]] == [
+        f"Project {index:02d}" for index in range(12, 24)
+    ]
+    assert page2["prev_cursor"] is not None
+    assert page2["next_cursor"] is not None
+
+    page3 = (
+        await database_client.get(PROJECTS_PATH, params={"cursor": page2["next_cursor"]})
+    ).json()
+    assert [item["name"] for item in page3["items"]] == ["Project 24"]
+    assert page3["prev_cursor"] is not None
+    assert page3["next_cursor"] is None
+
+    back_to_page2 = (
+        await database_client.get(PROJECTS_PATH, params={"cursor": page3["prev_cursor"]})
+    ).json()
+    assert [item["name"] for item in back_to_page2["items"]] == [
+        f"Project {index:02d}" for index in range(12, 24)
+    ]
+    assert back_to_page2["prev_cursor"] is not None
+    assert back_to_page2["next_cursor"] is not None
+
+    back_to_page1 = (
+        await database_client.get(PROJECTS_PATH, params={"cursor": back_to_page2["prev_cursor"]})
+    ).json()
+    assert [item["name"] for item in back_to_page1["items"]] == [
+        f"Project {index:02d}" for index in range(0, 12)
+    ]
+    assert back_to_page1["prev_cursor"] is None
+    assert back_to_page1["next_cursor"] is not None
+
+
+async def test_list_projects_pages_with_created_desc_and_intervening_writes(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    from datetime import UTC
+
+    base_time = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+    for index in range(15):
+        db_session.add(
+            Project(
+                name=f"Item {index:02d}",
+                created_at=base_time + timedelta(minutes=index),
+            )
+        )
+    await db_session.commit()
+
+    page1 = (
+        await database_client.get(PROJECTS_PATH, params={"sort": "created_desc"})
+    ).json()
+    assert [item["name"] for item in page1["items"]] == [
+        f"Item {index:02d}" for index in range(14, 2, -1)
+    ]
+    assert page1["next_cursor"] is not None
+
+    # Insert a newer item (would be on page 1) and delete Item 01 (on page 2)
+    db_session.add(Project(name="Newest", created_at=base_time + timedelta(minutes=30)))
+    from sqlalchemy import delete
+
+    await db_session.execute(delete(Project).where(Project.name == "Item 01"))
+    await db_session.commit()
+
+    page2 = (
+        await database_client.get(
+            PROJECTS_PATH,
+            params={"sort": "created_desc", "cursor": page1["next_cursor"]},
+        )
+    ).json()
+    assert [item["name"] for item in page2["items"]] == ["Item 02", "Item 00"]
+    assert page2["prev_cursor"] is not None
+    assert page2["next_cursor"] is None
+
+
+@pytest.mark.parametrize(
+    "bad_cursor",
+    [
+        "",
+        "not-base64!!!",
+        "e30=",  # {}
+        "bnVsbA==",  # null
+    ],
+)
+async def test_list_projects_rejects_malformed_cursor_with_400(
+    database_client: AsyncClient,
+    bad_cursor: str,
+) -> None:
+    response = await database_client.get(PROJECTS_PATH, params={"cursor": bad_cursor})
+
+    assert response.status_code == 400
+
+
+async def test_list_projects_rejects_cursor_for_different_sort_with_400(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    for index in range(13):
+        await create_project(db_session, f"Project {index:02d}")
+
+    page1 = (await database_client.get(PROJECTS_PATH, params={"sort": "name_asc"})).json()
+    cursor = page1["next_cursor"]
+    assert cursor is not None
+
+    response = await database_client.get(
+        PROJECTS_PATH,
+        params={"sort": "created_desc", "cursor": cursor},
+    )
+    assert response.status_code == 400
 
 
 async def test_project_ids_are_uuidv7_with_timestamps(db_session: AsyncSession) -> None:

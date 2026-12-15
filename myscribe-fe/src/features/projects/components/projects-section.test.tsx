@@ -1,10 +1,30 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ProjectsSection } from './projects-section'
 
-function RenderWithQueryClient(ui: React.ReactElement) {
+const jsonResponse = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+const requestUrl = (input: RequestInfo | URL | undefined): URL => {
+  if (input === undefined) {
+    throw new Error('Expected fetch input')
+  }
+  const raw =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url
+  return new URL(raw, 'http://localhost')
+}
+
+function RenderProjectsSection(initialEntry = '/projects') {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -12,26 +32,45 @@ function RenderWithQueryClient(ui: React.ReactElement) {
   })
 
   return render(
-    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <QueryClientProvider client={queryClient}>
+        <ProjectsSection />
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
+const makeProject = (id: string, name: string) => ({
+  id,
+  name,
+  description: null,
+  folder_count: 0,
+  item_count: 0,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+})
+
 describe('ProjectsSection', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
-  it('opens the create project dialog from both the header and empty state actions', async () => {
+  it('hides the toolbar when the workspace is truly empty and opens create dialog from both actions', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({ items: [], next_cursor: null, prev_cursor: null }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
+      jsonResponse({ items: [], next_cursor: null, prev_cursor: null }),
     )
 
-    RenderWithQueryClient(<ProjectsSection />)
+    RenderProjectsSection()
 
     await screen.findByText('No projects yet')
+
+    expect(
+      screen.queryByRole('searchbox', { name: /search projects/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('combobox', { name: /sort projects/i }),
+    ).not.toBeInTheDocument()
 
     const buttons = screen.getAllByRole('button', {
       name: 'Create project',
@@ -51,5 +90,105 @@ describe('ProjectsSection', () => {
 
     fireEvent.click(emptyButton)
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('debounces search input, supports four sort options, and disables pagination at ends', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) => {
+        const url = requestUrl(input)
+        const cursor = url.searchParams.get('cursor')
+
+        if (cursor === 'next-1') {
+          return Promise.resolve(
+            jsonResponse({
+              items: [makeProject('2', 'Beta')],
+              next_cursor: null,
+              prev_cursor: 'prev-1',
+            }),
+          )
+        }
+
+        return Promise.resolve(
+          jsonResponse({
+            items: [makeProject('1', 'Alpha')],
+            next_cursor: 'next-1',
+            prev_cursor: null,
+          }),
+        )
+      })
+
+    RenderProjectsSection()
+
+    await screen.findByText('Alpha')
+
+    const prevButton = screen.getByRole('button', { name: /previous/i })
+    const nextButton = screen.getByRole('button', { name: /next/i })
+    expect(prevButton).toBeDisabled()
+    expect(nextButton).toBeEnabled()
+
+    fireEvent.click(nextButton)
+    await screen.findByText('Beta')
+
+    expect(screen.getByRole('button', { name: /previous/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /next/i })).toBeDisabled()
+
+    const sortSelect = screen.getByRole('combobox', { name: /sort projects/i })
+    fireEvent.change(sortSelect, { target: { value: 'created_desc' } })
+
+    await screen.findByText('Alpha')
+    const lastUrlAfterSort = requestUrl(fetchSpy.mock.calls.at(-1)?.[0])
+    expect(lastUrlAfterSort.searchParams.get('sort')).toBe('created_desc')
+    expect(lastUrlAfterSort.searchParams.get('cursor')).toBeNull()
+
+    vi.useFakeTimers()
+    const searchInput = screen.getByRole('searchbox', {
+      name: /search projects/i,
+    })
+    fireEvent.change(searchInput, { target: { value: 'alp' } })
+
+    const callsBeforeDebounce = fetchSpy.mock.calls.length
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250)
+    })
+    expect(fetchSpy.mock.calls.length).toBe(callsBeforeDebounce)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+
+    const lastUrlAfterSearch = requestUrl(fetchSpy.mock.calls.at(-1)?.[0])
+    expect(lastUrlAfterSearch.searchParams.get('q')).toBe('alp')
+    expect(lastUrlAfterSearch.searchParams.get('cursor')).toBeNull()
+  })
+
+  it('shows query, Clear search, and Create project in the no-match state', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = requestUrl(input)
+      if (url.searchParams.get('q') === 'missing') {
+        return Promise.resolve(
+          jsonResponse({ items: [], next_cursor: null, prev_cursor: null }),
+        )
+      }
+      return Promise.resolve(
+        jsonResponse({
+          items: [makeProject('1', 'Alpha')],
+          next_cursor: null,
+          prev_cursor: null,
+        }),
+      )
+    })
+
+    RenderProjectsSection('/projects?q=missing')
+
+    await screen.findByText(/missing/)
+    const clearButton = screen.getByRole('button', { name: /clear search/i })
+    const createButtons = screen.getAllByRole('button', {
+      name: 'Create project',
+    })
+    expect(createButtons.length).toBeGreaterThanOrEqual(2)
+
+    fireEvent.click(clearButton)
+    await screen.findByText('Alpha')
   })
 })
