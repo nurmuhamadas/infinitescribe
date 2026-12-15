@@ -336,9 +336,7 @@ async def test_list_projects_pages_with_created_desc_and_intervening_writes(
         )
     await db_session.commit()
 
-    page1 = (
-        await database_client.get(PROJECTS_PATH, params={"sort": "created_desc"})
-    ).json()
+    page1 = (await database_client.get(PROJECTS_PATH, params={"sort": "created_desc"})).json()
     assert [item["name"] for item in page1["items"]] == [
         f"Item {index:02d}" for index in range(14, 2, -1)
     ]
