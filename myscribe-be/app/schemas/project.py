@@ -1,7 +1,17 @@
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class ProjectSort(StrEnum):
+    """Supported sort orders for listing projects."""
+
+    NAME_ASC = "name_asc"
+    NAME_DESC = "name_desc"
+    CREATED_DESC = "created_desc"
+    CREATED_ASC = "created_asc"
 
 
 class ProjectCreateRequest(BaseModel):
