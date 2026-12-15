@@ -181,4 +181,65 @@ describe('CreateProjectDialog', () => {
       expect(onOpenChange).toHaveBeenCalledWith(false)
     })
   })
+
+  it('closes on the first submit in edit mode even when the project prop updates during cache invalidation', async () => {
+    const initialProject = {
+      id: '01950000-0000-7000-8000-000000000001',
+      name: 'Alpha',
+      description: 'Original description',
+      folder_count: 0,
+      item_count: 0,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    }
+    const updatedProject = {
+      ...initialProject,
+      name: 'Beta',
+      updated_at: '2026-01-02T00:00:00Z',
+    }
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(updatedProject), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    const queryClient = new QueryClient()
+    const onOpenChange = vi.fn()
+    const Wrapper = CreateWrapper(queryClient)
+
+    const { rerender } = render(
+      <Wrapper>
+        <CreateProjectDialog
+          open
+          project={initialProject}
+          onOpenChange={onOpenChange}
+        />
+      </Wrapper>,
+    )
+
+    // Simulate setQueryData updating the parent's `project` prop while
+    // invalidateQueries is still awaiting.
+    vi.spyOn(queryClient, 'setQueryData').mockImplementation(() => {
+      rerender(
+        <Wrapper>
+          <CreateProjectDialog
+            open
+            project={updatedProject}
+            onOpenChange={onOpenChange}
+          />
+        </Wrapper>,
+      )
+      return updatedProject
+    })
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Beta' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => {
+      expect(onOpenChange).toHaveBeenCalledWith(false)
+    })
+  })
 })
