@@ -37,9 +37,12 @@ const defaultValues: CreateProjectFormValues = {
 
 const getErrorMessage = (error: unknown): string => {
   if (error instanceof ApiError) {
-    return `The server answered with HTTP ${String(error.status)}. Try again in a moment.`
+    if (error.status >= 400 && error.status < 500) {
+      return 'Please check your project details and try again.'
+    }
+    return 'Something went wrong on our end. Try again in a moment.'
   }
-  return 'The server could not be reached. Try again in a moment.'
+  return 'Unable to reach the server. Check your connection and try again.'
 }
 
 export function CreateProjectDialog({

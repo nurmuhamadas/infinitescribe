@@ -106,7 +106,7 @@ describe('CreateProjectDialog', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'The server answered with HTTP 500. Try again in a moment.',
+        'Something went wrong on our end. Try again in a moment.',
       ),
     ).toBeInTheDocument()
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
