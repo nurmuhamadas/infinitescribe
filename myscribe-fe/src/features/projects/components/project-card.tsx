@@ -32,7 +32,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
         className="group block rounded-lg focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
       >
         <article className="project-card-shape bg-muted p-5 pt-9 text-foreground transition-colors group-hover:bg-muted/80">
-          <p className="flex items-center gap-1.5 pr-8 text-[0.625rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+          <p className="flex items-center gap-1.5 pr-9 text-[0.625rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
             <FolderSimpleIcon className="size-3.5" aria-hidden="true" />
             <span className="-mb-0.5">Project</span>
           </p>
@@ -64,13 +64,13 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               aria-label={`Actions for ${project.name}`}
-              className="absolute top-7 right-3 z-10 text-muted-foreground hover:text-foreground"
+              className="absolute top-8 right-4 z-10 text-muted-foreground hover:text-foreground"
             />
           }
         >
-          <DotsThreeVerticalIcon aria-hidden="true" />
+          <DotsThreeVerticalIcon weight="bold" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem

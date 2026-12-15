@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { useForm } from 'react-hook-form'
@@ -61,17 +61,28 @@ export function CreateProjectDialog({
   const { isPending, isError, error } = activeMutation
   const resetCreateMutation = createMutation.reset
   const resetUpdateMutation = updateMutation.reset
+  const initializedSessionRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (open) {
-      reset(
-        project !== null
-          ? { name: project.name, description: project.description ?? '' }
-          : defaultValues,
-      )
-    } else {
+    if (!open) {
+      initializedSessionRef.current = null
       reset(defaultValues)
+      resetCreateMutation()
+      resetUpdateMutation()
+      return
     }
+
+    const sessionKey = project?.id ?? '__create__'
+    if (initializedSessionRef.current === sessionKey) {
+      return
+    }
+    initializedSessionRef.current = sessionKey
+
+    reset(
+      project !== null
+        ? { name: project.name, description: project.description ?? '' }
+        : defaultValues,
+    )
     resetCreateMutation()
     resetUpdateMutation()
   }, [open, project, reset, resetCreateMutation, resetUpdateMutation])
