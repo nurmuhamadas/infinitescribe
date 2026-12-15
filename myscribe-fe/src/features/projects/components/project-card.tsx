@@ -1,6 +1,6 @@
 import {
   ArrowRightIcon,
-  DotsThreeVerticalIcon,
+  DotsThreeIcon,
   FolderSimpleIcon,
   PencilSimpleIcon,
   TrashIcon,
@@ -64,13 +64,13 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="icon-lg"
               aria-label={`Actions for ${project.name}`}
               className="absolute top-8 right-4 z-10 text-muted-foreground hover:text-foreground"
             />
           }
         >
-          <DotsThreeVerticalIcon weight="bold" aria-hidden="true" />
+          <DotsThreeIcon weight="bold" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem
