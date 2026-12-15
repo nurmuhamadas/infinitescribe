@@ -14,7 +14,7 @@ const createProjectFixture = (overrides: Partial<Project> = {}): Project => ({
   name: 'Podcast Season 1',
   description: 'Weekly interviews and transcripts.',
   folder_count: 0,
-  item_count: 0,
+  file_count: 0,
   created_at: '2026-12-14T10:00:00Z',
   updated_at: '2026-12-15T12:30:00Z',
   ...overrides,

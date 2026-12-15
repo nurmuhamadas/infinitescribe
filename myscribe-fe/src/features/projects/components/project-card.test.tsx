@@ -9,7 +9,7 @@ const projectFixture = {
   name: 'Podcast Season 1',
   description: null,
   folder_count: 0,
-  item_count: 0,
+  file_count: 0,
   created_at: '2026-12-14T10:00:00Z',
   updated_at: '2026-12-14T10:00:00Z',
 }

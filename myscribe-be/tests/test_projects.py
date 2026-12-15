@@ -54,7 +54,7 @@ async def test_get_project_returns_project_with_zero_counts(
         "name",
         "description",
         "folder_count",
-        "item_count",
+        "file_count",
         "created_at",
         "updated_at",
     }
@@ -62,7 +62,7 @@ async def test_get_project_returns_project_with_zero_counts(
     assert body["name"] == "Alpha"
     assert body["description"] == "First project"
     assert body["folder_count"] == 0
-    assert body["item_count"] == 0
+    assert body["file_count"] == 0
     assert datetime.fromisoformat(body["created_at"]).utcoffset() == timedelta(0)
     assert datetime.fromisoformat(body["updated_at"]).utcoffset() == timedelta(0)
 
@@ -95,7 +95,7 @@ async def test_list_projects_returns_fields_and_zero_counts(
         "name",
         "description",
         "folder_count",
-        "item_count",
+        "file_count",
         "created_at",
         "updated_at",
     }
@@ -103,7 +103,7 @@ async def test_list_projects_returns_fields_and_zero_counts(
     assert item["name"] == "Alpha"
     assert item["description"] == "First project"
     assert item["folder_count"] == 0
-    assert item["item_count"] == 0
+    assert item["file_count"] == 0
 
     created_at = item["created_at"]
     updated_at = item["updated_at"]
@@ -450,7 +450,7 @@ async def test_create_project_returns_201_with_zero_count_project(
         "name",
         "description",
         "folder_count",
-        "item_count",
+        "file_count",
         "created_at",
         "updated_at",
     }
@@ -458,7 +458,7 @@ async def test_create_project_returns_201_with_zero_count_project(
     assert body["name"] == "Alpha"
     assert body["description"] == "First project"
     assert body["folder_count"] == 0
-    assert body["item_count"] == 0
+    assert body["file_count"] == 0
     assert datetime.fromisoformat(body["created_at"]).utcoffset() == timedelta(0)
     assert datetime.fromisoformat(body["updated_at"]).utcoffset() == timedelta(0)
 
