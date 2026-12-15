@@ -12,26 +12,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { ApiError } from '@/lib/http-client'
 
 import { useDeleteProject } from '../hooks/use-delete-project'
 import type { Project } from '../types/project'
+import { getProjectMutationErrorMessage } from '../utils/error-message'
 
 export interface DeleteProjectDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   project: Project | null
   onDeleted?: () => void
-}
-
-const getDeleteErrorMessage = (error: unknown): string => {
-  if (error instanceof ApiError) {
-    if (error.status >= 400 && error.status < 500) {
-      return 'This project could not be deleted. It may have already been removed.'
-    }
-    return 'Something went wrong on our end. Try again in a moment.'
-  }
-  return 'Unable to reach the server. Check your connection and try again.'
 }
 
 export function DeleteProjectDialog({
@@ -86,7 +76,12 @@ export function DeleteProjectDialog({
           <Alert variant="destructive">
             <WarningCircleIcon />
             <AlertTitle>Could not delete project</AlertTitle>
-            <AlertDescription>{getDeleteErrorMessage(error)}</AlertDescription>
+            <AlertDescription>
+              {getProjectMutationErrorMessage(
+                error,
+                'This project could not be deleted. It may have already been removed.',
+              )}
+            </AlertDescription>
           </Alert>
         ) : null}
 
