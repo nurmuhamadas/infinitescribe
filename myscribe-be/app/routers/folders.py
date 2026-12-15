@@ -1,0 +1,69 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.dependencies import get_db_session
+from app.schemas.folder import FolderCreateRequest, FolderResponse
+from app.services.folders import (
+    MAX_FOLDER_DEPTH,
+    DuplicateFolderNameError,
+    FolderDepthLimitError,
+    ParentFolderNotFoundError,
+    ProjectNotFoundError,
+    create_folder,
+    list_folders,
+)
+
+router = APIRouter(prefix="/projects/{project_id}/folders", tags=["folders"])
+
+
+@router.get("", summary="List folders in a project")
+async def read_folders(
+    project_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[FolderResponse]:
+    folders = await list_folders(session, project_id)
+    if folders is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        )
+    return [FolderResponse.model_validate(folder) for folder in folders]
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, summary="Create a folder in a project")
+async def create_folder_endpoint(
+    project_id: UUID,
+    payload: FolderCreateRequest,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> FolderResponse:
+    try:
+        folder = await create_folder(
+            session,
+            project_id,
+            name=payload.name,
+            parent_id=payload.parent_id,
+        )
+    except ProjectNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        ) from exc
+    except ParentFolderNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Parent folder not found",
+        ) from exc
+    except FolderDepthLimitError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Folders cannot be nested more than {MAX_FOLDER_DEPTH} levels deep",
+        ) from exc
+    except DuplicateFolderNameError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A folder with this name already exists here",
+        ) from exc
+    return FolderResponse.model_validate(folder)

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   CaretRightIcon,
   FolderSimpleIcon,
   PencilSimpleIcon,
+  PlusIcon,
   TrashIcon,
   WaveformIcon,
 } from '@phosphor-icons/react'
@@ -22,9 +23,17 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/http-client'
 import { cn } from '@/lib/utils'
 
+import { useFolders } from '../hooks/use-folders'
 import { useProject } from '../hooks/use-project'
+import { MAX_FOLDER_DEPTH, type Folder } from '../types/folder'
+import { buildFolderTree } from '../utils/folder-tree'
+import {
+  CreateFolderDialog,
+  type FolderDestination,
+} from './create-folder-dialog'
 import { CreateProjectDialog } from './create-project-dialog'
 import { DeleteProjectDialog } from './delete-project-dialog'
+import { FolderTreePanel } from './folder-tree-panel'
 import { ProjectsQueryError } from './projects-query-error'
 
 interface ProjectDetailProps {
@@ -61,14 +70,15 @@ function ProjectDetailLoading() {
   )
 }
 
-function FoldersEmptyMessage() {
-  return <p className="text-sm text-muted-foreground italic">No folders yet</p>
-}
-
 export function ProjectDetail({ projectId }: ProjectDetailProps) {
   const navigate = useNavigate()
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null)
+  const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false)
+  const [createFolderParent, setCreateFolderParent] =
+    useState<FolderDestination | null>(null)
   const {
     data: project,
     error,
@@ -77,6 +87,40 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
     isPending,
     refetch,
   } = useProject(projectId)
+  const {
+    data: folders = [],
+    isError: isFoldersError,
+    isFetching: isFoldersFetching,
+    isPending: isFoldersPending,
+    refetch: refetchFolders,
+  } = useFolders(projectId)
+  const {
+    roots: folderTree,
+    depthById,
+    folderById,
+  } = useMemo(() => buildFolderTree(folders), [folders])
+
+  const activeFolder =
+    activeFolderId !== null ? (folderById.get(activeFolderId) ?? null) : null
+  const effectiveActiveFolderId = activeFolder?.id ?? null
+  const activeFolderDepth =
+    activeFolder !== null ? (depthById.get(activeFolder.id) ?? 0) : 0
+  const isAtMaxDepth = activeFolderDepth >= MAX_FOLDER_DEPTH
+
+  const handleOpenCreateFromHeader = () => {
+    setCreateFolderParent(
+      activeFolder !== null
+        ? { id: activeFolder.id, name: activeFolder.name }
+        : null,
+    )
+    setIsCreateFolderOpen(true)
+  }
+
+  const handleCreateInFolder = (folder: Folder) => {
+    setIsSheetOpen(false)
+    setCreateFolderParent({ id: folder.id, name: folder.name })
+    setIsCreateFolderOpen(true)
+  }
 
   if (isPending) {
     return <ProjectDetailLoading />
@@ -129,7 +173,7 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
             </span>
           </nav>
 
-          <Sheet>
+          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
             <SheetTrigger
               render={
                 <Button variant="outline" size="sm" className="lg:hidden" />
@@ -143,7 +187,21 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
                 <SheetTitle>Folders</SheetTitle>
               </SheetHeader>
               <div className="px-4 pt-2">
-                <FoldersEmptyMessage />
+                <FolderTreePanel
+                  roots={folderTree}
+                  activeFolderId={effectiveActiveFolderId}
+                  isPending={isFoldersPending}
+                  isError={isFoldersError}
+                  isFetching={isFoldersFetching}
+                  onSelectFolder={(folderId) => {
+                    setActiveFolderId(folderId)
+                    setIsSheetOpen(false)
+                  }}
+                  onCreateInFolder={handleCreateInFolder}
+                  onRetry={() => {
+                    void refetchFolders()
+                  }}
+                />
               </div>
             </SheetContent>
           </Sheet>
@@ -163,7 +221,21 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
               {project.description ?? 'No description'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={isAtMaxDepth}
+              title={
+                isAtMaxDepth
+                  ? `Folders can be nested up to ${String(MAX_FOLDER_DEPTH)} levels deep`
+                  : undefined
+              }
+              onClick={handleOpenCreateFromHeader}
+            >
+              <PlusIcon data-icon="inline-start" aria-hidden="true" />
+              New folder
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -221,17 +293,31 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
         </div>
       </dl>
 
-      <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
         <aside
           aria-label="Folders"
-          className="hidden rounded-xl border border-border bg-card p-5 lg:block"
+          className="hidden rounded-xl border border-border bg-card p-4 lg:block"
         >
-          <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
-            Folders
-          </h2>
-          <div className="mt-3">
-            <FoldersEmptyMessage />
+          <div className="flex items-center justify-between gap-2 px-1 pb-2.5">
+            <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
+              Folders
+            </h2>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {project.folder_count}
+            </span>
           </div>
+          <FolderTreePanel
+            roots={folderTree}
+            activeFolderId={effectiveActiveFolderId}
+            isPending={isFoldersPending}
+            isError={isFoldersError}
+            isFetching={isFoldersFetching}
+            onSelectFolder={setActiveFolderId}
+            onCreateInFolder={handleCreateInFolder}
+            onRetry={() => {
+              void refetchFolders()
+            }}
+          />
         </aside>
 
         <AppState
@@ -241,6 +327,15 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
         />
       </div>
 
+      <CreateFolderDialog
+        projectId={project.id}
+        open={isCreateFolderOpen}
+        onOpenChange={setIsCreateFolderOpen}
+        parentFolder={createFolderParent}
+        onCreated={(created) => {
+          setActiveFolderId(created.id)
+        }}
+      />
       <CreateProjectDialog
         open={isEditOpen}
         onOpenChange={setIsEditOpen}
