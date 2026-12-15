@@ -68,7 +68,7 @@ jobs:
 
       - run: uv run pytest
         env:
-          MYSCRIBE_DB_HOST: 127.0.0.1
+          MYSCRIBE_DB_HOST: localhost
           MYSCRIBE_DB_PORT: 5432
           MYSCRIBE_DB_NAME: myscribe
           MYSCRIBE_DB_USER: myscribe
