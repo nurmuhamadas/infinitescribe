@@ -7,7 +7,7 @@ Issues live in `nurmuhamadas/myscribe` GitHub Issues. Always run `gh` with `Bypa
 ### Sandbox & search
 
 - **Needs `BypassSandbox: true`**: `gh`, `docker compose`, `uv run pytest` (connects to PostgreSQL on `127.0.0.1:5432`), `git` writes, and `pnpm install`/`add`/`remove` (uses the global store; sandboxed runs create a local `.pnpm-store/`).
-- **Search**: `rg` is not installed. Use `graphify` first for codebase/symbol lookups (`.agents/rules/graphify.md`); use `grep -rn` only for raw text when `graphify` does not cover it.
+- **Search**: Use `graphify` first for codebase/symbol lookups (`.agents/rules/graphify.md`); use `rg` only for raw text when `graphify` does not cover it.
 
 ### Triage labels
 
@@ -17,9 +17,13 @@ Five canonical roles, each label named after its role (`needs-triage`, `needs-in
 
 Read `GLOSSARY.md` before writing domain copy, symbols, or PRs. Single-context; see `docs/agents/domain.md`.
 
+### Backend
+
+Python 3.12 managed with `uv` in `myscribe-be/`. See `myscribe-be/README.md` for run commands, database setup, and check gates (`pytest`, `ruff`, `mypy`).
+
 ### Frontend
 
-Node 24.24.0 and pnpm 12.28.0 live at `~/.nvm/versions/node/v24.24.0/bin`. Run frontend commands from `myscribe-fe/` with that bin first on `PATH`. See `myscribe-fe/README.md` for commands, gates, conventions, and the TypeScript 6/7 and ESLint 9 toolchain notes.
+Run `pnpm` commands directly from `myscribe-fe/` (requires Node 24.24.0 / pnpm 12.28.0; if `node -v` differs, prepend `~/.nvm/versions/node/v24.24.0/bin` to `PATH`), and use `npx` instead of `pnpm dlx` for one-off CLI packages. See `myscribe-fe/README.md` for commands, gates, conventions, and the TypeScript 6/7 and ESLint 9 toolchain notes.
 
 ### Coding standards
 
