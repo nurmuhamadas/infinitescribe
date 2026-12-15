@@ -200,7 +200,7 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
         <div className="flex items-center gap-2">
           <dt className="text-muted-foreground">Files</dt>
           <dd className="font-medium text-foreground">
-            {project.item_count} files
+            {project.file_count} files
           </dd>
         </div>
         <div className="flex items-center gap-2">

@@ -67,7 +67,7 @@ describe('CreateProjectDialog', () => {
           name: 'Alpha',
           description: null,
           folder_count: 0,
-          item_count: 0,
+          file_count: 0,
           created_at: '2026-01-01T00:00:00Z',
           updated_at: '2026-01-01T00:00:00Z',
         }),
@@ -118,7 +118,7 @@ describe('CreateProjectDialog', () => {
       name: 'Alpha',
       description: 'Original description',
       folder_count: 0,
-      item_count: 0,
+      file_count: 0,
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
     }
@@ -188,7 +188,7 @@ describe('CreateProjectDialog', () => {
       name: 'Alpha',
       description: 'Original description',
       folder_count: 0,
-      item_count: 0,
+      file_count: 0,
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
     }

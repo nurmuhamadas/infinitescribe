@@ -58,7 +58,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <FileTextIcon className="size-3.5" aria-hidden="true" />
-              {project.item_count} files
+              {project.file_count} files
             </span>
           </div>
         </article>

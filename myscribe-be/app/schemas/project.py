@@ -66,7 +66,7 @@ class ProjectResponse(BaseModel):
     name: str
     description: str | None
     folder_count: int = Field(default=0, ge=0)
-    item_count: int = Field(default=0, ge=0)
+    file_count: int = Field(default=0, ge=0)
     created_at: datetime
     updated_at: datetime
 
