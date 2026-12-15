@@ -6,13 +6,6 @@ exists for what a reviewer has to weigh.
 
 ## Frontend
 
-### One owner per alias
-
-Each `@/` alias has one implementation. Preset-generated wrappers own their
-alias: shadcn primitives import `cn` from `@/lib/utils`, not from the underlying
-package. When a preset is regenerated, update the wrapper instead of adding a
-second import path.
-
 ### Documented structure is real
 
 The tree in `myscribe-fe/README.md` must match `src/`. A planned directory is
