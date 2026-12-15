@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -190,5 +190,92 @@ describe('ProjectsSection', () => {
 
     fireEvent.click(clearButton)
     await screen.findByText('Alpha')
+  })
+
+  it('edits a project from the card menu and updates the list', async () => {
+    let project = makeProject('1', 'Alpha')
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = requestUrl(input)
+      if (init?.method === 'PATCH' && url.pathname === '/api/v1/projects/1') {
+        project = { ...project, name: 'Alpha Edited' }
+        return Promise.resolve(jsonResponse(project))
+      }
+      return Promise.resolve(
+        jsonResponse({
+          items: [project],
+          next_cursor: null,
+          prev_cursor: null,
+        }),
+      )
+    })
+
+    RenderProjectsSection()
+
+    await screen.findByText('Alpha')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Alpha' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+
+    expect(screen.getByLabelText('Name')).toHaveValue('Alpha')
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Alpha Edited' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await screen.findByText('Alpha Edited')
+  })
+
+  it('moves back one page when deleting the last row on a page with a previous cursor', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input, init) => {
+        const url = requestUrl(input)
+        if (
+          init?.method === 'DELETE' &&
+          url.pathname === '/api/v1/projects/2'
+        ) {
+          return Promise.resolve(new Response(null, { status: 204 }))
+        }
+        const cursor = url.searchParams.get('cursor')
+        if (cursor === 'page-2') {
+          return Promise.resolve(
+            jsonResponse({
+              items: [makeProject('2', 'Beta')],
+              next_cursor: null,
+              prev_cursor: 'page-1',
+            }),
+          )
+        }
+        return Promise.resolve(
+          jsonResponse({
+            items: [makeProject('1', 'Alpha')],
+            next_cursor: null,
+            prev_cursor: null,
+          }),
+        )
+      })
+
+    RenderProjectsSection('/projects?cursor=page-2')
+
+    await screen.findByText('Beta')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Beta' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+
+    expect(
+      await screen.findByText(/Are you sure you want to delete “Beta”/),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    await screen.findByText('Alpha')
+    await waitFor(() => {
+      const lastGetCall = fetchSpy.mock.calls.findLast(
+        ([, init]) => init?.method === undefined || init.method === 'GET',
+      )
+      expect(requestUrl(lastGetCall?.[0]).searchParams.get('cursor')).toBe(
+        'page-1',
+      )
+    })
   })
 })

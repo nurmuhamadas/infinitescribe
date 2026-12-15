@@ -543,3 +543,132 @@ async def test_create_project_rejects_invalid_payloads_with_422(
     body = response.json()
     assert isinstance(body["detail"], list)
     assert len(body["detail"]) >= 1
+
+
+async def test_update_project_applies_partial_updates_and_trims(
+    database_client: AsyncClient,
+) -> None:
+    created = (
+        await database_client.post(
+            PROJECTS_PATH,
+            json={"name": "Alpha", "description": "Initial description"},
+        )
+    ).json()
+    project_id = created["id"]
+
+    name_only = await database_client.patch(
+        f"{PROJECTS_PATH}/{project_id}",
+        json={"name": "  Beta \n"},
+    )
+    assert name_only.status_code == 200
+    name_body = name_only.json()
+    assert name_body["id"] == project_id
+    assert name_body["name"] == "Beta"
+    assert name_body["description"] == "Initial description"
+
+    desc_only = await database_client.patch(
+        f"{PROJECTS_PATH}/{project_id}",
+        json={"description": "\tUpdated description  "},
+    )
+    assert desc_only.status_code == 200
+    desc_body = desc_only.json()
+    assert desc_body["name"] == "Beta"
+    assert desc_body["description"] == "Updated description"
+
+
+@pytest.mark.parametrize("description", ["", "   \t\n ", None])
+async def test_update_project_stores_empty_description_as_null(
+    database_client: AsyncClient,
+    description: str | None,
+) -> None:
+    created = (
+        await database_client.post(
+            PROJECTS_PATH,
+            json={"name": "Alpha", "description": "Initial description"},
+        )
+    ).json()
+    project_id = created["id"]
+
+    response = await database_client.patch(
+        f"{PROJECTS_PATH}/{project_id}",
+        json={"description": description},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["name"] == "Alpha"
+    assert body["description"] is None
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"unknown": "value"},
+        {"name": None},
+        {"name": ""},
+        {"name": "   \t\n "},
+        {"name": "a" * 61},
+        {"description": "b" * 201},
+    ],
+)
+async def test_update_project_rejects_empty_or_invalid_payloads_with_422(
+    database_client: AsyncClient,
+    payload: dict[str, object],
+) -> None:
+    created = (
+        await database_client.post(
+            PROJECTS_PATH,
+            json={"name": "Alpha"},
+        )
+    ).json()
+    project_id = created["id"]
+
+    response = await database_client.patch(
+        f"{PROJECTS_PATH}/{project_id}",
+        json=payload,
+    )
+
+    assert response.status_code == 422
+
+
+async def test_update_project_returns_404_when_missing(
+    database_client: AsyncClient,
+) -> None:
+    missing_id = UUID("01950000-0000-7000-8000-000000000999")
+    response = await database_client.patch(
+        f"{PROJECTS_PATH}/{missing_id}",
+        json={"name": "Updated"},
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Project not found"}
+
+
+async def test_delete_project_returns_204_and_removes_project(
+    database_client: AsyncClient,
+) -> None:
+    created = (
+        await database_client.post(
+            PROJECTS_PATH,
+            json={"name": "Alpha"},
+        )
+    ).json()
+    project_id = created["id"]
+
+    delete_response = await database_client.delete(f"{PROJECTS_PATH}/{project_id}")
+    assert delete_response.status_code == 204
+    assert delete_response.content == b""
+
+    get_response = await database_client.get(f"{PROJECTS_PATH}/{project_id}")
+    assert get_response.status_code == 404
+
+
+async def test_delete_project_returns_404_when_missing(
+    database_client: AsyncClient,
+) -> None:
+    missing_id = UUID("01950000-0000-7000-8000-000000000999")
+    response = await database_client.delete(f"{PROJECTS_PATH}/{missing_id}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Project not found"}

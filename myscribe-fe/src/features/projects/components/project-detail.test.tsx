@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/lib/http-client'
@@ -192,5 +192,79 @@ describe('ProjectDetail', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
+  })
+
+  it('edits the project from the detail page and reflects the update', async () => {
+    const initial = createProjectFixture()
+    const updated = createProjectFixture({
+      name: 'Podcast Season 2',
+      description: 'Updated description',
+    })
+    vi.spyOn(fetchProjectModule, 'fetchProject')
+      .mockResolvedValueOnce(initial)
+      .mockResolvedValue(updated)
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(updated), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    renderProjectDetail()
+
+    await screen.findByRole('heading', { name: 'Podcast Season 1' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByLabelText('Name')).toHaveValue('Podcast Season 1')
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'Podcast Season 2' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await screen.findByRole('heading', { name: 'Podcast Season 2' })
+  })
+
+  it('deletes the project from the detail page and navigates to /projects', async () => {
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(
+      createProjectFixture(),
+    )
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }))
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={['/projects/0195a1b2-c3d4-7000-8000-000000000001']}
+        >
+          <Routes>
+            <Route
+              path="/projects/:projectId"
+              element={
+                <ProjectDetail projectId="0195a1b2-c3d4-7000-8000-000000000001" />
+              }
+            />
+            <Route path="/projects" element={<div>Projects List Route</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    await screen.findByRole('heading', { name: 'Podcast Season 1' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    await screen.findByText('Projects List Route')
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/v1/projects/0195a1b2-c3d4-7000-8000-000000000001',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
   })
 })

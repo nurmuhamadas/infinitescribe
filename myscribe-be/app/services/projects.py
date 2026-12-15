@@ -204,3 +204,30 @@ async def create_project(
 async def get_project(session: AsyncSession, project_id: UUID) -> Project | None:
     """Return a single project by its primary key, or None when it does not exist."""
     return await session.get(Project, project_id)
+
+
+async def update_project(
+    session: AsyncSession,
+    project_id: UUID,
+    *,
+    changes: dict[str, Any],
+) -> Project | None:
+    """Apply partial updates to an existing Project, or return None if missing."""
+    project = await session.get(Project, project_id)
+    if project is None:
+        return None
+    for field, value in changes.items():
+        setattr(project, field, value)
+    await session.flush()
+    await session.refresh(project)
+    return project
+
+
+async def delete_project(session: AsyncSession, project_id: UUID) -> bool:
+    """Delete an existing Project by primary key, returning whether it existed."""
+    project = await session.get(Project, project_id)
+    if project is None:
+        return False
+    await session.delete(project)
+    await session.flush()
+    return True
