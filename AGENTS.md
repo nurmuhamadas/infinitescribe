@@ -6,7 +6,7 @@ Issues live in `nurmuhamadas/myscribe` GitHub Issues. Always run `gh` with `Bypa
 
 ### Sandbox & search
 
-- **Needs `BypassSandbox: true`**: `gh`, `docker compose`, `uv run pytest` (connects to PostgreSQL on `127.0.0.1:5432`), and `git` writes from inside worktrees.
+- **Needs `BypassSandbox: true`**: `gh`, `docker compose`, `uv run pytest` (connects to PostgreSQL on `127.0.0.1:5432`), `git` writes, and `pnpm install`/`add`/`remove` (uses the global store; sandboxed runs create a local `.pnpm-store/`).
 - **Search**: `rg` is not installed. Use `graphify` first for codebase/symbol lookups (`.agents/rules/graphify.md`); use `grep -rn` only for raw text when `graphify` does not cover it.
 
 ### Triage labels
@@ -15,7 +15,7 @@ Five canonical roles, each label named after its role (`needs-triage`, `needs-in
 
 ### Domain docs
 
-Single-context. See `docs/agents/domain.md`.
+Read `GLOSSARY.md` before writing domain copy, symbols, or PRs. Single-context; see `docs/agents/domain.md`.
 
 ### Frontend
 
