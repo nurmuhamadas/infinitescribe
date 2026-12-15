@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import {
   ArrowClockwiseIcon,
   DotsThreeIcon,
@@ -5,6 +6,7 @@ import {
   FolderSimpleIcon,
   StackSimpleIcon,
   WarningCircleIcon,
+  type IconProps,
 } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
@@ -53,6 +55,45 @@ function FolderTreeLoading() {
   )
 }
 
+function FolderTreeItemButton({
+  icon: Icon,
+  label,
+  isActive,
+  onClick,
+  className,
+}: {
+  icon: ComponentType<IconProps>
+  label: string
+  isActive: boolean
+  onClick: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={isActive ? 'location' : undefined}
+      onClick={onClick}
+      className={cn(
+        'relative flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
+        isActive
+          ? 'bg-primary/[0.08] font-medium text-primary before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
+          : 'text-foreground/85 hover:bg-accent/70 hover:text-foreground',
+        className,
+      )}
+    >
+      <Icon
+        weight={isActive ? 'duotone' : 'regular'}
+        className={cn(
+          'size-4 shrink-0',
+          isActive ? 'text-primary' : 'text-muted-foreground',
+        )}
+        aria-hidden="true"
+      />
+      <span className="truncate">{label}</span>
+    </button>
+  )
+}
+
 function FolderTreeRow({
   folder,
   depth,
@@ -70,27 +111,13 @@ function FolderTreeRow({
 
   return (
     <div className="group/row relative flex items-center gap-0.5">
-      <button
-        type="button"
-        aria-current={isActive ? 'location' : undefined}
+      <FolderTreeItemButton
+        icon={FolderSimpleIcon}
+        label={folder.name}
+        isActive={isActive}
         onClick={onSelect}
-        className={cn(
-          'relative flex min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
-          isActive
-            ? 'bg-primary/[0.08] font-medium text-primary before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
-            : 'text-foreground/85 hover:bg-accent/70 hover:text-foreground',
-        )}
-      >
-        <FolderSimpleIcon
-          weight={isActive ? 'duotone' : 'regular'}
-          className={cn(
-            'size-4 shrink-0',
-            isActive ? 'text-primary' : 'text-muted-foreground',
-          )}
-          aria-hidden="true"
-        />
-        <span className="truncate">{folder.name}</span>
-      </button>
+        className="flex-1"
+      />
 
       {canNest ? (
         <DropdownMenu>
@@ -209,29 +236,15 @@ export function FolderTreePanel({
 
   return (
     <nav aria-label="Folder tree" className="flex flex-col gap-2">
-      <button
-        type="button"
-        aria-current={isRootActive ? 'location' : undefined}
+      <FolderTreeItemButton
+        icon={StackSimpleIcon}
+        label="Project root"
+        isActive={isRootActive}
         onClick={() => {
           onSelectFolder(null)
         }}
-        className={cn(
-          'relative flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
-          isRootActive
-            ? 'bg-primary/[0.08] font-medium text-primary before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
-            : 'text-foreground/85 hover:bg-accent/70 hover:text-foreground',
-        )}
-      >
-        <StackSimpleIcon
-          weight={isRootActive ? 'duotone' : 'regular'}
-          className={cn(
-            'size-4 shrink-0',
-            isRootActive ? 'text-primary' : 'text-muted-foreground',
-          )}
-          aria-hidden="true"
-        />
-        <span className="truncate">Project root</span>
-      </button>
+        className="w-full"
+      />
 
       {roots.length === 0 ? (
         <div className="border-t border-border/70 pt-3">
