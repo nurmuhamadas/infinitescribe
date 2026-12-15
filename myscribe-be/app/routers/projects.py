@@ -14,6 +14,7 @@ from app.schemas.project import (
 )
 from app.services.projects import (
     InvalidCursorError,
+    ProjectWithCounts,
     create_project,
     delete_project,
     get_project,
@@ -22,6 +23,18 @@ from app.services.projects import (
 )
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+
+
+def _to_project_response(item: ProjectWithCounts) -> ProjectResponse:
+    project = item.project
+    return ProjectResponse(
+        id=project.id,
+        name=project.name,
+        description=project.description,
+        folder_count=item.folder_count,
+        created_at=project.created_at,
+        updated_at=project.updated_at,
+    )
 
 
 @router.get("", summary="List projects")
@@ -39,7 +52,7 @@ async def read_projects(
             detail="Invalid cursor",
         ) from exc
     return ProjectListResponse(
-        items=[ProjectResponse.model_validate(project) for project in page.items],
+        items=[_to_project_response(item) for item in page.items],
         next_cursor=page.next_cursor,
         prev_cursor=page.prev_cursor,
     )
@@ -50,13 +63,13 @@ async def read_project(
     project_id: UUID,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> ProjectResponse:
-    project = await get_project(session, project_id)
-    if project is None:
+    item = await get_project(session, project_id)
+    if item is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project not found",
         )
-    return ProjectResponse.model_validate(project)
+    return _to_project_response(item)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Create a project")
@@ -64,12 +77,12 @@ async def create_project_endpoint(
     payload: ProjectCreateRequest,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> ProjectResponse:
-    project = await create_project(
+    item = await create_project(
         session,
         name=payload.name,
         description=payload.description,
     )
-    return ProjectResponse.model_validate(project)
+    return _to_project_response(item)
 
 
 @router.patch("/{project_id}", summary="Update a project")
@@ -78,17 +91,17 @@ async def update_project_endpoint(
     payload: ProjectUpdateRequest,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> ProjectResponse:
-    project = await update_project(
+    item = await update_project(
         session,
         project_id,
         changes=payload.model_dump(exclude_unset=True),
     )
-    if project is None:
+    if item is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project not found",
         )
-    return ProjectResponse.model_validate(project)
+    return _to_project_response(item)
 
 
 @router.delete(

@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.routers.folders import router as folders_router
 from app.routers.projects import router as projects_router
 from app.schemas.api import ApiRootResponse
 
@@ -13,5 +14,6 @@ def create_v1_router(prefix: str) -> APIRouter:
         return ApiRootResponse()
 
     router.include_router(projects_router)
+    router.include_router(folders_router)
 
     return router

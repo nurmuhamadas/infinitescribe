@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, Select, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
+from app.models.folder import Folder
 from app.models.project import Project
 from app.schemas.project import ProjectSort
 
@@ -23,10 +24,18 @@ class InvalidCursorError(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
+class ProjectWithCounts:
+    """A Project paired with its computed aggregate counts."""
+
+    project: Project
+    folder_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class ProjectPage:
     """A keyset-paginated slice of projects and its navigation cursors."""
 
-    items: list[Project]
+    items: list[ProjectWithCounts]
     next_cursor: str | None
     prev_cursor: str | None
 
@@ -124,6 +133,28 @@ async def _has_adjacent(
     return (await session.scalar(probe)) is not None
 
 
+async def _count_folders_by_project(
+    session: AsyncSession,
+    project_ids: list[UUID],
+) -> dict[UUID, int]:
+    if not project_ids:
+        return {}
+    statement = (
+        select(Folder.project_id, func.count(Folder.id))
+        .where(Folder.project_id.in_(project_ids))
+        .group_by(Folder.project_id)
+    )
+    rows = (await session.execute(statement)).all()
+    return {project_id: int(count) for project_id, count in rows}
+
+
+async def _count_project_folders(session: AsyncSession, project_id: UUID) -> int:
+    count = await session.scalar(
+        select(func.count(Folder.id)).where(Folder.project_id == project_id)
+    )
+    return int(count or 0)
+
+
 async def list_projects(
     session: AsyncSession,
     *,
@@ -178,8 +209,14 @@ async def list_projects(
     has_next = has_other_side if is_prev else has_more
     has_prev = has_more if is_prev else has_other_side
 
+    folder_counts = await _count_folders_by_project(session, [project.id for project in items])
+    counted_items = [
+        ProjectWithCounts(project=project, folder_count=folder_counts.get(project.id, 0))
+        for project in items
+    ]
+
     return ProjectPage(
-        items=items,
+        items=counted_items,
         next_cursor=_encode_cursor(sort, "next", items[-1]) if has_next and items else None,
         prev_cursor=_encode_cursor(sort, "prev", items[0]) if has_prev and items else None,
     )
@@ -190,18 +227,22 @@ async def create_project(
     *,
     name: str,
     description: str | None,
-) -> Project:
+) -> ProjectWithCounts:
     """Persist a new Project and return it with database-generated defaults."""
     project = Project(name=name, description=description)
     session.add(project)
     await session.flush()
     await session.refresh(project)
-    return project
+    return ProjectWithCounts(project=project, folder_count=0)
 
 
-async def get_project(session: AsyncSession, project_id: UUID) -> Project | None:
-    """Return a single project by its primary key, or None when it does not exist."""
-    return await session.get(Project, project_id)
+async def get_project(session: AsyncSession, project_id: UUID) -> ProjectWithCounts | None:
+    """Return a single project with its folder count, or None when it does not exist."""
+    project = await session.get(Project, project_id)
+    if project is None:
+        return None
+    folder_count = await _count_project_folders(session, project_id)
+    return ProjectWithCounts(project=project, folder_count=folder_count)
 
 
 async def update_project(
@@ -209,7 +250,7 @@ async def update_project(
     project_id: UUID,
     *,
     changes: dict[str, Any],
-) -> Project | None:
+) -> ProjectWithCounts | None:
     """Apply partial updates to an existing Project, or return None if missing."""
     project = await session.get(Project, project_id)
     if project is None:
@@ -218,7 +259,8 @@ async def update_project(
         setattr(project, field, value)
     await session.flush()
     await session.refresh(project)
-    return project
+    folder_count = await _count_project_folders(session, project_id)
+    return ProjectWithCounts(project=project, folder_count=folder_count)
 
 
 async def delete_project(session: AsyncSession, project_id: UUID) -> bool:

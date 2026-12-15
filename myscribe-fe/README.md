@@ -48,7 +48,7 @@ src/
 ├── config/          # app configuration and environment values
 ├── features/        # domain modules
 │   ├── health/      # backend liveness request, query hook, and status
-│   └── projects/    # project list and creation requests, hooks, dialog, cards, and states
+│   └── projects/    # project and folder requests, hooks, dialogs, cards, tree, and states
 ├── hooks/           # global custom hooks
 ├── lib/             # HTTP client, query client, and third-party wrappers
 ├── providers/       # global React context providers

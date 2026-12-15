@@ -1,0 +1,343 @@
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.folder import Folder
+from app.models.project import Project
+
+pytestmark = pytest.mark.database
+
+PROJECTS_PATH = "/api/v1/projects"
+
+
+def folders_path(project_id: UUID) -> str:
+    return f"{PROJECTS_PATH}/{project_id}/folders"
+
+
+async def create_project_row(
+    session: AsyncSession,
+    name: str,
+    description: str | None = None,
+) -> Project:
+    project = Project(name=name, description=description)
+    session.add(project)
+    await session.commit()
+    await session.refresh(project)
+    return project
+
+
+async def test_list_folders_returns_empty_list_for_project_without_folders(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Podcast Season 1")
+
+    response = await database_client.get(folders_path(project.id))
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+async def test_list_folders_returns_404_when_project_not_found(
+    database_client: AsyncClient,
+) -> None:
+    missing_id = UUID("00000000-0000-7000-8000-000000000000")
+
+    response = await database_client.get(folders_path(missing_id))
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Project not found"}
+
+
+async def test_list_folders_returns_project_folders_ordered_newest_first(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Main Project")
+    other_project = await create_project_row(db_session, "Other Project")
+
+    base_time = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
+    older_root = Folder(
+        id=UUID("0195a1b2-c3d4-7000-8000-000000000001"),
+        project_id=project.id,
+        parent_id=None,
+        name="Older Root",
+        created_at=base_time,
+        updated_at=base_time,
+    )
+    tie_low = Folder(
+        id=UUID("0195a1b2-c3d4-7000-8000-000000000002"),
+        project_id=project.id,
+        parent_id=older_root.id,
+        name="Tie Low",
+        created_at=base_time + timedelta(minutes=1),
+        updated_at=base_time + timedelta(minutes=1),
+    )
+    tie_high = Folder(
+        id=UUID("0195a1b2-c3d4-7000-8000-000000000003"),
+        project_id=project.id,
+        parent_id=None,
+        name="Tie High",
+        created_at=base_time + timedelta(minutes=1),
+        updated_at=base_time + timedelta(minutes=1),
+    )
+    other_folder = Folder(
+        project_id=other_project.id,
+        parent_id=None,
+        name="Foreign Folder",
+        created_at=base_time + timedelta(minutes=2),
+        updated_at=base_time + timedelta(minutes=2),
+    )
+    db_session.add_all([older_root, tie_low, tie_high, other_folder])
+    await db_session.commit()
+
+    response = await database_client.get(folders_path(project.id))
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["name"] for item in body] == ["Tie High", "Tie Low", "Older Root"]
+    assert set(body[0]) == {
+        "id",
+        "project_id",
+        "parent_id",
+        "name",
+        "created_at",
+        "updated_at",
+    }
+    assert body[0]["project_id"] == str(project.id)
+    assert body[0]["parent_id"] is None
+    assert body[1]["parent_id"] == str(older_root.id)
+
+
+async def test_create_root_folder_trims_name_and_returns_201(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Interviews")
+
+    response = await database_client.post(
+        folders_path(project.id),
+        json={"name": "  Season 1  "},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert set(body) == {
+        "id",
+        "project_id",
+        "parent_id",
+        "name",
+        "created_at",
+        "updated_at",
+    }
+    assert body["project_id"] == str(project.id)
+    assert body["parent_id"] is None
+    assert body["name"] == "Season 1"
+    assert UUID(body["id"]).version == 7
+    assert datetime.fromisoformat(body["created_at"]).utcoffset() == timedelta(0)
+    assert datetime.fromisoformat(body["updated_at"]).utcoffset() == timedelta(0)
+
+
+async def test_create_nested_folders_up_to_level_3_and_rejects_level_4(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Deep Study")
+
+    level_1 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Level 1"},
+    )
+    assert level_1.status_code == 201
+    level_1_id = level_1.json()["id"]
+
+    level_2 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Level 2", "parent_id": level_1_id},
+    )
+    assert level_2.status_code == 201
+    level_2_id = level_2.json()["id"]
+    assert level_2.json()["parent_id"] == level_1_id
+
+    level_3 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Level 3", "parent_id": level_2_id},
+    )
+    assert level_3.status_code == 201
+    level_3_id = level_3.json()["id"]
+    assert level_3.json()["parent_id"] == level_2_id
+
+    level_4 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Level 4", "parent_id": level_3_id},
+    )
+    assert level_4.status_code == 422
+    assert "3" in level_4.json()["detail"]
+
+
+async def test_create_folder_returns_404_for_missing_project(
+    database_client: AsyncClient,
+) -> None:
+    missing_id = UUID("00000000-0000-7000-8000-000000000000")
+
+    response = await database_client.post(
+        folders_path(missing_id),
+        json={"name": "Root Folder"},
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Project not found"}
+
+
+async def test_create_folder_rejects_missing_or_cross_project_parent(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project_a = await create_project_row(db_session, "Project A")
+    project_b = await create_project_row(db_session, "Project B")
+
+    foreign_parent = await database_client.post(
+        folders_path(project_b.id),
+        json={"name": "Foreign Parent"},
+    )
+    assert foreign_parent.status_code == 201
+    foreign_parent_id = foreign_parent.json()["id"]
+
+    missing_parent_id = str(UUID("00000000-0000-7000-8000-000000000099"))
+
+    missing_resp = await database_client.post(
+        folders_path(project_a.id),
+        json={"name": "Child", "parent_id": missing_parent_id},
+    )
+    assert missing_resp.status_code == 404
+
+    cross_resp = await database_client.post(
+        folders_path(project_a.id),
+        json={"name": "Child", "parent_id": foreign_parent_id},
+    )
+    assert cross_resp.status_code == 404
+
+
+@pytest.mark.parametrize("bad_name", ["", "   ", "\t\n", "a" * 61])
+async def test_create_folder_rejects_invalid_names(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+    bad_name: str,
+) -> None:
+    project = await create_project_row(db_session, "Validation Project")
+
+    response = await database_client.post(
+        folders_path(project.id),
+        json={"name": bad_name},
+    )
+
+    assert response.status_code == 422
+
+
+async def test_create_folder_enforces_case_insensitive_sibling_uniqueness(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Uniqueness Project")
+
+    first = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Raw Audio"},
+    )
+    assert first.status_code == 201
+    first_id = first.json()["id"]
+
+    # Case-insensitive collision at Project root (parent_id IS NULL)
+    root_collision = await database_client.post(
+        folders_path(project.id),
+        json={"name": "raw audio"},
+    )
+    assert root_collision.status_code == 409
+
+    # Same name is allowed under a different parent
+    nested_same_name = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Raw Audio", "parent_id": first_id},
+    )
+    assert nested_same_name.status_code == 201
+
+    # Case-insensitive collision under the same parent
+    nested_collision = await database_client.post(
+        folders_path(project.id),
+        json={"name": "RAW AUDIO", "parent_id": first_id},
+    )
+    assert nested_collision.status_code == 409
+
+
+async def test_project_detail_and_list_compute_folder_count_across_all_levels(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project_with_folders = await create_project_row(db_session, "Alpha Project")
+    empty_project = await create_project_row(db_session, "Beta Project")
+
+    l1 = await database_client.post(
+        folders_path(project_with_folders.id),
+        json={"name": "Season 1"},
+    )
+    assert l1.status_code == 201
+    l1_id = l1.json()["id"]
+
+    l2 = await database_client.post(
+        folders_path(project_with_folders.id),
+        json={"name": "Episode 1", "parent_id": l1_id},
+    )
+    assert l2.status_code == 201
+    l2_id = l2.json()["id"]
+
+    l3 = await database_client.post(
+        folders_path(project_with_folders.id),
+        json={"name": "Raw Takes", "parent_id": l2_id},
+    )
+    assert l3.status_code == 201
+
+    detail_resp = await database_client.get(f"{PROJECTS_PATH}/{project_with_folders.id}")
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["folder_count"] == 3
+
+    patch_resp = await database_client.patch(
+        f"{PROJECTS_PATH}/{project_with_folders.id}",
+        json={"description": "Updated"},
+    )
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["folder_count"] == 3
+
+    list_resp = await database_client.get(PROJECTS_PATH)
+    assert list_resp.status_code == 200
+    counts_by_id = {item["id"]: item["folder_count"] for item in list_resp.json()["items"]}
+    assert counts_by_id == {
+        str(project_with_folders.id): 3,
+        str(empty_project.id): 0,
+    }
+
+
+async def test_deleting_project_cascades_to_its_folders(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Disposable Project")
+
+    root = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Root"},
+    )
+    assert root.status_code == 201
+    child = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Child", "parent_id": root.json()["id"]},
+    )
+    assert child.status_code == 201
+
+    delete_resp = await database_client.delete(f"{PROJECTS_PATH}/{project.id}")
+    assert delete_resp.status_code == 204
+
+    folders_resp = await database_client.get(folders_path(project.id))
+    assert folders_resp.status_code == 404
