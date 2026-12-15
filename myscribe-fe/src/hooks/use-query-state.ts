@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 
 export interface QueryParamCodec<T> {
-  readonly defaultValue: T
   parse(raw: string | null): T
   serialize(value: T): string | null
 }
@@ -20,7 +19,6 @@ export function stringParam(
   defaultValue: string | null,
 ): QueryParamCodec<string | null> {
   return {
-    defaultValue,
     parse: (raw) => (raw === null || raw === '' ? defaultValue : raw),
     serialize: (value) =>
       value === null || value === '' || value === defaultValue ? null : value,
@@ -34,7 +32,6 @@ export function enumParam<const T extends readonly string[]>(
 ): QueryParamCodec<T[number]> {
   const allowedSet = new Set<string>(allowed)
   return {
-    defaultValue,
     parse: (raw) => (raw !== null && allowedSet.has(raw) ? raw : defaultValue),
     serialize: (value) => (value === defaultValue ? null : value),
   }
