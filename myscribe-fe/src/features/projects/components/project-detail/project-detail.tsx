@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { NotFound } from '@/components/layout'
 import { ApiError } from '@/lib/http-client'
 
+import { useFolderTreeExpansion } from '../../hooks/use-folder-tree-expansion'
 import { useFolders } from '../../hooks/use-folders'
 import { useProject } from '../../hooks/use-project'
 import { MAX_FOLDER_DEPTH, type Folder } from '../../types/folder'
@@ -84,6 +85,9 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
   )
   const childFolders = activeFolderNode?.children ?? folderTree
 
+  const { collapsedFolderIds, toggleFolder, expandFolders } =
+    useFolderTreeExpansion(projectId, activeAncestors)
+
   const navigateToFolder = (nextFolderId: string | null) => {
     void navigate(getFolderPath(projectId, nextFolderId))
   }
@@ -116,9 +120,11 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
   const sharedFolderTreeProps = {
     roots: folderTree,
     activeFolderId,
+    collapsedFolderIds,
     isPending: isFoldersPending,
     isError: isFoldersError,
     isFetching: isFoldersFetching,
+    onToggleFolder: toggleFolder,
     onCreateInFolder: handleCreateInFolder,
     onRenameFolder: handleRenameFolder,
     onDeleteFolder: handleDeleteFolder,
@@ -225,6 +231,13 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
         onOpenChange={setIsCreateFolderOpen}
         parentFolder={createFolderParent}
         onCreated={(created) => {
+          if (created.parent_id !== null) {
+            expandFolders(
+              getFolderAncestors(created.parent_id, nodeById).map(
+                (folder) => folder.id,
+              ),
+            )
+          }
           navigateToFolder(created.id)
         }}
       />
