@@ -1,17 +1,24 @@
 import {
+  ArrowClockwiseIcon,
   CaretRightIcon,
   FolderSimpleDashedIcon,
   FolderSimpleIcon,
   StackSimpleIcon,
+  WarningCircleIcon,
   WaveformIcon,
 } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
 import { AppState } from '@/components/app-state'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import type { Folder, FolderTreeNode } from '../types/folder'
+import {
+  formatFolderCount,
+  formatFolderDate,
+  getFolderPath,
+} from '../utils/folder-tree'
 import { FolderCard } from './folder-card'
 
 interface FolderWorkspacePanelProps {
@@ -20,18 +27,12 @@ interface FolderWorkspacePanelProps {
   ancestors: Folder[]
   childFolders: FolderTreeNode[]
   isPending: boolean
+  isError: boolean
+  isFetching: boolean
   isFolderNotFound: boolean
   onCreateInFolder: (folder: Folder) => void
+  onRetry: () => void
 }
-
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-})
-
-const formatDate = (iso: string): string => dateFormatter.format(new Date(iso))
-
-const formatFolderCount = (count: number): string =>
-  count === 1 ? '1 folder' : `${String(count)} folders`
 
 export function FolderWorkspacePanel({
   projectId,
@@ -39,10 +40,13 @@ export function FolderWorkspacePanel({
   ancestors,
   childFolders,
   isPending,
+  isError,
+  isFetching,
   isFolderNotFound,
   onCreateInFolder,
+  onRetry,
 }: FolderWorkspacePanelProps) {
-  const projectRootHref = `/projects/${projectId}`
+  const projectRootHref = getFolderPath(projectId)
 
   if (isPending) {
     return (
@@ -61,6 +65,36 @@ export function FolderWorkspacePanel({
           <Skeleton className="h-32 rounded-xl" />
         </div>
       </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <AppState
+        role="alert"
+        icon={<WarningCircleIcon weight="duotone" />}
+        title="Could not load folder"
+        description="Something went wrong while loading folders for this project."
+        primaryAction={
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isFetching}
+            onClick={onRetry}
+          >
+            <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
+            Retry
+          </Button>
+        }
+        secondaryAction={
+          <Link
+            to={projectRootHref}
+            className={buttonVariants({ variant: 'ghost' })}
+          >
+            Back to project root
+          </Link>
+        }
+      />
     )
   }
 
@@ -130,7 +164,7 @@ export function FolderWorkspacePanel({
                       </span>
                     ) : (
                       <Link
-                        to={`/projects/${projectId}/folders/${ancestor.id}`}
+                        to={getFolderPath(projectId, ancestor.id)}
                         className="truncate rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
                       >
                         {ancestor.name}
@@ -157,7 +191,7 @@ export function FolderWorkspacePanel({
               </h2>
               <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
                 <span>{formatFolderCount(childFolders.length)}</span>
-                <span>Updated {formatDate(activeFolder.updated_at)}</span>
+                <span>Updated {formatFolderDate(activeFolder.updated_at)}</span>
               </p>
             </div>
           </div>

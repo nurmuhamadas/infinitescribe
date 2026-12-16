@@ -971,4 +971,65 @@ describe('ProjectDetail', () => {
       screen.getByRole('region', { name: /^folders$/i }),
     ).toBeInTheDocument()
   })
+
+  it('keeps + New folder disabled while loading a Folder URL and shows a folder error state when loading fails', async () => {
+    const project = createProjectFixture({ folder_count: 1 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    let rejectFolders: ((reason?: unknown) => void) | undefined
+    const foldersSpy = vi
+      .spyOn(fetchFoldersModule, 'fetchFolders')
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectFolders = reject
+          }),
+      )
+      .mockResolvedValueOnce([season1])
+
+    renderProjectDetail(
+      project.id,
+      `/projects/${project.id}/folders/${season1.id}`,
+    )
+
+    // While folders are still pending on a Folder URL, + New folder is disabled
+    expect(
+      await screen.findByRole('heading', { name: 'Podcast Season 1' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /new folder/i })).toBeDisabled()
+
+    // Rejecting folders shows the right-panel error state instead of Project root UI
+    rejectFolders?.(
+      new ApiError(
+        new Response(null, { status: 500 }),
+        'Internal Server Error',
+      ),
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: /could not load folder/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /new folder/i })).toBeDisabled()
+    expect(
+      screen.queryByRole('navigation', { name: /folder path/i }),
+    ).not.toBeInTheDocument()
+
+    // Retrying from the right panel recovers the active Folder view
+    const retryButtons = screen.getAllByRole('button', { name: /retry/i })
+    const workspaceRetryButton = retryButtons[retryButtons.length - 1]
+    expect(workspaceRetryButton).toBeDefined()
+    if (workspaceRetryButton !== undefined) {
+      fireEvent.click(workspaceRetryButton)
+    }
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Season 1' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /new folder/i })).toBeEnabled()
+    expect(foldersSpy).toHaveBeenCalledTimes(2)
+  })
 })

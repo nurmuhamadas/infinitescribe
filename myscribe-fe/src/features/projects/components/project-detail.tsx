@@ -24,7 +24,11 @@ import { cn } from '@/lib/utils'
 import { useFolders } from '../hooks/use-folders'
 import { useProject } from '../hooks/use-project'
 import { MAX_FOLDER_DEPTH, type Folder } from '../types/folder'
-import { buildFolderTree, getFolderAncestors } from '../utils/folder-tree'
+import {
+  buildFolderTree,
+  getFolderAncestors,
+  getFolderPath,
+} from '../utils/folder-tree'
 import {
   CreateFolderDialog,
   type FolderDestination,
@@ -94,41 +98,34 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     isPending: isFoldersPending,
     refetch: refetchFolders,
   } = useFolders(projectId)
-  const {
-    roots: folderTree,
-    depthById,
-    folderById,
-    nodeById,
-  } = useMemo(() => buildFolderTree(folders), [folders])
+  const { roots: folderTree, nodeById } = useMemo(
+    () => buildFolderTree(folders),
+    [folders],
+  )
 
-  const activeFolder =
-    activeFolderId !== null ? (folderById.get(activeFolderId) ?? null) : null
-  const activeFolderDepth =
-    activeFolder !== null ? (depthById.get(activeFolder.id) ?? 0) : 0
+  const activeFolderNode =
+    activeFolderId !== null ? (nodeById.get(activeFolderId) ?? null) : null
+  const activeFolder = activeFolderNode?.folder ?? null
+  const activeFolderDepth = activeFolderNode?.depth ?? 0
   const isAtMaxDepth = activeFolderDepth >= MAX_FOLDER_DEPTH
   const isFolderNotFound =
     activeFolderId !== null &&
     !isFoldersPending &&
     !isFoldersError &&
     activeFolder === null
+  const isCreateFolderDisabled =
+    isAtMaxDepth || (activeFolderId !== null && activeFolder === null)
   const activeAncestors = useMemo(
     () =>
       activeFolder !== null
-        ? getFolderAncestors(activeFolder.id, folderById)
+        ? getFolderAncestors(activeFolder.id, nodeById)
         : [],
-    [activeFolder, folderById],
+    [activeFolder, nodeById],
   )
-  const childFolders =
-    activeFolder !== null
-      ? (nodeById.get(activeFolder.id)?.children ?? [])
-      : folderTree
+  const childFolders = activeFolderNode?.children ?? folderTree
 
   const navigateToFolder = (nextFolderId: string | null) => {
-    void navigate(
-      nextFolderId === null
-        ? `/projects/${projectId}`
-        : `/projects/${projectId}/folders/${nextFolderId}`,
-    )
+    void navigate(getFolderPath(projectId, nextFolderId))
   }
 
   const handleOpenCreateFromHeader = () => {
@@ -253,7 +250,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
             <Button
               type="button"
               size="sm"
-              disabled={isAtMaxDepth || isFolderNotFound}
+              disabled={isCreateFolderDisabled}
               title={
                 isAtMaxDepth
                   ? `Folders can be nested up to ${String(MAX_FOLDER_DEPTH)} levels deep`
@@ -346,8 +343,13 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
           ancestors={activeAncestors}
           childFolders={childFolders}
           isPending={isFoldersPending && activeFolderId !== null}
+          isError={isFoldersError && activeFolderId !== null}
+          isFetching={isFoldersFetching}
           isFolderNotFound={isFolderNotFound}
           onCreateInFolder={handleCreateInFolder}
+          onRetry={() => {
+            void refetchFolders()
+          }}
         />
       </div>
 
