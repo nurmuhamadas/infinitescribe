@@ -28,6 +28,11 @@ export const routes: RouteObject[] = [
         errorElement: <RouteErrorView />,
       },
       {
+        path: 'projects/:projectId/folders/:folderId',
+        element: <ProjectDetailView />,
+        errorElement: <RouteErrorView />,
+      },
+      {
         path: '*',
         element: <NotFoundView />,
       },

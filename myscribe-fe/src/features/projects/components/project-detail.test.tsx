@@ -6,7 +6,13 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/lib/http-client'
@@ -39,8 +45,22 @@ const createFolderFixture = (overrides: Partial<Folder> = {}): Folder => ({
   ...overrides,
 })
 
+function LocationDisplay() {
+  const location = useLocation()
+  return <div data-testid="location-pathname">{location.pathname}</div>
+}
+
+function ProjectDetailRoute() {
+  const { projectId = '', folderId } = useParams<{
+    projectId: string
+    folderId?: string
+  }>()
+  return <ProjectDetail projectId={projectId} folderId={folderId} />
+}
+
 const renderProjectDetail = (
   projectId = '0195a1b2-c3d4-7000-8000-000000000001',
+  initialEntry?: string,
 ) => {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -52,8 +72,16 @@ const renderProjectDetail = (
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <ProjectDetail projectId={projectId} />
+      <MemoryRouter initialEntries={[initialEntry ?? `/projects/${projectId}`]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/projects/:projectId" element={<ProjectDetailRoute />} />
+          <Route
+            path="/projects/:projectId/folders/:folderId"
+            element={<ProjectDetailRoute />}
+          />
+          <Route path="/projects" element={<div>Projects List Route</div>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -475,6 +503,9 @@ describe('ProjectDetail', () => {
       name: 'Season 1',
     })
     expect(createdButton).toHaveAttribute('aria-current', 'location')
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${initialProject.id}/folders/${createdFolder.id}`,
+    )
     expect(await screen.findByText(/1 folder/i)).toBeInTheDocument()
     // Initial mount + single post-create invalidation (no duplicate refetch)
     expect(fetchFoldersSpy).toHaveBeenCalledTimes(2)
@@ -638,5 +669,306 @@ describe('ProjectDetail', () => {
     const alert = await within(dialog).findByRole('alert')
     expect(alert).toHaveTextContent(/already exists/i)
     expect(nameInput).toHaveValue('Season 1')
+  })
+
+  it('focuses the Folder from the URL and navigates when selecting Folders or Project root', async () => {
+    const project = createProjectFixture({ folder_count: 2 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+    })
+    const interviews = createFolderFixture({
+      id: 'f-interviews',
+      parent_id: season1.id,
+      name: 'Interviews',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
+      interviews,
+      season1,
+    ])
+
+    renderProjectDetail(
+      project.id,
+      `/projects/${project.id}/folders/${interviews.id}`,
+    )
+
+    const aside = await screen.findByRole('complementary', {
+      name: /folders/i,
+    })
+    expect(
+      await within(aside).findByRole('button', { name: 'Interviews' }),
+    ).toHaveAttribute('aria-current', 'location')
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}/folders/${interviews.id}`,
+    )
+
+    // Clicking Season 1 updates the URL and active selection
+    fireEvent.click(within(aside).getByRole('button', { name: 'Season 1' }))
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}/folders/${season1.id}`,
+    )
+    expect(
+      within(aside).getByRole('button', { name: 'Season 1' }),
+    ).toHaveAttribute('aria-current', 'location')
+
+    // Clicking Project root returns to /projects/:projectId
+    fireEvent.click(
+      within(aside).getByRole('button', { name: /project root/i }),
+    )
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}`,
+    )
+    expect(
+      within(aside).getByRole('button', { name: /project root/i }),
+    ).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('displays right-panel breadcrumbs and active Folder header, and navigates via ancestor breadcrumbs', async () => {
+    const project = createProjectFixture({ folder_count: 3 })
+    const season1 = createFolderFixture({
+      id: 'f-1',
+      name: 'Season 1',
+    })
+    const episode1 = createFolderFixture({
+      id: 'f-2',
+      parent_id: season1.id,
+      name: 'Episode 1',
+    })
+    const rawTakes = createFolderFixture({
+      id: 'f-3',
+      parent_id: episode1.id,
+      name: 'Raw Takes',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
+      rawTakes,
+      episode1,
+      season1,
+    ])
+
+    renderProjectDetail(
+      project.id,
+      `/projects/${project.id}/folders/${rawTakes.id}`,
+    )
+
+    const folderPath = await screen.findByRole('navigation', {
+      name: /folder path/i,
+    })
+    expect(
+      within(folderPath).getByRole('link', { name: 'Project root' }),
+    ).toHaveAttribute('href', `/projects/${project.id}`)
+    expect(
+      within(folderPath).getByRole('link', { name: 'Season 1' }),
+    ).toHaveAttribute('href', `/projects/${project.id}/folders/${season1.id}`)
+    expect(
+      within(folderPath).getByRole('link', { name: 'Episode 1' }),
+    ).toHaveAttribute('href', `/projects/${project.id}/folders/${episode1.id}`)
+    expect(within(folderPath).getByText('Raw Takes')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    // Active Folder header displays the active Folder title
+    expect(
+      screen.getByRole('heading', { name: 'Raw Takes' }),
+    ).toBeInTheDocument()
+
+    // Clicking an ancestor breadcrumb navigates there
+    fireEvent.click(within(folderPath).getByRole('link', { name: 'Season 1' }))
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}/folders/${season1.id}`,
+    )
+    expect(
+      screen.getByRole('heading', { name: 'Season 1' }),
+    ).toBeInTheDocument()
+
+    // Clicking Project root returns to Project root without an active Folder header
+    fireEvent.click(
+      within(
+        screen.getByRole('navigation', { name: /folder path/i }),
+      ).getByRole('link', { name: 'Project root' }),
+    )
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}`,
+    )
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'Season 1' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('renders immediate child Folders newest-first as cards, supports card navigation and menu actions, and hides the grid when empty', async () => {
+    const project = createProjectFixture({ folder_count: 3 })
+    const season2 = createFolderFixture({
+      id: 'f-season-2',
+      name: 'Season 2',
+      created_at: '2026-12-15T12:00:00Z',
+      updated_at: '2026-12-15T12:00:00Z',
+    })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+      created_at: '2026-12-15T10:00:00Z',
+      updated_at: '2026-12-15T10:00:00Z',
+    })
+    const interviews = createFolderFixture({
+      id: 'f-interviews',
+      parent_id: season2.id,
+      name: 'Interviews',
+      created_at: '2026-12-15T12:05:00Z',
+      updated_at: '2026-12-15T12:05:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
+      interviews,
+      season2,
+      season1,
+    ])
+
+    renderProjectDetail(project.id)
+
+    const foldersRegion = await screen.findByRole('region', {
+      name: /^folders$/i,
+    })
+
+    // Only immediate root children appear newest-first
+    const cardLinks = within(foldersRegion).getAllByRole('link')
+    expect(cardLinks.map((link) => link.getAttribute('href'))).toEqual([
+      `/projects/${project.id}/folders/${season2.id}`,
+      `/projects/${project.id}/folders/${season1.id}`,
+    ])
+    expect(cardLinks[0]).toHaveTextContent('Season 2')
+    expect(cardLinks[0]).toHaveTextContent('1 folder')
+    expect(cardLinks[1]).toHaveTextContent('Season 1')
+    expect(cardLinks[1]).toHaveTextContent('0 folders')
+
+    // Clicking a Folder card navigates into that Folder
+    fireEvent.click(
+      within(foldersRegion).getByRole('link', { name: /season 2/i }),
+    )
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}/folders/${season2.id}`,
+    )
+
+    // Now the grid shows Season 2's immediate child (Interviews)
+    const nestedRegion = screen.getByRole('region', { name: /^folders$/i })
+    expect(
+      within(nestedRegion).getByRole('link', { name: /interviews/i }),
+    ).toHaveAttribute(
+      'href',
+      `/projects/${project.id}/folders/${interviews.id}`,
+    )
+
+    // Card overflow menu opens Create Folder targeting that Folder
+    fireEvent.click(
+      within(nestedRegion).getByRole('button', {
+        name: 'Actions for Interviews',
+      }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'New folder' }))
+    const dialog = await screen.findByRole('dialog', { name: /new folder/i })
+    expect(dialog).toHaveTextContent('Interviews')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    // Navigating into a leaf Folder hides the right-panel Folders grid section
+    fireEvent.click(
+      within(nestedRegion).getByRole('link', { name: /interviews/i }),
+    )
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}/folders/${interviews.id}`,
+    )
+    expect(
+      screen.queryByRole('region', { name: /^folders$/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('renders a dedicated Files section with prepared empty state at Project root and inside a Folder', async () => {
+    const project = createProjectFixture({ folder_count: 1 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([season1])
+
+    renderProjectDetail(project.id)
+
+    const rootFilesRegion = await screen.findByRole('region', {
+      name: /^files$/i,
+    })
+    expect(rootFilesRegion).toHaveTextContent(/no files yet/i)
+    expect(rootFilesRegion).toHaveTextContent(
+      /audio and video files added to this project will appear here/i,
+    )
+
+    // Navigate into Season 1 and verify the Files section adapts to the active Folder
+    fireEvent.click(
+      within(screen.getByRole('region', { name: /^folders$/i })).getByRole(
+        'link',
+        { name: /season 1/i },
+      ),
+    )
+
+    const folderFilesRegion = await screen.findByRole('region', {
+      name: /^files$/i,
+    })
+    expect(folderFilesRegion).toHaveTextContent(/no files in season 1/i)
+    expect(folderFilesRegion).toHaveTextContent(
+      /audio and video files added to this folder will appear here/i,
+    )
+  })
+
+  it('renders a Folder not found recovery state inside the Project workspace for unknown Folder URLs', async () => {
+    const project = createProjectFixture({ folder_count: 1 })
+    const existing = createFolderFixture({
+      id: 'f-existing',
+      name: 'Season 1',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([existing])
+
+    renderProjectDetail(
+      project.id,
+      `/projects/${project.id}/folders/missing-folder-id`,
+    )
+
+    // Project header and left Folder tree remain intact
+    expect(
+      await screen.findByRole('heading', { name: 'Podcast Season 1' }),
+    ).toBeInTheDocument()
+    const aside = screen.getByRole('complementary', { name: /folders/i })
+    expect(
+      within(aside).getByRole('button', { name: 'Season 1' }),
+    ).toBeInTheDocument()
+    expect(
+      within(aside).getByRole('button', { name: /project root/i }),
+    ).not.toHaveAttribute('aria-current', 'location')
+
+    // Header + New folder is disabled while viewing a missing Folder
+    expect(screen.getByRole('button', { name: /new folder/i })).toBeDisabled()
+
+    // Right panel shows Folder not found with a recovery link back to /projects/:projectId
+    expect(
+      await screen.findByRole('heading', { name: /folder not found/i }),
+    ).toBeInTheDocument()
+    const backLink = screen.getByRole('link', { name: /back to project root/i })
+    expect(backLink).toHaveAttribute('href', `/projects/${project.id}`)
+
+    // Clicking the recovery link returns to the Project root workspace
+    fireEvent.click(backLink)
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}`,
+    )
+    expect(
+      screen.queryByRole('heading', { name: /folder not found/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('region', { name: /^folders$/i }),
+    ).toBeInTheDocument()
   })
 })
