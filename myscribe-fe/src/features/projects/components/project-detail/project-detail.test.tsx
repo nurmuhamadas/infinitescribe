@@ -17,11 +17,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/lib/http-client'
 
-import * as createFolderModule from '../api/create-folder'
-import * as fetchFoldersModule from '../api/fetch-folders'
-import * as fetchProjectModule from '../api/fetch-project'
-import type { Folder } from '../types/folder'
-import type { Project } from '../types/project'
+import * as createFolderModule from '../../api/create-folder'
+import * as fetchFoldersModule from '../../api/fetch-folders'
+import * as fetchProjectModule from '../../api/fetch-project'
+import type { Folder } from '../../types/folder'
+import type { Project } from '../../types/project'
 import { ProjectDetail } from './project-detail'
 
 const createProjectFixture = (overrides: Partial<Project> = {}): Project => ({
@@ -930,7 +930,7 @@ describe('ProjectDetail', () => {
     )
   })
 
-  it('renders a Folder not found recovery state inside the Project workspace for unknown Folder URLs', async () => {
+  it('renders a Folder not found recovery state inside the Project contents panel for unknown Folder URLs', async () => {
     const project = createProjectFixture({ folder_count: 1 })
     const existing = createFolderFixture({
       id: 'f-existing',
@@ -969,7 +969,7 @@ describe('ProjectDetail', () => {
     const backLink = screen.getByRole('link', { name: /back to project root/i })
     expect(backLink).toHaveAttribute('href', `/projects/${project.id}`)
 
-    // Clicking the recovery link returns to the Project root workspace
+    // Clicking the recovery link returns to the Project root contents
     fireEvent.click(backLink)
     expect(screen.getByTestId('location-pathname')).toHaveTextContent(
       `/projects/${project.id}`,
@@ -1034,10 +1034,10 @@ describe('ProjectDetail', () => {
 
     // Retrying from the right panel recovers the active Folder view
     const retryButtons = screen.getAllByRole('button', { name: /retry/i })
-    const workspaceRetryButton = retryButtons[retryButtons.length - 1]
-    expect(workspaceRetryButton).toBeDefined()
-    if (workspaceRetryButton !== undefined) {
-      fireEvent.click(workspaceRetryButton)
+    const contentsRetryButton = retryButtons[retryButtons.length - 1]
+    expect(contentsRetryButton).toBeDefined()
+    if (contentsRetryButton !== undefined) {
+      fireEvent.click(contentsRetryButton)
     }
 
     expect(

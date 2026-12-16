@@ -25,6 +25,31 @@ feature's public API is all another part of the app needs: no cross-feature
 state, no shared feature types reached through deep paths, and no `index.ts`
 that re-exports the whole internal tree.
 
+### When to extract a feature vs. split a component
+
+Keep a domain concept inside an existing `features/<name>/` module when it
+shares the same aggregate and screen lifecycle and its mutations tightly couple
+their query cache (for example, **Folders** live inside `features/projects/`).
+Extract a new `features/<name>/` module when a concept has its own standalone
+routes/workflow or heavy independent subsystem (for example, `files` or
+`transcription`), rather than creating one feature per database entity.
+
+When a component grows into multiple distinct UI sections or internal helper
+components (roughly 3+ cohesive sub-parts), split it into a **1-level**
+subdirectory under `components/<component-name>/`:
+
+- Do not add a barrel `index.ts` inside component subdirectories; siblings import
+  the main component file directly (e.g.
+  `./project-contents-panel/project-contents-panel`).
+- Co-locate single-use leaf child components (such as `folder-card.tsx` or
+  `project-card.tsx`) and test files alongside their parent inside that
+  subdirectory. Promote a child back to `components/` only when a second
+  component starts importing it.
+- Cap component subdirectories at 1 level under `components/` — never nest a
+  component subdirectory inside another component subdirectory.
+- Keep single-purpose forms, dialogs, and small components flat rather than
+  splitting purely by line count.
+
 ### Query keys don't overlap across invalidation boundaries
 
 Give distinct resources distinct root query keys, and check that a mutation's

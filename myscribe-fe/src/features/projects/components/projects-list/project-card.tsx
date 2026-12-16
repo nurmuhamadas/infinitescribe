@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 
-import type { Project } from '../types/project'
+import type { Project } from '../../types/project'
 
 interface ProjectCardProps {
   project: Project

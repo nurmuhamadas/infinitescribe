@@ -5,7 +5,7 @@ Router 8 (data mode), Tailwind CSS 4, and shadcn/ui (`base-vega` style,
 Studio Paper & Cobalt Ink OKLCH theme, phosphor icons, IBM Plex Sans body,
 Instrument Sans headings).
 
-The Home view introduces the workspace and reports backend health. The Projects
+The Home view introduces the app and reports backend health. The Projects
 view lists Projects in a responsive grid of hairline-framed cards. The root
 [runbook](../README.md) covers running both applications, the expected connected
 state, and database port recovery.
