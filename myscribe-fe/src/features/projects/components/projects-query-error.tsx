@@ -1,6 +1,6 @@
 import { WarningCircleIcon } from '@phosphor-icons/react'
 
-import { AppState } from '@/components/app-state'
+import { AppState } from '@/components/common/app-state'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/http-client'
 

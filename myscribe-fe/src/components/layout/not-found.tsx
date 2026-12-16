@@ -2,7 +2,7 @@ import { CompassIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { AppState } from '@/components/app-state'
+import { AppState } from '@/components/common/app-state'
 import { buttonVariants } from '@/components/ui/button'
 
 export interface NotFoundProps {

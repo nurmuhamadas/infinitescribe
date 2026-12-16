@@ -1,5 +1,3 @@
-import { Dialog } from '@/components/ui/dialog'
-
 import type { Folder } from '../../types/folder'
 import { MoveFolderDialogForm } from './move-folder-dialog-form'
 
@@ -18,17 +16,18 @@ export function MoveFolderDialog({
   onOpenChange,
   onMoved,
 }: MoveFolderDialogProps) {
+  if (!open || folder === null) {
+    return null
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && folder !== null ? (
-        <MoveFolderDialogForm
-          key={folder.id}
-          projectId={projectId}
-          folder={folder}
-          onOpenChange={onOpenChange}
-          onMoved={onMoved}
-        />
-      ) : null}
-    </Dialog>
+    <MoveFolderDialogForm
+      key={folder.id}
+      projectId={projectId}
+      folder={folder}
+      open={open}
+      onOpenChange={onOpenChange}
+      onMoved={onMoved}
+    />
   )
 }

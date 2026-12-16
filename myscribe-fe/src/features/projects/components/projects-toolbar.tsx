@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { MagnifyingGlassIcon } from '@phosphor-icons/react'
 
-import { Input } from '@/components/ui/input'
+import { SearchInput } from '@/components/common/search-input'
 import {
   Select,
   SelectContent,
@@ -67,22 +66,13 @@ export function ProjectsToolbar({
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="relative w-full sm:max-w-xs">
-        <MagnifyingGlassIcon
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          aria-label="Search projects"
-          placeholder="Search projects…"
-          value={inputValue}
-          onChange={(event) => {
-            setInputValue(event.target.value)
-          }}
-          className="bg-card pl-9"
-        />
-      </div>
+      <SearchInput
+        value={inputValue}
+        onValueChange={setInputValue}
+        ariaLabel="Search projects"
+        placeholder="Search projects…"
+        className="w-full sm:max-w-xs"
+      />
       <div className="flex items-center gap-2.5">
         <span className="text-xs font-medium text-muted-foreground">
           Sort by

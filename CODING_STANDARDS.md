@@ -68,6 +68,13 @@ state (with a fail-fast consumer hook), while keeping dialog rendering in a
 dedicated component. Keep leaf/recursive components prop-driven for their own
 data slice.
 
+### Reuse `src/components/common/` for dialogs and search inputs
+
+Build new form dialogs with `FormDialog`, confirmation/delete dialogs with
+`ConfirmDialog`, and search bars with `SearchInput` from `src/components/common/`
+instead of duplicating `Dialog`/`AlertDialog` shells, pending close-blocking,
+inline error alerts, or search input clear-button markup.
+
 ## Review
 
 - A rule that reduces to a fixed syntactic pattern belongs in the linter, not

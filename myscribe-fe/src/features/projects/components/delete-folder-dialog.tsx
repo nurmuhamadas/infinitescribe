@@ -1,17 +1,6 @@
 import { useEffect } from 'react'
-import { WarningCircleIcon } from '@phosphor-icons/react'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 
 import { useDeleteFolder } from '../hooks/use-delete-folder'
 import type { Folder } from '../types/folder'
@@ -41,13 +30,6 @@ export function DeleteFolderDialog({
     }
   }, [open, reset])
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (isPending && !nextOpen) {
-      return
-    }
-    onOpenChange(nextOpen)
-  }
-
   const handleConfirm = () => {
     if (folder === null) {
       return
@@ -61,41 +43,29 @@ export function DeleteFolderDialog({
   }
 
   return (
-    <AlertDialog open={open && folder !== null} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete folder</AlertDialogTitle>
-          <AlertDialogDescription>
-            {folder !== null
-              ? `Are you sure you want to delete “${folder.name}”? All folders and files inside it will also be permanently deleted. This action cannot be undone.`
-              : ''}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-
-        {isError ? (
-          <Alert variant="destructive">
-            <WarningCircleIcon />
-            <AlertTitle>Could not delete folder</AlertTitle>
-            <AlertDescription>
-              {getFolderMutationErrorMessage(
-                error,
-                'This folder could not be deleted. It may have already been removed.',
-              )}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={isPending}
-            onClick={handleConfirm}
-          >
-            {isPending ? 'Deleting…' : 'Delete'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={open && folder !== null}
+      onOpenChange={onOpenChange}
+      title="Delete folder"
+      description={
+        folder !== null
+          ? `Are you sure you want to delete “${folder.name}”? All folders and files inside it will also be permanently deleted. This action cannot be undone.`
+          : ''
+      }
+      confirmLabel="Delete"
+      pendingLabel="Deleting…"
+      variant="destructive"
+      isPending={isPending}
+      errorTitle="Could not delete folder"
+      errorMessage={
+        isError
+          ? getFolderMutationErrorMessage(
+              error,
+              'This folder could not be deleted. It may have already been removed.',
+            )
+          : null
+      }
+      onConfirm={handleConfirm}
+    />
   )
 }

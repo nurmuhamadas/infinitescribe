@@ -42,7 +42,7 @@ pnpm preview       # serve the production build locally
 src/
 ├── assets/          # static files
 ├── components/
-│   ├── app-state.tsx # shared empty/error panel with action slots
+│   ├── common/      # shared domain-agnostic compositions (AppState, FormDialog, ConfirmDialog, SearchInput)
 │   ├── layout/      # app shells
 │   └── ui/          # shadcn/ui primitives
 ├── config/          # app configuration and environment values
@@ -78,9 +78,10 @@ The `projects` feature owns the project list and creation requests, query and
 mutation hooks, create dialog, folder-shaped cards, and the loading, error, and
 empty states. The Projects view imports only `@/features/projects`.
 
-`AppState` is domain-agnostic: it renders an icon or image, title, description,
-and primary/secondary action slots for empty and error pages. Paginated list
-responses use the shared `CursorPage<T>` type from `src/types/pagination.ts`.
+`src/components/common/` holds domain-agnostic UI compositions shared across
+features: `AppState` (empty and error panels with action slots), `FormDialog`,
+`ConfirmDialog`, and `SearchInput`. Paginated list responses use the shared
+`CursorPage<T>` type from `src/types/pagination.ts`.
 
 ## Testing
 
