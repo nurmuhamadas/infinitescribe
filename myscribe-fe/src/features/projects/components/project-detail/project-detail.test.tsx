@@ -1476,4 +1476,328 @@ describe('ProjectDetail', () => {
       )
     })
   })
+
+  it('toggles parent Folder collapse/expand without interfering with navigation and syncs desktop aside with mobile sheet', async () => {
+    const project = createProjectFixture({ folder_count: 4 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+      created_at: '2026-12-15T12:00:00Z',
+    })
+    const season2 = createFolderFixture({
+      id: 'f-season-2',
+      name: 'Season 2',
+      created_at: '2026-12-15T10:00:00Z',
+    })
+    const episode1 = createFolderFixture({
+      id: 'f-episode-1',
+      parent_id: season1.id,
+      name: 'Episode 1',
+      created_at: '2026-12-15T12:05:00Z',
+    })
+    const rawTakes = createFolderFixture({
+      id: 'f-raw-takes',
+      parent_id: episode1.id,
+      name: 'Raw Takes',
+      created_at: '2026-12-15T12:10:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
+      rawTakes,
+      episode1,
+      season1,
+      season2,
+    ])
+
+    renderProjectDetail(project.id)
+
+    const aside = await screen.findByRole('complementary', {
+      name: /folders/i,
+    })
+
+    // Parent Folders render accessible toggles; leaf Folders do not
+    const collapseSeason1 = await within(aside).findByRole('button', {
+      name: 'Collapse Season 1',
+    })
+    expect(collapseSeason1).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(aside).getByRole('button', { name: 'Collapse Episode 1' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(aside).queryByRole('button', {
+        name: /(collapse|expand) raw takes/i,
+      }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(aside).queryByRole('button', {
+        name: /(collapse|expand) season 2/i,
+      }),
+    ).not.toBeInTheDocument()
+
+    // Collapsing Season 1 hides its descendants without changing the active route
+    fireEvent.click(collapseSeason1)
+
+    expect(
+      within(aside).queryByRole('button', { name: 'Episode 1' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(aside).queryByRole('button', { name: 'Raw Takes' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(aside).getByRole('button', { name: 'Expand Season 1' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}`,
+    )
+
+    // Clicking the collapsed parent Folder name navigates without expanding it
+    fireEvent.click(within(aside).getByRole('button', { name: 'Season 1' }))
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}/folders/${season1.id}`,
+    )
+    expect(
+      within(aside).getByRole('button', { name: 'Expand Season 1' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      within(aside).queryByRole('button', { name: 'Episode 1' }),
+    ).not.toBeInTheDocument()
+
+    // Mobile sheet reflects the same collapsed state and expanding there syncs back to desktop
+    fireEvent.click(screen.getByRole('button', { name: /^folders$/i }))
+    const sheet = await screen.findByRole('dialog', { name: /folders/i })
+    expect(
+      within(sheet).queryByRole('button', { name: 'Episode 1' }),
+    ).not.toBeInTheDocument()
+
+    const expandInSheet = within(sheet).getByRole('button', {
+      name: 'Expand Season 1',
+    })
+    expect(expandInSheet).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(expandInSheet)
+
+    expect(
+      within(sheet).getByRole('button', { name: 'Episode 1' }),
+    ).toBeInTheDocument()
+    expect(
+      within(sheet).getByRole('button', { name: 'Raw Takes' }),
+    ).toBeInTheDocument()
+
+    // Close the mobile sheet and confirm the desktop aside reflects the expanded state
+    fireEvent.click(within(sheet).getByRole('button', { name: /close/i }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(
+      within(aside).getByRole('button', { name: 'Episode 1' }),
+    ).toBeInTheDocument()
+    expect(
+      within(aside).getByRole('button', { name: 'Raw Takes' }),
+    ).toBeInTheDocument()
+  })
+
+  it('auto-expands ancestor Folders when navigating to a nested Folder via cards or breadcrumbs', async () => {
+    const project = createProjectFixture({ folder_count: 3 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+      created_at: '2026-12-15T10:00:00Z',
+    })
+    const episode1 = createFolderFixture({
+      id: 'f-episode-1',
+      parent_id: season1.id,
+      name: 'Episode 1',
+      created_at: '2026-12-15T11:00:00Z',
+    })
+    const rawTakes = createFolderFixture({
+      id: 'f-raw-takes',
+      parent_id: episode1.id,
+      name: 'Raw Takes',
+      created_at: '2026-12-15T12:00:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
+      rawTakes,
+      episode1,
+      season1,
+    ])
+
+    renderProjectDetail(project.id)
+
+    const aside = await screen.findByRole('complementary', {
+      name: /folders/i,
+    })
+
+    // Collapse Episode 1 first, then Season 1
+    fireEvent.click(
+      await within(aside).findByRole('button', { name: 'Collapse Episode 1' }),
+    )
+    fireEvent.click(
+      within(aside).getByRole('button', { name: 'Collapse Season 1' }),
+    )
+    expect(
+      within(aside).queryByRole('button', { name: 'Episode 1' }),
+    ).not.toBeInTheDocument()
+
+    // Drill down via right-panel cards: Season 1 -> Episode 1 -> Raw Takes
+    fireEvent.click(
+      within(screen.getByRole('region', { name: /^folders/i })).getByRole(
+        'link',
+        { name: /season 1/i },
+      ),
+    )
+    fireEvent.click(
+      within(screen.getByRole('region', { name: /^folders/i })).getByRole(
+        'link',
+        { name: /episode 1/i },
+      ),
+    )
+
+    // Navigating to Episode 1 auto-expands Season 1, while Episode 1 itself stays collapsed
+    expect(
+      within(aside).getByRole('button', { name: 'Episode 1' }),
+    ).toHaveAttribute('aria-current', 'location')
+    expect(
+      within(aside).getByRole('button', { name: 'Collapse Season 1' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(aside).getByRole('button', { name: 'Expand Episode 1' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+
+    // Navigating to Raw Takes auto-expands Episode 1 as well
+    fireEvent.click(
+      within(screen.getByRole('region', { name: /^folders/i })).getByRole(
+        'link',
+        { name: /raw takes/i },
+      ),
+    )
+    expect(
+      within(aside).getByRole('button', { name: 'Raw Takes' }),
+    ).toHaveAttribute('aria-current', 'location')
+    expect(
+      within(aside).getByRole('button', { name: 'Collapse Episode 1' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+
+    // Manually collapsing Season 1 while staying on Raw Takes is respected
+    fireEvent.click(
+      within(aside).getByRole('button', { name: 'Collapse Season 1' }),
+    )
+    expect(
+      within(aside).queryByRole('button', { name: 'Raw Takes' }),
+    ).not.toBeInTheDocument()
+
+    // Navigating via the Episode 1 breadcrumb auto-expands Season 1 again
+    const breadcrumb = screen.getByRole('navigation', { name: /folder path/i })
+    fireEvent.click(within(breadcrumb).getByRole('link', { name: 'Episode 1' }))
+    expect(
+      within(aside).getByRole('button', { name: 'Episode 1' }),
+    ).toHaveAttribute('aria-current', 'location')
+    expect(
+      within(aside).getByRole('button', { name: 'Collapse Season 1' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('auto-expands collapsed ancestor Folders when creating a nested Folder', async () => {
+    const project = createProjectFixture({ folder_count: 2 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+      created_at: '2026-12-15T10:00:00Z',
+    })
+    const episode1 = createFolderFixture({
+      id: 'f-episode-1',
+      parent_id: season1.id,
+      name: 'Episode 1',
+      created_at: '2026-12-15T11:00:00Z',
+    })
+    const rawTakes = createFolderFixture({
+      id: 'f-raw-takes',
+      parent_id: episode1.id,
+      name: 'Raw Takes',
+      created_at: '2026-12-15T12:00:00Z',
+    })
+    const episode2 = createFolderFixture({
+      id: 'f-episode-2',
+      parent_id: season1.id,
+      name: 'Episode 2',
+      created_at: '2026-12-15T12:05:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders')
+      .mockResolvedValueOnce([episode1, season1])
+      .mockResolvedValueOnce([episode2, episode1, season1])
+      .mockResolvedValue([rawTakes, episode2, episode1, season1])
+    vi.spyOn(createFolderModule, 'createFolder')
+      .mockResolvedValueOnce(episode2)
+      .mockResolvedValueOnce(rawTakes)
+
+    renderProjectDetail(project.id)
+
+    const aside = await screen.findByRole('complementary', {
+      name: /folders/i,
+    })
+
+    // Collapse Season 1, then create Episode 2 inside it via its overflow menu
+    fireEvent.click(
+      await within(aside).findByRole('button', { name: 'Collapse Season 1' }),
+    )
+    expect(
+      within(aside).queryByRole('button', { name: 'Episode 1' }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(
+      within(aside).getByRole('button', { name: 'Actions for Season 1' }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'New folder' }))
+
+    const dialog1 = await screen.findByRole('dialog', { name: /new folder/i })
+    fireEvent.change(within(dialog1).getByLabelText('Name'), {
+      target: { value: 'Episode 2' },
+    })
+    fireEvent.click(
+      within(dialog1).getByRole('button', { name: 'Create folder' }),
+    )
+
+    // Season 1 auto-expands so the newly created Episode 2 is visible and active
+    const createdEpisode2 = await within(aside).findByRole('button', {
+      name: 'Episode 2',
+    })
+    expect(createdEpisode2).toHaveAttribute('aria-current', 'location')
+    expect(
+      within(aside).getByRole('button', { name: 'Collapse Season 1' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+
+    // Navigate to Episode 1, collapse Season 1, then create Raw Takes inside Episode 1 via + New folder
+    fireEvent.click(within(aside).getByRole('button', { name: 'Episode 1' }))
+    fireEvent.click(
+      within(aside).getByRole('button', { name: 'Collapse Season 1' }),
+    )
+    expect(
+      within(aside).queryByRole('button', { name: 'Episode 1' }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /new folder/i }))
+    const dialog2 = await screen.findByRole('dialog', { name: /new folder/i })
+    fireEvent.change(within(dialog2).getByLabelText('Name'), {
+      target: { value: 'Raw Takes' },
+    })
+    fireEvent.click(
+      within(dialog2).getByRole('button', { name: 'Create folder' }),
+    )
+
+    // Both Season 1 and Episode 1 are expanded so Raw Takes is visible and active
+    await waitFor(() => {
+      expect(
+        within(aside).getByRole('button', { name: 'Raw Takes' }),
+      ).toHaveAttribute('aria-current', 'location')
+    })
+    expect(
+      within(aside).getByRole('button', { name: 'Collapse Season 1' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(aside).getByRole('button', { name: 'Collapse Episode 1' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+  })
 })

@@ -14,9 +14,11 @@ import { FolderTreeItemButton } from './folder-tree-item-button'
 interface FolderTreePanelProps {
   roots: FolderTreeNode[]
   activeFolderId: string | null
+  collapsedFolderIds: ReadonlySet<string>
   isPending: boolean
   isError: boolean
   isFetching: boolean
+  onToggleFolder: (folderId: string) => void
   onSelectFolder: (folderId: string | null) => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
@@ -38,9 +40,11 @@ function FolderTreeLoading() {
 export function FolderTreePanel({
   roots,
   activeFolderId,
+  collapsedFolderIds,
   isPending,
   isError,
   isFetching,
+  onToggleFolder,
   onSelectFolder,
   onCreateInFolder,
   onRenameFolder,
@@ -105,6 +109,8 @@ export function FolderTreePanel({
           <FolderTreeBranch
             nodes={roots}
             activeFolderId={activeFolderId}
+            collapsedFolderIds={collapsedFolderIds}
+            onToggleFolder={onToggleFolder}
             onSelectFolder={onSelectFolder}
             onCreateInFolder={onCreateInFolder}
             onRenameFolder={onRenameFolder}
