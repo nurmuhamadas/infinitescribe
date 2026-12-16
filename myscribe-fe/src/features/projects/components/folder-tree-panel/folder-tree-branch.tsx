@@ -11,6 +11,7 @@ interface FolderTreeBranchProps {
   onSelectFolder: (folderId: string | null) => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onMoveFolder: (folder: Folder) => void
   onDeleteFolder: (folder: Folder) => void
 }
 
@@ -22,6 +23,7 @@ export function FolderTreeBranch({
   onSelectFolder,
   onCreateInFolder,
   onRenameFolder,
+  onMoveFolder,
   onDeleteFolder,
 }: FolderTreeBranchProps) {
   const branchIdPrefix = useId()
@@ -55,6 +57,7 @@ export function FolderTreeBranch({
               }}
               onCreateInFolder={onCreateInFolder}
               onRenameFolder={onRenameFolder}
+              onMoveFolder={onMoveFolder}
               onDeleteFolder={onDeleteFolder}
             />
             {hasChildren && isExpanded ? (
@@ -70,6 +73,7 @@ export function FolderTreeBranch({
                   onSelectFolder={onSelectFolder}
                   onCreateInFolder={onCreateInFolder}
                   onRenameFolder={onRenameFolder}
+                  onMoveFolder={onMoveFolder}
                   onDeleteFolder={onDeleteFolder}
                 />
               </div>

@@ -21,6 +21,7 @@ import { CreateProjectDialog } from '../create-project-dialog'
 import { DeleteFolderDialog } from '../delete-folder-dialog'
 import { DeleteProjectDialog } from '../delete-project-dialog'
 import { FolderTreePanel } from '../folder-tree-panel/folder-tree-panel'
+import { MoveFolderDialog } from '../move-folder-dialog'
 import { ProjectContentsPanel } from '../project-contents-panel/project-contents-panel'
 import { ProjectsQueryError } from '../projects-query-error'
 import { RenameFolderDialog } from '../rename-folder-dialog'
@@ -44,6 +45,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
   const [renameFolderTarget, setRenameFolderTarget] = useState<Folder | null>(
     null,
   )
+  const [folderToMove, setFolderToMove] = useState<Folder | null>(null)
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null)
   const activeFolderId = folderId ?? null
   const {
@@ -112,6 +114,11 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     setRenameFolderTarget(folder)
   }
 
+  const handleMoveFolder = (folder: Folder) => {
+    setIsSheetOpen(false)
+    setFolderToMove(folder)
+  }
+
   const handleDeleteFolder = (folder: Folder) => {
     setIsSheetOpen(false)
     setFolderToDelete(folder)
@@ -127,6 +134,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     onToggleFolder: toggleFolder,
     onCreateInFolder: handleCreateInFolder,
     onRenameFolder: handleRenameFolder,
+    onMoveFolder: handleMoveFolder,
     onDeleteFolder: handleDeleteFolder,
     onRetry: () => {
       void refetchFolders()
@@ -219,6 +227,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
           onCreateFolder={handleOpenCreateFromHeader}
           onCreateInFolder={handleCreateInFolder}
           onRenameFolder={handleRenameFolder}
+          onMoveFolder={handleMoveFolder}
           onDeleteFolder={handleDeleteFolder}
           onRetry={() => {
             void refetchFolders()
@@ -249,6 +258,27 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
         onOpenChange={(open) => {
           if (!open) {
             setRenameFolderTarget(null)
+          }
+        }}
+      />
+      <MoveFolderDialog
+        projectId={project.id}
+        folder={folderToMove}
+        folderTree={folderTree}
+        nodeById={nodeById}
+        open={folderToMove !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setFolderToMove(null)
+          }
+        }}
+        onMoved={(movedFolder) => {
+          if (movedFolder.parent_id !== null) {
+            expandFolders(
+              getFolderAncestors(movedFolder.parent_id, nodeById).map(
+                (folder) => folder.id,
+              ),
+            )
           }
         }}
       />

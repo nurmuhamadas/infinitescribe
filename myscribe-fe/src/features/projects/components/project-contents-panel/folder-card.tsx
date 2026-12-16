@@ -19,6 +19,7 @@ interface FolderCardProps {
   relativePath?: string | null | undefined
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onMoveFolder: (folder: Folder) => void
   onDeleteFolder: (folder: Folder) => void
 }
 
@@ -28,6 +29,7 @@ export function FolderCard({
   relativePath,
   onCreateInFolder,
   onRenameFolder,
+  onMoveFolder,
   onDeleteFolder,
 }: FolderCardProps) {
   const { folder, depth, children } = node
@@ -84,6 +86,7 @@ export function FolderCard({
         triggerSize="icon-sm"
         triggerClassName="absolute top-5 right-3 z-10 text-muted-foreground hover:text-foreground"
         onRenameFolder={onRenameFolder}
+        onMoveFolder={onMoveFolder}
         onCreateInFolder={onCreateInFolder}
         onDeleteFolder={onDeleteFolder}
       />

@@ -22,6 +22,7 @@ interface FolderTreePanelProps {
   onSelectFolder: (folderId: string | null) => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onMoveFolder: (folder: Folder) => void
   onDeleteFolder: (folder: Folder) => void
   onRetry: () => void
 }
@@ -48,6 +49,7 @@ export function FolderTreePanel({
   onSelectFolder,
   onCreateInFolder,
   onRenameFolder,
+  onMoveFolder,
   onDeleteFolder,
   onRetry,
 }: FolderTreePanelProps) {
@@ -114,6 +116,7 @@ export function FolderTreePanel({
             onSelectFolder={onSelectFolder}
             onCreateInFolder={onCreateInFolder}
             onRenameFolder={onRenameFolder}
+            onMoveFolder={onMoveFolder}
             onDeleteFolder={onDeleteFolder}
           />
         </div>

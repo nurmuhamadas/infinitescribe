@@ -91,6 +91,42 @@ export function getFolderAncestors(
   return chain.reverse()
 }
 
+/**
+ * Return the 1-based height of a Folder subtree (1 for a leaf Folder).
+ */
+export function getSubtreeHeight(node: FolderTreeNode): number {
+  if (node.children.length === 0) {
+    return 1
+  }
+  let maxChildHeight = 0
+  for (const child of node.children) {
+    const childHeight = getSubtreeHeight(child)
+    if (childHeight > maxChildHeight) {
+      maxChildHeight = childHeight
+    }
+  }
+  return 1 + maxChildHeight
+}
+
+/**
+ * Return the set of all descendant Folder IDs under the given node.
+ */
+export function collectDescendantIds(node: FolderTreeNode): Set<string> {
+  const ids = new Set<string>()
+  const stack = [...node.children]
+  while (stack.length > 0) {
+    const current = stack.pop()
+    if (current === undefined) {
+      continue
+    }
+    ids.add(current.folder.id)
+    for (const child of current.children) {
+      stack.push(child)
+    }
+  }
+  return ids
+}
+
 export interface FolderSearchMatch {
   node: FolderTreeNode
   relativePath: string | null

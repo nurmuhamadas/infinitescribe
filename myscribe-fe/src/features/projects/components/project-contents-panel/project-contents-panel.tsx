@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowClockwiseIcon,
+  ArrowsLeftRightIcon,
   FolderSimpleDashedIcon,
   FolderSimpleIcon,
   MagnifyingGlassIcon,
@@ -40,6 +41,7 @@ interface ProjectContentsPanelProps {
   onCreateFolder: () => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onMoveFolder: (folder: Folder) => void
   onDeleteFolder: (folder: Folder) => void
   onRetry: () => void
 }
@@ -58,6 +60,7 @@ export function ProjectContentsPanel({
   onCreateFolder,
   onCreateInFolder,
   onRenameFolder,
+  onMoveFolder,
   onDeleteFolder,
   onRetry,
 }: ProjectContentsPanelProps) {
@@ -189,6 +192,20 @@ export function ProjectContentsPanel({
               </Button>
               <Button
                 type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onMoveFolder(activeFolder)
+                }}
+              >
+                <ArrowsLeftRightIcon
+                  data-icon="inline-start"
+                  aria-hidden="true"
+                />
+                Move
+              </Button>
+              <Button
+                type="button"
                 variant="destructive"
                 size="sm"
                 onClick={() => {
@@ -266,6 +283,7 @@ export function ProjectContentsPanel({
               onCreateFolder={onCreateFolder}
               onCreateInFolder={onCreateInFolder}
               onRenameFolder={onRenameFolder}
+              onMoveFolder={onMoveFolder}
               onDeleteFolder={onDeleteFolder}
             />
           ) : null}
