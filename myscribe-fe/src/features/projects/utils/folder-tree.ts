@@ -90,3 +90,48 @@ export function getFolderAncestors(
 
   return chain.reverse()
 }
+
+export interface FolderSearchMatch {
+  node: FolderTreeNode
+  relativePath: string | null
+}
+
+/**
+ * Search a Folder subtree case-insensitively by name, returning matches
+ * ordered newest-first with their relative ancestor path from the subtree root.
+ */
+export function searchFoldersInSubtree(
+  subtreeRoots: FolderTreeNode[],
+  query: string,
+): FolderSearchMatch[] {
+  const normalizedQuery = query.trim().toLowerCase()
+  if (normalizedQuery === '') {
+    return []
+  }
+
+  const matches: FolderSearchMatch[] = []
+
+  const visit = (nodes: FolderTreeNode[], ancestorNames: string[]) => {
+    for (const node of nodes) {
+      if (node.folder.name.toLowerCase().includes(normalizedQuery)) {
+        matches.push({
+          node,
+          relativePath:
+            ancestorNames.length > 0 ? ancestorNames.join(' / ') : null,
+        })
+      }
+
+      if (node.children.length > 0) {
+        visit(node.children, [...ancestorNames, node.folder.name])
+      }
+    }
+  }
+
+  visit(subtreeRoots, [])
+
+  return matches.sort(
+    (a, b) =>
+      Date.parse(b.node.folder.created_at) -
+      Date.parse(a.node.folder.created_at),
+  )
+}

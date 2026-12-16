@@ -6,9 +6,16 @@ import type { Folder } from '../../types/folder'
 
 interface FilesSectionProps {
   activeFolder: Folder | null
+  searchQuery?: string | undefined
 }
 
-export function FilesSection({ activeFolder }: FilesSectionProps) {
+export function FilesSection({
+  activeFolder,
+  searchQuery = '',
+}: FilesSectionProps) {
+  if (searchQuery.trim() !== '') {
+    return null
+  }
   return (
     <section
       aria-labelledby="contents-files-heading"

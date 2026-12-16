@@ -1773,4 +1773,186 @@ describe('ProjectDetail', () => {
       within(aside).getByRole('button', { name: 'Collapse Episode 1' }),
     ).toHaveAttribute('aria-expanded', 'true')
   })
+
+  it('searches folders within the active subtree, shows relative paths, keeps left tree unfiltered, and handles empty state and clear button', async () => {
+    const project = createProjectFixture({ folder_count: 5 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+      created_at: '2026-12-15T09:00:00Z',
+    })
+    const ep1 = createFolderFixture({
+      id: 'f-ep-1',
+      parent_id: 'f-season-1',
+      name: 'Episode 1',
+      created_at: '2026-12-15T10:00:00Z',
+    })
+    const notesS1 = createFolderFixture({
+      id: 'f-notes-1',
+      parent_id: 'f-ep-1',
+      name: 'Notes',
+      created_at: '2026-12-15T11:00:00Z',
+    })
+    const season2 = createFolderFixture({
+      id: 'f-season-2',
+      name: 'Season 2',
+      created_at: '2026-12-15T12:00:00Z',
+    })
+    const notesS2 = createFolderFixture({
+      id: 'f-notes-2',
+      parent_id: 'f-season-2',
+      name: 'Notes',
+      created_at: '2026-12-15T13:00:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
+      notesS2,
+      season2,
+      notesS1,
+      ep1,
+      season1,
+    ])
+
+    renderProjectDetail(project.id)
+
+    const searchInput = await screen.findByPlaceholderText(
+      /search folders and files in podcast season 1/i,
+    )
+    expect(
+      screen.queryByRole('button', { name: /clear search/i }),
+    ).not.toBeInTheDocument()
+
+    // Search at project root finds both nested "Notes" folders newest-first with relative paths
+    fireEvent.change(searchInput, { target: { value: 'notes' } })
+
+    const clearButton = screen.getByRole('button', { name: /clear search/i })
+    const foldersRegion = screen.getByRole('region', {
+      name: /^folders \(2\)$/i,
+    })
+    const links = within(foldersRegion).getAllByRole('link')
+    expect(links).toHaveLength(2)
+    expect(links[0]).toHaveAttribute(
+      'href',
+      `/projects/${project.id}/folders/${notesS2.id}`,
+    )
+    expect(links[0]).toHaveTextContent('Notes')
+    expect(links[0]).toHaveTextContent('Season 2')
+    expect(links[1]).toHaveAttribute(
+      'href',
+      `/projects/${project.id}/folders/${notesS1.id}`,
+    )
+    expect(links[1]).toHaveTextContent('Notes')
+    expect(links[1]).toHaveTextContent('Season 1 / Episode 1')
+
+    // Left panel Folder tree remains unfiltered
+    const aside = screen.getByRole('complementary', { name: /folders/i })
+    expect(
+      within(aside).getByRole('button', { name: 'Season 1' }),
+    ).toBeInTheDocument()
+    expect(
+      within(aside).getByRole('button', { name: 'Season 2' }),
+    ).toBeInTheDocument()
+
+    // Non-matching query displays unified empty state
+    fireEvent.change(searchInput, { target: { value: 'nonexistent' } })
+    expect(
+      screen.getByRole('heading', { name: /no matching folders or files/i }),
+    ).toBeInTheDocument()
+
+    // Clicking clear button restores normal folder listing
+    fireEvent.click(clearButton)
+    expect(searchInput).toHaveValue('')
+    expect(
+      screen.getByRole('region', { name: /^folders \(2\)$/i }),
+    ).toBeInTheDocument()
+
+    // Navigate into Season 1 and verify subtree scoping & context-aware placeholder
+    fireEvent.click(within(aside).getByRole('button', { name: 'Season 1' }))
+    const seasonSearchInput = await screen.findByPlaceholderText(
+      /search folders and files in season 1/i,
+    )
+    fireEvent.change(seasonSearchInput, { target: { value: 'notes' } })
+
+    const scopedRegion = screen.getByRole('region', {
+      name: /^folders \(1\)$/i,
+    })
+    const scopedLinks = within(scopedRegion).getAllByRole('link')
+    expect(scopedLinks).toHaveLength(1)
+    expect(scopedLinks[0]).toHaveAttribute(
+      'href',
+      `/projects/${project.id}/folders/${notesS1.id}`,
+    )
+    expect(scopedLinks[0]).toHaveTextContent('Episode 1')
+    expect(scopedLinks[0]).not.toHaveTextContent('Season 1')
+  })
+
+  it('clears search query automatically when navigating via search result, tree item, or breadcrumb', async () => {
+    const project = createProjectFixture({ folder_count: 3 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+      created_at: '2026-12-15T09:00:00Z',
+    })
+    const ep1 = createFolderFixture({
+      id: 'f-ep-1',
+      parent_id: 'f-season-1',
+      name: 'Episode 1',
+      created_at: '2026-12-15T10:00:00Z',
+    })
+    const season2 = createFolderFixture({
+      id: 'f-season-2',
+      name: 'Season 2',
+      created_at: '2026-12-15T11:00:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
+      season2,
+      ep1,
+      season1,
+    ])
+
+    renderProjectDetail(project.id)
+
+    // 1. Navigate via search result
+    const searchInput = await screen.findByPlaceholderText(
+      /search folders and files in podcast season 1/i,
+    )
+    fireEvent.change(searchInput, { target: { value: 'episode' } })
+    const resultLink = within(
+      screen.getByRole('region', { name: /^folders \(1\)$/i }),
+    ).getByRole('link', { name: /episode 1/i })
+    fireEvent.click(resultLink)
+
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}/folders/${ep1.id}`,
+    )
+    const epSearchInput = screen.getByPlaceholderText(
+      /search folders and files in episode 1/i,
+    )
+    expect(epSearchInput).toHaveValue('')
+
+    // 2. Navigate via breadcrumb
+    fireEvent.change(epSearchInput, { target: { value: 'anything' } })
+    expect(epSearchInput).toHaveValue('anything')
+    const breadcrumb = screen.getByRole('navigation', { name: /folder path/i })
+    fireEvent.click(within(breadcrumb).getByRole('link', { name: 'Season 1' }))
+
+    const s1SearchInput = screen.getByPlaceholderText(
+      /search folders and files in season 1/i,
+    )
+    expect(s1SearchInput).toHaveValue('')
+
+    // 3. Navigate via left tree item
+    fireEvent.change(s1SearchInput, { target: { value: 'ep' } })
+    expect(s1SearchInput).toHaveValue('ep')
+    const aside = screen.getByRole('complementary', { name: /folders/i })
+    fireEvent.click(within(aside).getByRole('button', { name: 'Season 2' }))
+
+    const s2SearchInput = screen.getByPlaceholderText(
+      /search folders and files in season 2/i,
+    )
+    expect(s2SearchInput).toHaveValue('')
+  })
 })
