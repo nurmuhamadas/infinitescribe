@@ -1734,13 +1734,15 @@ describe('ProjectDetail', () => {
     )
 
     // Season 1 auto-expands so the newly created Episode 2 is visible and active
-    const createdEpisode2 = await within(aside).findByRole('button', {
-      name: 'Episode 2',
+    await waitFor(() => {
+      const createdEpisode2 = within(aside).getByRole('button', {
+        name: 'Episode 2',
+      })
+      expect(createdEpisode2).toHaveAttribute('aria-current', 'location')
+      expect(
+        within(aside).getByRole('button', { name: 'Collapse Season 1' }),
+      ).toHaveAttribute('aria-expanded', 'true')
     })
-    expect(createdEpisode2).toHaveAttribute('aria-current', 'location')
-    expect(
-      within(aside).getByRole('button', { name: 'Collapse Season 1' }),
-    ).toHaveAttribute('aria-expanded', 'true')
 
     // Navigate to Episode 1, collapse Season 1, then create Raw Takes inside Episode 1 via + New folder
     fireEvent.click(within(aside).getByRole('button', { name: 'Episode 1' }))
