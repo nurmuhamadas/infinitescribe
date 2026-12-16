@@ -18,9 +18,9 @@ import { Label } from '@/components/ui/label'
 
 import { useUpdateFolder } from '../hooks/use-update-folder'
 import {
-  createFolderSchema,
-  type CreateFolderFormPayload,
-  type CreateFolderFormValues,
+  folderNameSchema,
+  type FolderNameFormPayload,
+  type FolderNameFormValues,
 } from '../schemas/create-folder'
 import type { Folder } from '../types/folder'
 import { getFolderMutationErrorMessage } from '../utils/error-message'
@@ -32,7 +32,7 @@ export interface RenameFolderDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-const defaultValues: CreateFolderFormValues = {
+const defaultValues: FolderNameFormValues = {
   name: '',
 }
 
@@ -47,8 +47,8 @@ export function RenameFolderDialog({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<CreateFolderFormValues, unknown, CreateFolderFormPayload>({
-    resolver: zodResolver(createFolderSchema),
+  } = useForm<FolderNameFormValues, unknown, FolderNameFormPayload>({
+    resolver: zodResolver(folderNameSchema),
     defaultValues,
   })
 
@@ -81,7 +81,7 @@ export function RenameFolderDialog({
     onOpenChange(nextOpen)
   }
 
-  const onSubmit = (payload: CreateFolderFormPayload) => {
+  const onSubmit = (payload: FolderNameFormPayload) => {
     if (folder === null) {
       return
     }

@@ -1,0 +1,74 @@
+import {
+  DotsThreeIcon,
+  FolderPlusIcon,
+  PencilSimpleIcon,
+} from '@phosphor-icons/react'
+
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+
+import type { Folder } from '../types/folder'
+
+interface FolderActionsMenuProps {
+  folder: Folder
+  canNest: boolean
+  triggerSize: 'icon-xs' | 'icon-sm'
+  triggerClassName: string
+  onRenameFolder: (folder: Folder) => void
+  onCreateInFolder: (folder: Folder) => void
+}
+
+export function FolderActionsMenu({
+  folder,
+  canNest,
+  triggerSize,
+  triggerClassName,
+  onRenameFolder,
+  onCreateInFolder,
+}: FolderActionsMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size={triggerSize}
+            aria-label={`Actions for ${folder.name}`}
+            className={triggerClassName}
+          />
+        }
+      >
+        <DotsThreeIcon weight="bold" aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onClick={() => {
+              onRenameFolder(folder)
+            }}
+          >
+            <PencilSimpleIcon aria-hidden="true" />
+            Rename
+          </DropdownMenuItem>
+          {canNest ? (
+            <DropdownMenuItem
+              onClick={() => {
+                onCreateInFolder(folder)
+              }}
+            >
+              <FolderPlusIcon aria-hidden="true" />
+              New folder
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
