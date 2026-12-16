@@ -25,6 +25,11 @@ feature's public API is all another part of the app needs: no cross-feature
 state, no shared feature types reached through deep paths, and no `index.ts`
 that re-exports the whole internal tree.
 
+### Query keys don't overlap across invalidation boundaries
+
+Give distinct resources distinct root query keys, and check that a mutation's
+`invalidateQueries` calls don't prefix-match the same query twice.
+
 ## Review
 
 - A rule that reduces to a fixed syntactic pattern belongs in the linter, not

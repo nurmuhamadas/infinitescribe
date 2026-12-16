@@ -14,12 +14,7 @@ export function useUpdateProject() {
         projectQueryKey(updatedProject.id),
         updatedProject,
       )
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: projectsQueryKey }),
-        queryClient.invalidateQueries({
-          queryKey: projectQueryKey(updatedProject.id),
-        }),
-      ])
+      await queryClient.invalidateQueries({ queryKey: projectsQueryKey })
     },
   })
 }

@@ -174,10 +174,8 @@ describe('CreateProjectDialog', () => {
         ['projects', project.id],
         updatedProject,
       )
+      expect(invalidateSpy).toHaveBeenCalledTimes(1)
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['projects'] })
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: ['projects', project.id],
-      })
       expect(onOpenChange).toHaveBeenCalledWith(false)
     })
   })
