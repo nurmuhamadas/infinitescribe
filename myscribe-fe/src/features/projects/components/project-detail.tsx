@@ -5,11 +5,9 @@ import {
   PencilSimpleIcon,
   PlusIcon,
   TrashIcon,
-  WaveformIcon,
 } from '@phosphor-icons/react'
 import { Link, useNavigate } from 'react-router'
 
-import { AppState } from '@/components/app-state'
 import { NotFound } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,7 +24,7 @@ import { cn } from '@/lib/utils'
 import { useFolders } from '../hooks/use-folders'
 import { useProject } from '../hooks/use-project'
 import { MAX_FOLDER_DEPTH, type Folder } from '../types/folder'
-import { buildFolderTree } from '../utils/folder-tree'
+import { buildFolderTree, getFolderAncestors } from '../utils/folder-tree'
 import {
   CreateFolderDialog,
   type FolderDestination,
@@ -34,10 +32,12 @@ import {
 import { CreateProjectDialog } from './create-project-dialog'
 import { DeleteProjectDialog } from './delete-project-dialog'
 import { FolderTreePanel } from './folder-tree-panel'
+import { FolderWorkspacePanel } from './folder-workspace-panel'
 import { ProjectsQueryError } from './projects-query-error'
 
 interface ProjectDetailProps {
   projectId: string
+  folderId?: string | undefined
 }
 
 const timestampFormatter = new Intl.DateTimeFormat(undefined, {
@@ -70,15 +70,15 @@ function ProjectDetailLoading() {
   )
 }
 
-export function ProjectDetail({ projectId }: ProjectDetailProps) {
+export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
   const navigate = useNavigate()
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const [activeFolderId, setActiveFolderId] = useState<string | null>(null)
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false)
   const [createFolderParent, setCreateFolderParent] =
     useState<FolderDestination | null>(null)
+  const activeFolderId = folderId ?? null
   const {
     data: project,
     error,
@@ -98,14 +98,38 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
     roots: folderTree,
     depthById,
     folderById,
+    nodeById,
   } = useMemo(() => buildFolderTree(folders), [folders])
 
   const activeFolder =
     activeFolderId !== null ? (folderById.get(activeFolderId) ?? null) : null
-  const effectiveActiveFolderId = activeFolder?.id ?? null
   const activeFolderDepth =
     activeFolder !== null ? (depthById.get(activeFolder.id) ?? 0) : 0
   const isAtMaxDepth = activeFolderDepth >= MAX_FOLDER_DEPTH
+  const isFolderNotFound =
+    activeFolderId !== null &&
+    !isFoldersPending &&
+    !isFoldersError &&
+    activeFolder === null
+  const activeAncestors = useMemo(
+    () =>
+      activeFolder !== null
+        ? getFolderAncestors(activeFolder.id, folderById)
+        : [],
+    [activeFolder, folderById],
+  )
+  const childFolders =
+    activeFolder !== null
+      ? (nodeById.get(activeFolder.id)?.children ?? [])
+      : folderTree
+
+  const navigateToFolder = (nextFolderId: string | null) => {
+    void navigate(
+      nextFolderId === null
+        ? `/projects/${projectId}`
+        : `/projects/${projectId}/folders/${nextFolderId}`,
+    )
+  }
 
   const handleOpenCreateFromHeader = () => {
     setCreateFolderParent(
@@ -124,7 +148,7 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
 
   const sharedFolderTreeProps = {
     roots: folderTree,
-    activeFolderId: effectiveActiveFolderId,
+    activeFolderId,
     isPending: isFoldersPending,
     isError: isFoldersError,
     isFetching: isFoldersFetching,
@@ -201,8 +225,8 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
               <div className="px-4 pt-2">
                 <FolderTreePanel
                   {...sharedFolderTreeProps}
-                  onSelectFolder={(folderId) => {
-                    setActiveFolderId(folderId)
+                  onSelectFolder={(nextFolderId) => {
+                    navigateToFolder(nextFolderId)
                     setIsSheetOpen(false)
                   }}
                 />
@@ -229,7 +253,7 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
             <Button
               type="button"
               size="sm"
-              disabled={isAtMaxDepth}
+              disabled={isAtMaxDepth || isFolderNotFound}
               title={
                 isAtMaxDepth
                   ? `Folders can be nested up to ${String(MAX_FOLDER_DEPTH)} levels deep`
@@ -312,14 +336,18 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
           </div>
           <FolderTreePanel
             {...sharedFolderTreeProps}
-            onSelectFolder={setActiveFolderId}
+            onSelectFolder={navigateToFolder}
           />
         </aside>
 
-        <AppState
-          icon={<WaveformIcon />}
-          title="Ready for recordings"
-          description="Audio and video files added to this project will appear here for transcription."
+        <FolderWorkspacePanel
+          projectId={project.id}
+          activeFolder={activeFolder}
+          ancestors={activeAncestors}
+          childFolders={childFolders}
+          isPending={isFoldersPending && activeFolderId !== null}
+          isFolderNotFound={isFolderNotFound}
+          onCreateInFolder={handleCreateInFolder}
         />
       </div>
 
@@ -329,7 +357,7 @@ export function ProjectDetail({ projectId }: ProjectDetailProps) {
         onOpenChange={setIsCreateFolderOpen}
         parentFolder={createFolderParent}
         onCreated={(created) => {
-          setActiveFolderId(created.id)
+          navigateToFolder(created.id)
         }}
       />
       <CreateProjectDialog

@@ -4,7 +4,10 @@ import { NotFound } from '@/components/layout'
 import { ProjectDetail } from '@/features/projects'
 
 export function ProjectDetailView() {
-  const { projectId } = useParams<{ projectId: string }>()
+  const { projectId, folderId } = useParams<{
+    projectId: string
+    folderId?: string
+  }>()
 
   if (projectId === undefined) {
     return (
@@ -15,5 +18,5 @@ export function ProjectDetailView() {
     )
   }
 
-  return <ProjectDetail projectId={projectId} />
+  return <ProjectDetail projectId={projectId} folderId={folderId} />
 }
