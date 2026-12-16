@@ -521,13 +521,15 @@ describe('ProjectDetail', () => {
     })
 
     const aside = screen.getByRole('complementary', { name: /folders/i })
-    const createdButton = await within(aside).findByRole('button', {
-      name: 'Season 1',
+    await waitFor(() => {
+      const createdButton = within(aside).getByRole('button', {
+        name: 'Season 1',
+      })
+      expect(createdButton).toHaveAttribute('aria-current', 'location')
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+        `/projects/${initialProject.id}/folders/${createdFolder.id}`,
+      )
     })
-    expect(createdButton).toHaveAttribute('aria-current', 'location')
-    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
-      `/projects/${initialProject.id}/folders/${createdFolder.id}`,
-    )
     expect(await screen.findByText(/1 folder/i)).toBeInTheDocument()
     // Initial mount + single post-create invalidation (no duplicate refetch)
     expect(fetchFoldersSpy).toHaveBeenCalledTimes(2)
@@ -1436,13 +1438,10 @@ describe('ProjectDetail', () => {
 
     await waitFor(() => {
       expect(deleteSpy).toHaveBeenCalledWith(project.id, season1.id)
-      expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      expect(screen.getByTestId('location-pathname').textContent).toBe(
         `/projects/${project.id}`,
       )
     })
-    expect(screen.getByTestId('location-pathname').textContent).toBe(
-      `/projects/${project.id}`,
-    )
   })
 
   it('navigates to deleted ancestor parent or project root when an ancestor of the active folder is deleted', async () => {

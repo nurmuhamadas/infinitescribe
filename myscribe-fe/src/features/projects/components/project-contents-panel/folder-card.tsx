@@ -1,11 +1,7 @@
 import { FolderSimpleIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
-import {
-  MAX_FOLDER_DEPTH,
-  type Folder,
-  type FolderTreeNode,
-} from '../../types/folder'
+import { MAX_FOLDER_DEPTH, type FolderTreeNode } from '../../types/folder'
 import {
   formatFolderCount,
   formatFolderDate,
@@ -17,21 +13,9 @@ interface FolderCardProps {
   projectId: string
   node: FolderTreeNode
   relativePath?: string | null | undefined
-  onCreateInFolder: (folder: Folder) => void
-  onRenameFolder: (folder: Folder) => void
-  onMoveFolder: (folder: Folder) => void
-  onDeleteFolder: (folder: Folder) => void
 }
 
-export function FolderCard({
-  projectId,
-  node,
-  relativePath,
-  onCreateInFolder,
-  onRenameFolder,
-  onMoveFolder,
-  onDeleteFolder,
-}: FolderCardProps) {
+export function FolderCard({ projectId, node, relativePath }: FolderCardProps) {
   const { folder, depth, children } = node
   const canNest = depth < MAX_FOLDER_DEPTH
 
@@ -85,10 +69,6 @@ export function FolderCard({
         canNest={canNest}
         triggerSize="icon-sm"
         triggerClassName="absolute top-5 right-3 z-10 text-muted-foreground hover:text-foreground"
-        onRenameFolder={onRenameFolder}
-        onMoveFolder={onMoveFolder}
-        onCreateInFolder={onCreateInFolder}
-        onDeleteFolder={onDeleteFolder}
       />
     </li>
   )

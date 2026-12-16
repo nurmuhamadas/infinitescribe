@@ -3,6 +3,7 @@ import { FolderSimpleIcon, PlusIcon } from '@phosphor-icons/react'
 import { AppState } from '@/components/app-state'
 import { Button } from '@/components/ui/button'
 
+import { useFolderActions } from '../../context/folder-actions-context'
 import type { Folder } from '../../types/folder'
 import type { FolderSearchMatch } from '../../utils/folder-tree'
 import { FolderCard } from './folder-card'
@@ -11,23 +12,14 @@ interface FoldersSectionProps {
   projectId: string
   activeFolder: Folder | null
   folders: FolderSearchMatch[]
-  onCreateFolder: () => void
-  onCreateInFolder: (folder: Folder) => void
-  onRenameFolder: (folder: Folder) => void
-  onMoveFolder: (folder: Folder) => void
-  onDeleteFolder: (folder: Folder) => void
 }
 
 export function FoldersSection({
   projectId,
   activeFolder,
   folders,
-  onCreateFolder,
-  onCreateInFolder,
-  onRenameFolder,
-  onMoveFolder,
-  onDeleteFolder,
 }: FoldersSectionProps) {
+  const { createFolder } = useFolderActions()
   return (
     <section
       aria-labelledby="contents-folders-heading"
@@ -43,7 +35,13 @@ export function FoldersSection({
             ({folders.length})
           </span>
         </h2>
-        <Button type="button" size="sm" onClick={onCreateFolder}>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            createFolder(activeFolder)
+          }}
+        >
           <PlusIcon data-icon="inline-start" aria-hidden="true" />
           New folder
         </Button>
@@ -56,10 +54,6 @@ export function FoldersSection({
               projectId={projectId}
               node={node}
               relativePath={relativePath}
-              onCreateInFolder={onCreateInFolder}
-              onRenameFolder={onRenameFolder}
-              onMoveFolder={onMoveFolder}
-              onDeleteFolder={onDeleteFolder}
             />
           ))}
         </ul>

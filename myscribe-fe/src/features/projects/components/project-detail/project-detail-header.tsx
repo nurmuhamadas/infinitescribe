@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ArrowLeftIcon,
   FolderSimpleIcon,
   PencilSimpleIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -18,14 +18,14 @@ import {
 import { cn } from '@/lib/utils'
 
 import type { Project } from '../../types/project'
+import { CreateProjectDialog } from '../create-project-dialog'
+import { DeleteProjectDialog } from '../delete-project-dialog'
 
 interface ProjectDetailHeaderProps {
   project: Project
   isSheetOpen: boolean
   onSheetOpenChange: (open: boolean) => void
   mobileFolderTree: ReactNode
-  onEdit: () => void
-  onDelete: () => void
 }
 
 export function ProjectDetailHeader({
@@ -33,9 +33,12 @@ export function ProjectDetailHeader({
   isSheetOpen,
   onSheetOpenChange,
   mobileFolderTree,
-  onEdit,
-  onDelete,
 }: ProjectDetailHeaderProps) {
+  const navigate = useNavigate()
+
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+
   return (
     <header className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
@@ -83,7 +86,14 @@ export function ProjectDetailHeader({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setIsEditOpen(true)
+            }}
+          >
             <PencilSimpleIcon data-icon="inline-start" aria-hidden="true" />
             Edit
           </Button>
@@ -91,13 +101,29 @@ export function ProjectDetailHeader({
             type="button"
             variant="destructive"
             size="sm"
-            onClick={onDelete}
+            onClick={() => {
+              setIsDeleteOpen(true)
+            }}
           >
             <TrashIcon data-icon="inline-start" aria-hidden="true" />
             Delete
           </Button>
         </div>
       </div>
+
+      <CreateProjectDialog
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        project={project}
+      />
+      <DeleteProjectDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        project={project}
+        onDeleted={() => {
+          void navigate('/projects')
+        }}
+      />
     </header>
   )
 }

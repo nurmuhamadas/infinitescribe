@@ -17,7 +17,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 
-import type { Folder, FolderTreeNode } from '../../types/folder'
+import { useFolderActions } from '../../context/folder-actions-context'
+import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
 import {
   formatFolderDate,
   getFolderPath,
@@ -30,40 +31,28 @@ import { FoldersSection } from './folders-section'
 interface ProjectContentsPanelProps {
   projectId: string
   projectName: string
-  activeFolder: Folder | null
-  ancestors: Folder[]
-  childFolders: FolderTreeNode[]
-  canCreateFolder: boolean
-  isPending: boolean
-  isError: boolean
-  isFetching: boolean
-  isFolderNotFound: boolean
-  onCreateFolder: () => void
-  onCreateInFolder: (folder: Folder) => void
-  onRenameFolder: (folder: Folder) => void
-  onMoveFolder: (folder: Folder) => void
-  onDeleteFolder: (folder: Folder) => void
-  onRetry: () => void
+  activeFolderId: string | null
 }
 
 export function ProjectContentsPanel({
   projectId,
   projectName,
-  activeFolder,
-  ancestors,
-  childFolders,
-  canCreateFolder,
-  isPending,
-  isError,
-  isFetching,
-  isFolderNotFound,
-  onCreateFolder,
-  onCreateInFolder,
-  onRenameFolder,
-  onMoveFolder,
-  onDeleteFolder,
-  onRetry,
+  activeFolderId,
 }: ProjectContentsPanelProps) {
+  const { renameFolder, moveFolder, deleteFolder } = useFolderActions()
+  const {
+    activeFolder,
+    ancestors,
+    childFolders,
+    canCreateFolder,
+    isFolderNotFound,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  } = useProjectFolderTree(projectId, activeFolderId)
+  const isActiveFolderPending = isPending && activeFolderId !== null
+  const isActiveFolderError = isError && activeFolderId !== null
   const projectRootHref = getFolderPath(projectId)
   const locationKey = `${projectId}:${activeFolder?.id ?? 'root'}`
   const [prevLocationKey, setPrevLocationKey] = useState(locationKey)
@@ -83,7 +72,7 @@ export function ProjectContentsPanel({
   )
   const searchScopeName = activeFolder?.name ?? projectName
 
-  if (isPending) {
+  if (isActiveFolderPending) {
     return (
       <div
         role="status"
@@ -103,7 +92,7 @@ export function ProjectContentsPanel({
     )
   }
 
-  if (isError) {
+  if (isActiveFolderError) {
     return (
       <AppState
         role="alert"
@@ -115,7 +104,9 @@ export function ProjectContentsPanel({
             type="button"
             variant="outline"
             disabled={isFetching}
-            onClick={onRetry}
+            onClick={() => {
+              void refetch()
+            }}
           >
             <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
             Retry
@@ -184,7 +175,7 @@ export function ProjectContentsPanel({
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  onRenameFolder(activeFolder)
+                  renameFolder(activeFolder)
                 }}
               >
                 <PencilSimpleIcon data-icon="inline-start" aria-hidden="true" />
@@ -195,7 +186,7 @@ export function ProjectContentsPanel({
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  onMoveFolder(activeFolder)
+                  moveFolder(activeFolder)
                 }}
               >
                 <ArrowsLeftRightIcon
@@ -209,7 +200,7 @@ export function ProjectContentsPanel({
                 variant="destructive"
                 size="sm"
                 onClick={() => {
-                  onDeleteFolder(activeFolder)
+                  deleteFolder(activeFolder)
                 }}
               >
                 <TrashIcon data-icon="inline-start" aria-hidden="true" />
@@ -280,11 +271,6 @@ export function ProjectContentsPanel({
                   ? matchingFolders
                   : childFolders.map((node) => ({ node, relativePath: null }))
               }
-              onCreateFolder={onCreateFolder}
-              onCreateInFolder={onCreateInFolder}
-              onRenameFolder={onRenameFolder}
-              onMoveFolder={onMoveFolder}
-              onDeleteFolder={onDeleteFolder}
             />
           ) : null}
 

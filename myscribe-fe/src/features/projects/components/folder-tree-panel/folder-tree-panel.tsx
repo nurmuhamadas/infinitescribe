@@ -7,24 +7,16 @@ import {
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
-import type { Folder, FolderTreeNode } from '../../types/folder'
+import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
 import { FolderTreeBranch } from './folder-tree-branch'
 import { FolderTreeItemButton } from './folder-tree-item-button'
 
 interface FolderTreePanelProps {
-  roots: FolderTreeNode[]
+  projectId: string
   activeFolderId: string | null
   collapsedFolderIds: ReadonlySet<string>
-  isPending: boolean
-  isError: boolean
-  isFetching: boolean
   onToggleFolder: (folderId: string) => void
   onSelectFolder: (folderId: string | null) => void
-  onCreateInFolder: (folder: Folder) => void
-  onRenameFolder: (folder: Folder) => void
-  onMoveFolder: (folder: Folder) => void
-  onDeleteFolder: (folder: Folder) => void
-  onRetry: () => void
 }
 
 function FolderTreeLoading() {
@@ -39,20 +31,19 @@ function FolderTreeLoading() {
 }
 
 export function FolderTreePanel({
-  roots,
+  projectId,
   activeFolderId,
   collapsedFolderIds,
-  isPending,
-  isError,
-  isFetching,
   onToggleFolder,
   onSelectFolder,
-  onCreateInFolder,
-  onRenameFolder,
-  onMoveFolder,
-  onDeleteFolder,
-  onRetry,
 }: FolderTreePanelProps) {
+  const {
+    folderTree: roots,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  } = useProjectFolderTree(projectId)
   if (isPending) {
     return <FolderTreeLoading />
   }
@@ -61,7 +52,7 @@ export function FolderTreePanel({
     return (
       <div
         role="alert"
-        className="flex flex-col gap-2.5 rounded-lg border border-destructive/25 bg-destructive/[0.04] p-3"
+        className="flex flex-col gap-2.5 rounded-lg border border-destructive/25 bg-destructive/4 p-3"
       >
         <div className="flex items-start gap-2 text-xs text-destructive">
           <WarningCircleIcon
@@ -75,7 +66,9 @@ export function FolderTreePanel({
           variant="outline"
           size="xs"
           disabled={isFetching}
-          onClick={onRetry}
+          onClick={() => {
+            void refetch()
+          }}
           className="self-start"
         >
           <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
@@ -114,10 +107,6 @@ export function FolderTreePanel({
             collapsedFolderIds={collapsedFolderIds}
             onToggleFolder={onToggleFolder}
             onSelectFolder={onSelectFolder}
-            onCreateInFolder={onCreateInFolder}
-            onRenameFolder={onRenameFolder}
-            onMoveFolder={onMoveFolder}
-            onDeleteFolder={onDeleteFolder}
           />
         </div>
       )}
