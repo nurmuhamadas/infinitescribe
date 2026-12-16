@@ -1,20 +1,7 @@
-import {
-  DotsThreeIcon,
-  FolderPlusIcon,
-  FolderSimpleIcon,
-  PencilSimpleIcon,
-} from '@phosphor-icons/react'
-
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { FolderSimpleIcon } from '@phosphor-icons/react'
 
 import { MAX_FOLDER_DEPTH, type Folder } from '../../types/folder'
+import { FolderActionsMenu } from '../folder-actions-menu'
 import { FolderTreeItemButton } from './folder-tree-item-button'
 
 interface FolderTreeRowProps {
@@ -46,43 +33,14 @@ export function FolderTreeRow({
         className="flex-1"
       />
 
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Actions for ${folder.name}`}
-              className="shrink-0 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100 data-popup-open:opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100"
-            />
-          }
-        >
-          <DotsThreeIcon weight="bold" aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              onClick={() => {
-                onRenameFolder(folder)
-              }}
-            >
-              <PencilSimpleIcon aria-hidden="true" />
-              Rename
-            </DropdownMenuItem>
-            {canNest ? (
-              <DropdownMenuItem
-                onClick={() => {
-                  onCreateInFolder(folder)
-                }}
-              >
-                <FolderPlusIcon aria-hidden="true" />
-                New folder
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <FolderActionsMenu
+        folder={folder}
+        canNest={canNest}
+        triggerSize="icon-xs"
+        triggerClassName="shrink-0 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100 data-popup-open:opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100"
+        onRenameFolder={onRenameFolder}
+        onCreateInFolder={onCreateInFolder}
+      />
     </div>
   )
 }

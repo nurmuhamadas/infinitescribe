@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const FOLDER_NAME_MAX_LENGTH = 60
 
-export const createFolderSchema = z.object({
+export const folderNameSchema = z.object({
   name: z
     .string()
     .trim()
@@ -13,5 +13,9 @@ export const createFolderSchema = z.object({
     ),
 })
 
-export type CreateFolderFormValues = z.input<typeof createFolderSchema>
-export type CreateFolderFormPayload = z.output<typeof createFolderSchema>
+export type FolderNameFormValues = z.input<typeof folderNameSchema>
+export type FolderNameFormPayload = z.output<typeof folderNameSchema>
+
+export const createFolderSchema = folderNameSchema
+export type CreateFolderFormValues = FolderNameFormValues
+export type CreateFolderFormPayload = FolderNameFormPayload

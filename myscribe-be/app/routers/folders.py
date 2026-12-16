@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -19,6 +19,13 @@ from app.services.folders import (
 )
 
 router = APIRouter(prefix="/projects/{project_id}/folders", tags=["folders"])
+
+
+def _raise_duplicate_folder_name(exc: DuplicateFolderNameError) -> NoReturn:
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="A folder with this name already exists here",
+    ) from exc
 
 
 @router.get("", summary="List folders in a project")
@@ -64,10 +71,7 @@ async def create_folder_endpoint(
             detail=f"Folders cannot be nested more than {MAX_FOLDER_DEPTH} levels deep",
         ) from exc
     except DuplicateFolderNameError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A folder with this name already exists here",
-        ) from exc
+        _raise_duplicate_folder_name(exc)
     return FolderResponse.model_validate(folder)
 
 
@@ -91,8 +95,5 @@ async def rename_folder_endpoint(
             detail="Folder not found",
         ) from exc
     except DuplicateFolderNameError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A folder with this name already exists here",
-        ) from exc
+        _raise_duplicate_folder_name(exc)
     return FolderResponse.model_validate(folder)
