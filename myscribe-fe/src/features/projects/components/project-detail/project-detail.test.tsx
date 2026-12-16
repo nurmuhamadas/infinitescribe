@@ -627,9 +627,7 @@ describe('ProjectDetail', () => {
     expect(
       await screen.findByRole('menuitem', { name: 'Rename' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('menuitem', { name: 'Delete' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
     expect(
       screen.queryByRole('menuitem', { name: 'New folder' }),
     ).not.toBeInTheDocument()
