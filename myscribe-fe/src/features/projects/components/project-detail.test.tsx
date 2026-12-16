@@ -415,7 +415,8 @@ describe('ProjectDetail', () => {
     vi.spyOn(fetchProjectModule, 'fetchProject')
       .mockResolvedValueOnce(initialProject)
       .mockResolvedValue(updatedProject)
-    vi.spyOn(fetchFoldersModule, 'fetchFolders')
+    const fetchFoldersSpy = vi
+      .spyOn(fetchFoldersModule, 'fetchFolders')
       .mockResolvedValueOnce([])
       .mockResolvedValue([createdFolder])
     const createSpy = vi
@@ -475,6 +476,8 @@ describe('ProjectDetail', () => {
     })
     expect(createdButton).toHaveAttribute('aria-current', 'location')
     expect(await screen.findByText(/1 folder/i)).toBeInTheDocument()
+    // Initial mount + single post-create invalidation (no duplicate refetch)
+    expect(fetchFoldersSpy).toHaveBeenCalledTimes(2)
   })
 
   it('creates inside the active Folder from header + New folder and disables it at level 3', async () => {
