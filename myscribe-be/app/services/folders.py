@@ -15,6 +15,10 @@ class ProjectNotFoundError(Exception):
     """Raised when the target Project does not exist."""
 
 
+class FolderNotFoundError(Exception):
+    """Raised when the target Folder does not exist in the Project."""
+
+
 class ParentFolderNotFoundError(Exception):
     """Raised when the specified parent Folder does not exist in the Project."""
 
@@ -89,6 +93,33 @@ async def create_folder(
     try:
         async with session.begin_nested():
             session.add(folder)
+            await session.flush()
+    except IntegrityError as exc:
+        if _is_unique_violation(exc):
+            raise DuplicateFolderNameError from exc
+        raise
+
+    await session.refresh(folder)
+    return folder
+
+
+async def rename_folder(
+    session: AsyncSession,
+    project_id: UUID,
+    folder_id: UUID,
+    *,
+    name: str,
+) -> Folder:
+    """Rename an existing Folder in a Project and return the updated row."""
+    folder = await session.scalar(
+        select(Folder).where(Folder.id == folder_id, Folder.project_id == project_id)
+    )
+    if folder is None:
+        raise FolderNotFoundError
+
+    folder.name = name
+    try:
+        async with session.begin_nested():
             await session.flush()
     except IntegrityError as exc:
         if _is_unique_violation(exc):

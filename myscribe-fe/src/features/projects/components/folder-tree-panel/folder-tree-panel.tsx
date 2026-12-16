@@ -19,6 +19,7 @@ interface FolderTreePanelProps {
   isFetching: boolean
   onSelectFolder: (folderId: string | null) => void
   onCreateInFolder: (folder: Folder) => void
+  onRenameFolder: (folder: Folder) => void
   onRetry: () => void
 }
 
@@ -41,6 +42,7 @@ export function FolderTreePanel({
   isFetching,
   onSelectFolder,
   onCreateInFolder,
+  onRenameFolder,
   onRetry,
 }: FolderTreePanelProps) {
   if (isPending) {
@@ -103,6 +105,7 @@ export function FolderTreePanel({
             activeFolderId={activeFolderId}
             onSelectFolder={onSelectFolder}
             onCreateInFolder={onCreateInFolder}
+            onRenameFolder={onRenameFolder}
           />
         </div>
       )}

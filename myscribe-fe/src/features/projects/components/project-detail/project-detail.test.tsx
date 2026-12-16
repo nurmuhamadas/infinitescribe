@@ -20,6 +20,7 @@ import { ApiError } from '@/lib/http-client'
 import * as createFolderModule from '../../api/create-folder'
 import * as fetchFoldersModule from '../../api/fetch-folders'
 import * as fetchProjectModule from '../../api/fetch-project'
+import * as updateFolderModule from '../../api/update-folder'
 import type { Folder } from '../../types/folder'
 import type { Project } from '../../types/project'
 import { ProjectDetail } from './project-detail'
@@ -618,10 +619,17 @@ describe('ProjectDetail', () => {
     })
     await within(aside).findByRole('button', { name: 'Raw Takes' })
 
-    // Level-3 Folder has no New folder action
+    // Level-3 Folder overflow menu offers Rename but not New folder
+    fireEvent.click(
+      within(aside).getByRole('button', { name: 'Actions for Raw Takes' }),
+    )
     expect(
-      within(aside).queryByRole('button', { name: 'Actions for Raw Takes' }),
+      await screen.findByRole('menuitem', { name: 'Rename' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('menuitem', { name: 'New folder' }),
     ).not.toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
 
     // Level-2 Folder overflow menu offers New folder
     fireEvent.click(
@@ -1045,5 +1053,197 @@ describe('ProjectDetail', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /new folder/i })).toBeEnabled()
     expect(foldersSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('renames a depth-3 folder from the left tree overflow menu and updates tree, breadcrumbs, and header', async () => {
+    const project = createProjectFixture({ folder_count: 3 })
+    const level1 = createFolderFixture({ id: 'f-l1', name: 'Season 1' })
+    const level2 = createFolderFixture({
+      id: 'f-l2',
+      parent_id: level1.id,
+      name: 'Episode 1',
+    })
+    const level3 = createFolderFixture({
+      id: 'f-l3',
+      parent_id: level2.id,
+      name: 'Raw Takes',
+    })
+    const renamedLevel3 = { ...level3, name: 'Master Takes' }
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders')
+      .mockResolvedValueOnce([level1, level2, level3])
+      .mockResolvedValueOnce([level1, level2, renamedLevel3])
+    const updateSpy = vi
+      .spyOn(updateFolderModule, 'updateFolder')
+      .mockResolvedValue(renamedLevel3)
+
+    renderProjectDetail(
+      project.id,
+      `/projects/${project.id}/folders/${level3.id}`,
+    )
+
+    const treeNav = await screen.findByRole('navigation', {
+      name: /folder tree/i,
+    })
+    const actionsButton = within(treeNav).getByRole('button', {
+      name: 'Actions for Raw Takes',
+    })
+    fireEvent.click(actionsButton)
+
+    // Depth-3 folders cannot nest further, so only Rename is shown.
+    expect(
+      screen.queryByRole('menuitem', { name: /new folder/i }),
+    ).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('menuitem', { name: /rename/i }))
+
+    const dialog = await screen.findByRole('dialog', { name: /rename folder/i })
+    const nameInput = within(dialog).getByLabelText(/name/i)
+    expect(nameInput).toHaveValue('Raw Takes')
+
+    fireEvent.change(nameInput, { target: { value: '  Master Takes  ' } })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /save changes/i }),
+    )
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(project.id, {
+        folderId: level3.id,
+        name: 'Master Takes',
+      })
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(
+      within(treeNav).getByRole('button', { name: 'Master Takes' }),
+    ).toBeInTheDocument()
+    expect(
+      within(
+        screen.getByRole('navigation', { name: /folder path/i }),
+      ).getByText('Master Takes'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Master Takes' }),
+    ).toBeInTheDocument()
+  })
+
+  it('renames a folder from the right-panel folder card overflow menu', async () => {
+    const project = createProjectFixture({ folder_count: 1 })
+    const season1 = createFolderFixture({ id: 'f-s1', name: 'Season 1' })
+    const renamed = { ...season1, name: 'Season One' }
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders')
+      .mockResolvedValueOnce([season1])
+      .mockResolvedValueOnce([renamed])
+    const updateSpy = vi
+      .spyOn(updateFolderModule, 'updateFolder')
+      .mockResolvedValue(renamed)
+
+    renderProjectDetail(project.id)
+
+    const foldersRegion = await screen.findByRole('region', {
+      name: /^folders \(1\)$/i,
+    })
+    fireEvent.click(
+      within(foldersRegion).getByRole('button', {
+        name: 'Actions for Season 1',
+      }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: /rename/i }))
+
+    const dialog = await screen.findByRole('dialog', { name: /rename folder/i })
+    const nameInput = within(dialog).getByLabelText(/name/i)
+    fireEvent.change(nameInput, { target: { value: 'Season One' } })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /save changes/i }),
+    )
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(project.id, {
+        folderId: season1.id,
+        name: 'Season One',
+      })
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    expect(
+      within(foldersRegion).getByRole('heading', {
+        level: 3,
+        name: 'Season One',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('renames the active folder from its header, validates input, and surfaces 409 conflicts inline', async () => {
+    const project = createProjectFixture({ folder_count: 2 })
+    const season1 = createFolderFixture({ id: 'f-s1', name: 'Season 1' })
+    const season2 = createFolderFixture({ id: 'f-s2', name: 'Season 2' })
+    const renamed = { ...season1, name: 'Season Alpha' }
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders')
+      .mockResolvedValueOnce([season1, season2])
+      .mockResolvedValueOnce([renamed, season2])
+    const updateSpy = vi
+      .spyOn(updateFolderModule, 'updateFolder')
+      .mockRejectedValueOnce(
+        new ApiError(new Response(null, { status: 409 }), {
+          detail: 'A folder with this name already exists here',
+        }),
+      )
+      .mockResolvedValueOnce(renamed)
+
+    renderProjectDetail(
+      project.id,
+      `/projects/${project.id}/folders/${season1.id}`,
+    )
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Season 1' }),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^rename$/i }))
+
+    const dialog = await screen.findByRole('dialog', { name: /rename folder/i })
+    const nameInput = within(dialog).getByLabelText(/name/i)
+
+    // Client-side validation rejects whitespace-only names.
+    fireEvent.change(nameInput, { target: { value: '   ' } })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /save changes/i }),
+    )
+    expect(
+      await within(dialog).findByText(/folder name is required/i),
+    ).toBeInTheDocument()
+    expect(updateSpy).not.toHaveBeenCalled()
+
+    // 409 Conflict renders inline and keeps the dialog open.
+    fireEvent.change(nameInput, { target: { value: 'Season 2' } })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /save changes/i }),
+    )
+    expect(
+      await within(dialog).findByText(
+        /a folder with this name already exists here/i,
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    // Fixing the name and resubmitting succeeds.
+    fireEvent.change(nameInput, { target: { value: 'Season Alpha' } })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /save changes/i }),
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Season Alpha' }),
+    ).toBeInTheDocument()
   })
 })
