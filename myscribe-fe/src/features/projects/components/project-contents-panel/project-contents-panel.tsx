@@ -258,8 +258,11 @@ export function ProjectContentsPanel({
             <FoldersSection
               projectId={projectId}
               activeFolder={activeFolder}
-              childFolders={childFolders}
-              searchMatches={isSearching ? matchingFolders : undefined}
+              folders={
+                isSearching
+                  ? matchingFolders
+                  : childFolders.map((node) => ({ node, relativePath: null }))
+              }
               onCreateFolder={onCreateFolder}
               onCreateInFolder={onCreateInFolder}
               onRenameFolder={onRenameFolder}
