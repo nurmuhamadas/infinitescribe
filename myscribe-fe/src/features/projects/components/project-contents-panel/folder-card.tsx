@@ -18,12 +18,12 @@ import {
   MAX_FOLDER_DEPTH,
   type Folder,
   type FolderTreeNode,
-} from '../types/folder'
+} from '../../types/folder'
 import {
   formatFolderCount,
   formatFolderDate,
   getFolderPath,
-} from '../utils/folder-tree'
+} from '../../utils/folder-tree'
 
 interface FolderCardProps {
   projectId: string

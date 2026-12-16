@@ -8,7 +8,7 @@ import { useProjectsQueryState } from '../hooks/use-projects-query-state'
 import type { Project } from '../types/project'
 import { CreateProjectDialog } from './create-project-dialog'
 import { DeleteProjectDialog } from './delete-project-dialog'
-import { ProjectsList } from './projects-list'
+import { ProjectsList } from './projects-list/projects-list'
 import { ProjectsToolbar } from './projects-toolbar'
 
 export function ProjectsSection() {

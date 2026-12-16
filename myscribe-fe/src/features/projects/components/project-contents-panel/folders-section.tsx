@@ -1,0 +1,73 @@
+import { FolderSimpleIcon, PlusIcon } from '@phosphor-icons/react'
+
+import { AppState } from '@/components/app-state'
+import { Button } from '@/components/ui/button'
+
+import type { Folder, FolderTreeNode } from '../../types/folder'
+import { FolderCard } from './folder-card'
+
+interface FoldersSectionProps {
+  projectId: string
+  activeFolder: Folder | null
+  childFolders: FolderTreeNode[]
+  onCreateFolder: () => void
+  onCreateInFolder: (folder: Folder) => void
+}
+
+export function FoldersSection({
+  projectId,
+  activeFolder,
+  childFolders,
+  onCreateFolder,
+  onCreateInFolder,
+}: FoldersSectionProps) {
+  return (
+    <section
+      aria-labelledby="contents-folders-heading"
+      className="flex flex-col gap-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2
+          id="contents-folders-heading"
+          className="font-heading text-sm font-semibold tracking-tight text-foreground"
+        >
+          Folders{' '}
+          <span className="font-normal text-muted-foreground tabular-nums">
+            ({childFolders.length})
+          </span>
+        </h2>
+        <Button type="button" size="sm" onClick={onCreateFolder}>
+          <PlusIcon data-icon="inline-start" aria-hidden="true" />
+          New folder
+        </Button>
+      </div>
+      {childFolders.length > 0 ? (
+        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          {childFolders.map((node) => (
+            <FolderCard
+              key={node.folder.id}
+              projectId={projectId}
+              node={node}
+              onCreateInFolder={onCreateInFolder}
+            />
+          ))}
+        </ul>
+      ) : (
+        <AppState
+          icon={<FolderSimpleIcon weight="duotone" />}
+          title={
+            activeFolder !== null
+              ? `No folders in ${activeFolder.name}`
+              : 'No folders yet'
+          }
+          description={
+            activeFolder !== null
+              ? 'Create a folder to organize recordings inside this folder.'
+              : 'Create a folder to organize recordings in this project.'
+          }
+          className="border-dashed bg-muted/25 py-10"
+        />
+      )}
+    </section>
+  )
+}

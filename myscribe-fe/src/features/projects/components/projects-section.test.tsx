@@ -56,7 +56,7 @@ describe('ProjectsSection', () => {
     vi.restoreAllMocks()
   })
 
-  it('hides the toolbar when the workspace is truly empty and opens create dialog from both actions', async () => {
+  it('hides the toolbar when the project list is truly empty and opens create dialog from both actions', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       jsonResponse({ items: [], next_cursor: null, prev_cursor: null }),
     )
