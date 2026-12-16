@@ -207,6 +207,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
 
         <ProjectContentsPanel
           projectId={project.id}
+          projectName={project.name}
           activeFolder={activeFolder}
           ancestors={activeAncestors}
           childFolders={childFolders}

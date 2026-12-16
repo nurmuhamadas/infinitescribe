@@ -1,25 +1,34 @@
+import { useMemo, useState } from 'react'
 import {
   ArrowClockwiseIcon,
   FolderSimpleDashedIcon,
   FolderSimpleIcon,
+  MagnifyingGlassIcon,
   PencilSimpleIcon,
   TrashIcon,
   WarningCircleIcon,
+  XIcon,
 } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
 import { AppState } from '@/components/app-state'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import type { Folder, FolderTreeNode } from '../../types/folder'
-import { formatFolderDate, getFolderPath } from '../../utils/folder-tree'
+import {
+  formatFolderDate,
+  getFolderPath,
+  searchFoldersInSubtree,
+} from '../../utils/folder-tree'
 import { FilesSection } from './files-section'
 import { FolderBreadcrumb } from './folder-breadcrumb'
 import { FoldersSection } from './folders-section'
 
 interface ProjectContentsPanelProps {
   projectId: string
+  projectName: string
   activeFolder: Folder | null
   ancestors: Folder[]
   childFolders: FolderTreeNode[]
@@ -37,6 +46,7 @@ interface ProjectContentsPanelProps {
 
 export function ProjectContentsPanel({
   projectId,
+  projectName,
   activeFolder,
   ancestors,
   childFolders,
@@ -52,6 +62,23 @@ export function ProjectContentsPanel({
   onRetry,
 }: ProjectContentsPanelProps) {
   const projectRootHref = getFolderPath(projectId)
+  const locationKey = `${projectId}:${activeFolder?.id ?? 'root'}`
+  const [prevLocationKey, setPrevLocationKey] = useState(locationKey)
+  const [searchQuery, setSearchQuery] = useState('')
+
+  if (locationKey !== prevLocationKey) {
+    setPrevLocationKey(locationKey)
+    setSearchQuery('')
+  }
+
+  const trimmedQuery = searchQuery.trim()
+  const isSearching = trimmedQuery !== ''
+  const matchingFolders = useMemo(
+    () =>
+      isSearching ? searchFoldersInSubtree(childFolders, trimmedQuery) : [],
+    [childFolders, isSearching, trimmedQuery],
+  )
+  const searchScopeName = activeFolder?.name ?? projectName
 
   if (isPending) {
     return (
@@ -176,19 +203,76 @@ export function ProjectContentsPanel({
         ) : null}
       </div>
 
-      {canCreateFolder ? (
-        <FoldersSection
-          projectId={projectId}
-          activeFolder={activeFolder}
-          childFolders={childFolders}
-          onCreateFolder={onCreateFolder}
-          onCreateInFolder={onCreateInFolder}
-          onRenameFolder={onRenameFolder}
-          onDeleteFolder={onDeleteFolder}
+      <div className="relative">
+        <MagnifyingGlassIcon
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         />
-      ) : null}
+        <Input
+          type="search"
+          aria-label={`Search folders and files in ${searchScopeName}`}
+          placeholder={`Search folders and files in ${searchScopeName}…`}
+          value={searchQuery}
+          onChange={(event) => {
+            setSearchQuery(event.target.value)
+          }}
+          className="bg-card pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {searchQuery.length > 0 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Clear search"
+            onClick={() => {
+              setSearchQuery('')
+            }}
+            className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          >
+            <XIcon aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
 
-      <FilesSection activeFolder={activeFolder} />
+      {isSearching && matchingFolders.length === 0 ? (
+        <AppState
+          icon={<MagnifyingGlassIcon weight="duotone" />}
+          title="No matching folders or files"
+          description={`Nothing in ${searchScopeName} matches “${trimmedQuery}”.`}
+          primaryAction={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setSearchQuery('')
+              }}
+            >
+              Clear search
+            </Button>
+          }
+          className="border-dashed bg-muted/25 py-12"
+        />
+      ) : (
+        <>
+          {canCreateFolder || (isSearching && matchingFolders.length > 0) ? (
+            <FoldersSection
+              projectId={projectId}
+              activeFolder={activeFolder}
+              childFolders={childFolders}
+              searchMatches={isSearching ? matchingFolders : undefined}
+              onCreateFolder={onCreateFolder}
+              onCreateInFolder={onCreateInFolder}
+              onRenameFolder={onRenameFolder}
+              onDeleteFolder={onDeleteFolder}
+            />
+          ) : null}
+
+          <FilesSection
+            activeFolder={activeFolder}
+            searchQuery={trimmedQuery}
+          />
+        </>
+      )}
     </div>
   )
 }

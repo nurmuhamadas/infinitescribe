@@ -16,6 +16,7 @@ import { FolderActionsMenu } from '../folder-actions-menu'
 interface FolderCardProps {
   projectId: string
   node: FolderTreeNode
+  relativePath?: string | null | undefined
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
   onDeleteFolder: (folder: Folder) => void
@@ -24,6 +25,7 @@ interface FolderCardProps {
 export function FolderCard({
   projectId,
   node,
+  relativePath,
   onCreateInFolder,
   onRenameFolder,
   onDeleteFolder,
@@ -55,6 +57,14 @@ export function FolderCard({
           <h3 className="mt-3.5 truncate font-heading text-[15px] font-semibold tracking-tight text-foreground transition-colors duration-150 group-hover:text-primary">
             {folder.name}
           </h3>
+          {relativePath !== undefined && relativePath !== null ? (
+            <p
+              className="mt-1 truncate text-xs text-muted-foreground"
+              title={relativePath}
+            >
+              {relativePath}
+            </p>
+          ) : null}
 
           <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 pt-3 text-xs text-muted-foreground tabular-nums">
             <span className="inline-flex items-center gap-1.5">
