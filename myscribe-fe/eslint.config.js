@@ -138,9 +138,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/features/*/components/**/*.tsx', 'src/providers/**/*.tsx'],
+    files: [
+      'src/features/*/components/**/*.tsx',
+      'src/features/*/context/**/*.tsx',
+      'src/providers/**/*.tsx',
+    ],
     rules: {
-      // Components in feature folders and providers follow the same naming rule.
+      // Components in feature folders, feature contexts, and providers follow the same naming rule.
       '@typescript-eslint/naming-convention': [
         'error',
         ...componentNamingRules,

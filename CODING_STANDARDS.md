@@ -34,19 +34,17 @@ Extract a new `features/<name>/` module when a concept has its own standalone
 routes/workflow or heavy independent subsystem (for example, `files` or
 `transcription`), rather than creating one feature per database entity.
 
-When a component grows into multiple distinct UI sections or internal helper
-components (roughly 3+ cohesive sub-parts), split it into a **1-level**
-subdirectory under `components/<component-name>/`:
+When a component grows into (or a touched component file already contains)
+multiple distinct UI sections or internal helper components (roughly 3+
+cohesive sub-parts), split it into a **1-level** subdirectory under
+`components/<component-name>/`:
 
-- Do not add a barrel `index.ts` inside component subdirectories; siblings import
-  the main component file directly (e.g.
+- Siblings import the main component file directly (e.g.
   `./project-contents-panel/project-contents-panel`).
 - Co-locate single-use leaf child components (such as `folder-card.tsx` or
   `project-card.tsx`) and test files alongside their parent inside that
   subdirectory. Promote a child back to `components/` only when a second
   component starts importing it.
-- Cap component subdirectories at 1 level under `components/` — never nest a
-  component subdirectory inside another component subdirectory.
 - Keep single-purpose forms, dialogs, and small components flat rather than
   splitting purely by line count.
 
