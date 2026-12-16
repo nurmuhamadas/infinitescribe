@@ -4,7 +4,7 @@ import {
   PlusIcon,
 } from '@phosphor-icons/react'
 
-import { AppState } from '@/components/app-state'
+import { AppState } from '@/components/common/app-state'
 import { Button } from '@/components/ui/button'
 
 import { ProjectCardSkeleton } from './project-card-skeleton'

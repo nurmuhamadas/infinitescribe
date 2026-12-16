@@ -1,6 +1,6 @@
 import { WaveformIcon } from '@phosphor-icons/react'
 
-import { AppState } from '@/components/app-state'
+import { AppState } from '@/components/common/app-state'
 
 import type { Folder } from '../../types/folder'
 

@@ -188,13 +188,20 @@ describe('ProjectsSection', () => {
     RenderProjectsSection('/projects?q=missing')
 
     await screen.findByText(/missing/)
-    const clearButton = screen.getByRole('button', { name: /clear search/i })
+    const clearButtons = screen.getAllByRole('button', {
+      name: /clear search/i,
+    })
+    expect(clearButtons).toHaveLength(2)
     const createButtons = screen.getAllByRole('button', {
       name: 'Create project',
     })
     expect(createButtons.length).toBeGreaterThanOrEqual(2)
 
-    fireEvent.click(clearButton)
+    const emptyStateClear = clearButtons[1]
+    expect(emptyStateClear).toBeDefined()
+    if (emptyStateClear !== undefined) {
+      fireEvent.click(emptyStateClear)
+    }
     await screen.findByText('Alpha')
   })
 

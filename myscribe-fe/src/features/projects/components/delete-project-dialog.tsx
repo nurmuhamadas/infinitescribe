@@ -1,17 +1,6 @@
 import { useEffect } from 'react'
-import { WarningCircleIcon } from '@phosphor-icons/react'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 
 import { useDeleteProject } from '../hooks/use-delete-project'
 import type { Project } from '../types/project'
@@ -38,13 +27,6 @@ export function DeleteProjectDialog({
     }
   }, [open, reset])
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (isPending && !nextOpen) {
-      return
-    }
-    onOpenChange(nextOpen)
-  }
-
   const handleConfirm = () => {
     if (project === null) {
       return
@@ -58,44 +40,29 @@ export function DeleteProjectDialog({
   }
 
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={open && project !== null}
-      onOpenChange={handleOpenChange}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete project</AlertDialogTitle>
-          <AlertDialogDescription>
-            {project !== null
-              ? `Are you sure you want to delete “${project.name}”? All folders and files inside it will also be permanently deleted. This action cannot be undone.`
-              : ''}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-
-        {isError ? (
-          <Alert variant="destructive">
-            <WarningCircleIcon />
-            <AlertTitle>Could not delete project</AlertTitle>
-            <AlertDescription>
-              {getProjectMutationErrorMessage(
-                error,
-                'This project could not be deleted. It may have already been removed.',
-              )}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={isPending}
-            onClick={handleConfirm}
-          >
-            {isPending ? 'Deleting…' : 'Delete'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      onOpenChange={onOpenChange}
+      title="Delete project"
+      description={
+        project !== null
+          ? `Are you sure you want to delete “${project.name}”? All folders and files inside it will also be permanently deleted. This action cannot be undone.`
+          : ''
+      }
+      confirmLabel="Delete"
+      pendingLabel="Deleting…"
+      variant="destructive"
+      isPending={isPending}
+      errorTitle="Could not delete project"
+      errorMessage={
+        isError
+          ? getProjectMutationErrorMessage(
+              error,
+              'This project could not be deleted. It may have already been removed.',
+            )
+          : null
+      }
+      onConfirm={handleConfirm}
+    />
   )
 }

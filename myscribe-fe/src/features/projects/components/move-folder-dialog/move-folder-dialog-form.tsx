@@ -1,15 +1,7 @@
 import { useMemo, useState } from 'react'
-import { StackSimpleIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { StackSimpleIcon } from '@phosphor-icons/react'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { FormDialog } from '@/components/common/form-dialog'
 
 import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
 import { useUpdateFolder } from '../../hooks/use-update-folder'
@@ -22,6 +14,7 @@ import { DestinationOption } from './destination-option'
 interface MoveFolderDialogFormProps {
   projectId: string
   folder: Folder
+  open: boolean
   onOpenChange: (open: boolean) => void
   onMoved?: ((movedFolder: Folder) => void) | undefined
 }
@@ -29,6 +22,7 @@ interface MoveFolderDialogFormProps {
 export function MoveFolderDialogForm({
   projectId,
   folder,
+  open,
   onOpenChange,
   onMoved,
 }: MoveFolderDialogFormProps) {
@@ -70,13 +64,6 @@ export function MoveFolderDialogForm({
     return null
   }
 
-  const handleClose = () => {
-    if (isPending) {
-      return
-    }
-    onOpenChange(false)
-  }
-
   const handleSubmit = () => {
     if (selectedParentId === undefined) {
       return
@@ -99,79 +86,56 @@ export function MoveFolderDialogForm({
   const rootDisabledReason = getDisabledReason(null, 0)
 
   return (
-    <DialogContent showCloseButton={!isPending}>
-      <DialogHeader>
-        <DialogTitle>Move folder</DialogTitle>
-        <DialogDescription>
-          {`Choose a destination for “${folder.name}”.`}
-        </DialogDescription>
-      </DialogHeader>
-
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          handleSubmit()
-        }}
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Move folder"
+      description={`Choose a destination for “${folder.name}”.`}
+      submitLabel="Move"
+      pendingLabel="Moving…"
+      isPending={isPending}
+      submitDisabled={selectedParentId === undefined}
+      errorTitle="Could not move folder"
+      errorMessage={
+        isError
+          ? getFolderMutationErrorMessage(
+              error,
+              'Could not move this folder. Please try again.',
+            )
+          : null
+      }
+      onSubmit={(event) => {
+        event.preventDefault()
+        handleSubmit()
+      }}
+    >
+      <div
+        role="radiogroup"
+        aria-label="Destination folder"
+        className="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-lg border border-border bg-background p-2"
       >
-        {isError ? (
-          <Alert variant="destructive">
-            <WarningCircleIcon />
-            <AlertTitle>Could not move folder</AlertTitle>
-            <AlertDescription>
-              {getFolderMutationErrorMessage(
-                error,
-                'Could not move this folder. Please try again.',
-              )}
-            </AlertDescription>
-          </Alert>
+        <DestinationOption
+          label="Project root"
+          icon={StackSimpleIcon}
+          isSelected={selectedParentId === null}
+          disabledReason={rootDisabledReason}
+          onSelect={() => {
+            setSelectedParentId(null)
+          }}
+        />
+        {folderTree.length > 0 ? (
+          <div className="border-t border-border/70 pt-1">
+            <DestinationBranch
+              nodes={folderTree}
+              selectedParentId={selectedParentId}
+              getDisabledReason={getDisabledReason}
+              onSelect={(parentId) => {
+                setSelectedParentId(parentId)
+              }}
+            />
+          </div>
         ) : null}
-
-        <div
-          role="radiogroup"
-          aria-label="Destination folder"
-          className="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-lg border border-border bg-background p-2"
-        >
-          <DestinationOption
-            label="Project root"
-            icon={StackSimpleIcon}
-            isSelected={selectedParentId === null}
-            disabledReason={rootDisabledReason}
-            onSelect={() => {
-              setSelectedParentId(null)
-            }}
-          />
-          {folderTree.length > 0 ? (
-            <div className="border-t border-border/70 pt-1">
-              <DestinationBranch
-                nodes={folderTree}
-                selectedParentId={selectedParentId}
-                getDisabledReason={getDisabledReason}
-                onSelect={(parentId) => {
-                  setSelectedParentId(parentId)
-                }}
-              />
-            </div>
-          ) : null}
-        </div>
-
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isPending}
-            onClick={handleClose}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={isPending || selectedParentId === undefined}
-          >
-            {isPending ? 'Moving…' : 'Move'}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+      </div>
+    </FormDialog>
   )
 }

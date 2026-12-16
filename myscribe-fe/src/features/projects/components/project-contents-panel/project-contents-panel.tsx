@@ -8,13 +8,12 @@ import {
   PencilSimpleIcon,
   TrashIcon,
   WarningCircleIcon,
-  XIcon,
 } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
-import { AppState } from '@/components/app-state'
+import { AppState } from '@/components/common/app-state'
+import { SearchInput } from '@/components/common/search-input'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import { useFolderActions } from '../../context/folder-actions-context'
@@ -211,36 +210,12 @@ export function ProjectContentsPanel({
         ) : null}
       </div>
 
-      <div className="relative">
-        <MagnifyingGlassIcon
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          aria-label={`Search folders and files in ${searchScopeName}`}
-          placeholder={`Search folders and files in ${searchScopeName}…`}
-          value={searchQuery}
-          onChange={(event) => {
-            setSearchQuery(event.target.value)
-          }}
-          className="bg-card pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {searchQuery.length > 0 ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Clear search"
-            onClick={() => {
-              setSearchQuery('')
-            }}
-            className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
-        ) : null}
-      </div>
+      <SearchInput
+        value={searchQuery}
+        onValueChange={setSearchQuery}
+        ariaLabel={`Search folders and files in ${searchScopeName}`}
+        placeholder={`Search folders and files in ${searchScopeName}…`}
+      />
 
       {isSearching && matchingFolders.length === 0 ? (
         <AppState
