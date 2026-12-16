@@ -145,7 +145,7 @@ describe('ProjectDetail', () => {
     ).toHaveAttribute('href', '/projects')
   })
 
-  it('renders breadcrumb, metadata, timestamps, and counts', async () => {
+  it('renders back link, metadata, timestamps, and counts', async () => {
     const project = createProjectFixture()
     vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
 
@@ -155,13 +155,12 @@ describe('ProjectDetail', () => {
       await screen.findByRole('heading', { name: 'Podcast Season 1' }),
     ).toBeInTheDocument()
 
-    const breadcrumb = screen.getByRole('navigation', { name: /breadcrumb/i })
-    expect(breadcrumb).toHaveTextContent('Projects')
-    expect(breadcrumb).toHaveTextContent('Podcast Season 1')
-    expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute(
-      'href',
-      '/projects',
-    )
+    expect(
+      screen.getByRole('link', { name: /back to projects/i }),
+    ).toHaveAttribute('href', '/projects')
+    expect(
+      screen.queryByRole('navigation', { name: /^breadcrumb$/i }),
+    ).not.toBeInTheDocument()
 
     expect(
       screen.getByText('Weekly interviews and transcripts.'),
@@ -511,7 +510,7 @@ describe('ProjectDetail', () => {
     expect(fetchFoldersSpy).toHaveBeenCalledTimes(2)
   })
 
-  it('creates inside the active Folder from header + New folder and disables it at level 3', async () => {
+  it('creates inside the active Folder from the Folders section + New folder button and hides the Folders section at level 3', async () => {
     const l1 = createFolderFixture({ id: 'f-1', name: 'Season 1' })
     const l2 = createFolderFixture({
       id: 'f-2',
@@ -545,20 +544,26 @@ describe('ProjectDetail', () => {
       name: /folders/i,
     })
 
-    // Selecting level-3 Folder disables header + New folder
+    // Selecting level-3 Folder hides the right-panel Folders section (and its + New folder button)
     fireEvent.click(
       await within(aside).findByRole('button', { name: 'Raw Takes' }),
     )
-    expect(screen.getByRole('button', { name: /new folder/i })).toBeDisabled()
+    expect(
+      screen.queryByRole('region', { name: /^folders/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /new folder/i }),
+    ).not.toBeInTheDocument()
 
-    // Selecting level-1 Folder re-enables + New folder and targets it
+    // Selecting level-1 Folder shows the Folders section and targets it with + New folder
     fireEvent.click(within(aside).getByRole('button', { name: 'Season 1' }))
-    const headerNewFolderButton = screen.getByRole('button', {
+    const foldersRegion = screen.getByRole('region', { name: /^folders/i })
+    const sectionNewFolderButton = within(foldersRegion).getByRole('button', {
       name: /new folder/i,
     })
-    expect(headerNewFolderButton).toBeEnabled()
+    expect(sectionNewFolderButton).toBeEnabled()
 
-    fireEvent.click(headerNewFolderButton)
+    fireEvent.click(sectionNewFolderButton)
     const dialog = await screen.findByRole('dialog', { name: /new folder/i })
     expect(dialog).toHaveTextContent('Season 1')
 
@@ -799,7 +804,7 @@ describe('ProjectDetail', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('renders immediate child Folders newest-first as cards, supports card navigation and menu actions, and hides the grid when empty', async () => {
+  it('renders immediate child Folders newest-first as cards, shows empty state when leaf at depth < 3, and hides at depth 3', async () => {
     const project = createProjectFixture({ folder_count: 3 })
     const season2 = createFolderFixture({
       id: 'f-season-2',
@@ -831,7 +836,7 @@ describe('ProjectDetail', () => {
     renderProjectDetail(project.id)
 
     const foldersRegion = await screen.findByRole('region', {
-      name: /^folders$/i,
+      name: /^folders \(2\)$/i,
     })
 
     // Only immediate root children appear newest-first
@@ -854,7 +859,9 @@ describe('ProjectDetail', () => {
     )
 
     // Now the grid shows Season 2's immediate child (Interviews)
-    const nestedRegion = screen.getByRole('region', { name: /^folders$/i })
+    const nestedRegion = screen.getByRole('region', {
+      name: /^folders \(1\)$/i,
+    })
     expect(
       within(nestedRegion).getByRole('link', { name: /interviews/i }),
     ).toHaveAttribute(
@@ -873,16 +880,17 @@ describe('ProjectDetail', () => {
     expect(dialog).toHaveTextContent('Interviews')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
 
-    // Navigating into a leaf Folder hides the right-panel Folders grid section
+    // Navigating into a leaf level-2 Folder keeps the Folders (0) section visible with an empty state
     fireEvent.click(
       within(nestedRegion).getByRole('link', { name: /interviews/i }),
     )
     expect(screen.getByTestId('location-pathname')).toHaveTextContent(
       `/projects/${project.id}/folders/${interviews.id}`,
     )
-    expect(
-      screen.queryByRole('region', { name: /^folders$/i }),
-    ).not.toBeInTheDocument()
+    const emptyFoldersRegion = screen.getByRole('region', {
+      name: /^folders \(0\)$/i,
+    })
+    expect(emptyFoldersRegion).toHaveTextContent(/no folders in interviews/i)
   })
 
   it('renders a dedicated Files section with prepared empty state at Project root and inside a Folder', async () => {
@@ -898,7 +906,7 @@ describe('ProjectDetail', () => {
     renderProjectDetail(project.id)
 
     const rootFilesRegion = await screen.findByRole('region', {
-      name: /^files$/i,
+      name: /^files \(0\)$/i,
     })
     expect(rootFilesRegion).toHaveTextContent(/no files yet/i)
     expect(rootFilesRegion).toHaveTextContent(
@@ -907,14 +915,14 @@ describe('ProjectDetail', () => {
 
     // Navigate into Season 1 and verify the Files section adapts to the active Folder
     fireEvent.click(
-      within(screen.getByRole('region', { name: /^folders$/i })).getByRole(
+      within(screen.getByRole('region', { name: /^folders/i })).getByRole(
         'link',
         { name: /season 1/i },
       ),
     )
 
     const folderFilesRegion = await screen.findByRole('region', {
-      name: /^files$/i,
+      name: /^files \(0\)$/i,
     })
     expect(folderFilesRegion).toHaveTextContent(/no files in season 1/i)
     expect(folderFilesRegion).toHaveTextContent(
@@ -949,8 +957,10 @@ describe('ProjectDetail', () => {
       within(aside).getByRole('button', { name: /project root/i }),
     ).not.toHaveAttribute('aria-current', 'location')
 
-    // Header + New folder is disabled while viewing a missing Folder
-    expect(screen.getByRole('button', { name: /new folder/i })).toBeDisabled()
+    // + New folder is not shown while viewing a missing Folder
+    expect(
+      screen.queryByRole('button', { name: /new folder/i }),
+    ).not.toBeInTheDocument()
 
     // Right panel shows Folder not found with a recovery link back to /projects/:projectId
     expect(
@@ -968,11 +978,11 @@ describe('ProjectDetail', () => {
       screen.queryByRole('heading', { name: /folder not found/i }),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByRole('region', { name: /^folders$/i }),
+      screen.getByRole('region', { name: /^folders \(1\)$/i }),
     ).toBeInTheDocument()
   })
 
-  it('keeps + New folder disabled while loading a Folder URL and shows a folder error state when loading fails', async () => {
+  it('hides + New folder while loading a Folder URL and shows a folder error state when loading fails', async () => {
     const project = createProjectFixture({ folder_count: 1 })
     const season1 = createFolderFixture({
       id: 'f-season-1',
@@ -996,11 +1006,13 @@ describe('ProjectDetail', () => {
       `/projects/${project.id}/folders/${season1.id}`,
     )
 
-    // While folders are still pending on a Folder URL, + New folder is disabled
+    // While folders are still pending on a Folder URL, + New folder is not shown
     expect(
       await screen.findByRole('heading', { name: 'Podcast Season 1' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /new folder/i })).toBeDisabled()
+    expect(
+      screen.queryByRole('button', { name: /new folder/i }),
+    ).not.toBeInTheDocument()
 
     // Rejecting folders shows the right-panel error state instead of Project root UI
     rejectFolders?.(
@@ -1013,7 +1025,9 @@ describe('ProjectDetail', () => {
     expect(
       await screen.findByRole('heading', { name: /could not load folder/i }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /new folder/i })).toBeDisabled()
+    expect(
+      screen.queryByRole('button', { name: /new folder/i }),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('navigation', { name: /folder path/i }),
     ).not.toBeInTheDocument()

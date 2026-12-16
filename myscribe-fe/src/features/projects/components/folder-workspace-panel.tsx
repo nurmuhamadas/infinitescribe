@@ -3,6 +3,7 @@ import {
   CaretRightIcon,
   FolderSimpleDashedIcon,
   FolderSimpleIcon,
+  PlusIcon,
   StackSimpleIcon,
   WarningCircleIcon,
   WaveformIcon,
@@ -14,11 +15,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
 import type { Folder, FolderTreeNode } from '../types/folder'
-import {
-  formatFolderCount,
-  formatFolderDate,
-  getFolderPath,
-} from '../utils/folder-tree'
+import { formatFolderDate, getFolderPath } from '../utils/folder-tree'
 import { FolderCard } from './folder-card'
 
 interface FolderWorkspacePanelProps {
@@ -26,10 +23,12 @@ interface FolderWorkspacePanelProps {
   activeFolder: Folder | null
   ancestors: Folder[]
   childFolders: FolderTreeNode[]
+  canCreateFolder: boolean
   isPending: boolean
   isError: boolean
   isFetching: boolean
   isFolderNotFound: boolean
+  onCreateFolder: () => void
   onCreateInFolder: (folder: Folder) => void
   onRetry: () => void
 }
@@ -39,10 +38,12 @@ export function FolderWorkspacePanel({
   activeFolder,
   ancestors,
   childFolders,
+  canCreateFolder,
   isPending,
   isError,
   isFetching,
   isFolderNotFound,
+  onCreateFolder,
   onCreateInFolder,
   onRetry,
 }: FolderWorkspacePanelProps) {
@@ -189,16 +190,15 @@ export function FolderWorkspacePanel({
               <h2 className="truncate font-heading text-xl font-semibold tracking-tight text-foreground">
                 {activeFolder.name}
               </h2>
-              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
-                <span>{formatFolderCount(childFolders.length)}</span>
-                <span>Updated {formatFolderDate(activeFolder.updated_at)}</span>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                Updated {formatFolderDate(activeFolder.updated_at)}
               </p>
             </div>
           </div>
         ) : null}
       </div>
 
-      {childFolders.length > 0 ? (
+      {canCreateFolder ? (
         <section
           aria-labelledby="workspace-folders-heading"
           className="flex flex-col gap-3"
@@ -208,22 +208,43 @@ export function FolderWorkspacePanel({
               id="workspace-folders-heading"
               className="font-heading text-sm font-semibold tracking-tight text-foreground"
             >
-              Folders
+              Folders{' '}
+              <span className="font-normal text-muted-foreground tabular-nums">
+                ({childFolders.length})
+              </span>
             </h2>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {childFolders.length}
-            </span>
+            <Button type="button" size="sm" onClick={onCreateFolder}>
+              <PlusIcon data-icon="inline-start" aria-hidden="true" />
+              New folder
+            </Button>
           </div>
-          <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {childFolders.map((node) => (
-              <FolderCard
-                key={node.folder.id}
-                projectId={projectId}
-                node={node}
-                onCreateInFolder={onCreateInFolder}
-              />
-            ))}
-          </ul>
+          {childFolders.length > 0 ? (
+            <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              {childFolders.map((node) => (
+                <FolderCard
+                  key={node.folder.id}
+                  projectId={projectId}
+                  node={node}
+                  onCreateInFolder={onCreateInFolder}
+                />
+              ))}
+            </ul>
+          ) : (
+            <AppState
+              icon={<FolderSimpleIcon weight="duotone" />}
+              title={
+                activeFolder !== null
+                  ? `No folders in ${activeFolder.name}`
+                  : 'No folders yet'
+              }
+              description={
+                activeFolder !== null
+                  ? 'Create a folder to organize recordings inside this folder.'
+                  : 'Create a folder to organize recordings in this project.'
+              }
+              className="border-dashed bg-muted/25 py-10"
+            />
+          )}
         </section>
       ) : null}
 
@@ -236,9 +257,11 @@ export function FolderWorkspacePanel({
             id="workspace-files-heading"
             className="font-heading text-sm font-semibold tracking-tight text-foreground"
           >
-            Files
+            Files{' '}
+            <span className="font-normal text-muted-foreground tabular-nums">
+              (0)
+            </span>
           </h2>
-          <span className="text-xs text-muted-foreground tabular-nums">0</span>
         </div>
         <AppState
           icon={<WaveformIcon weight="duotone" />}

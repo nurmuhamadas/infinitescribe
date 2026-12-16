@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
 import {
-  CaretRightIcon,
+  ArrowLeftIcon,
   FolderSimpleIcon,
   PencilSimpleIcon,
-  PlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
 import { Link, useNavigate } from 'react-router'
 
 import { NotFound } from '@/components/layout'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -113,8 +112,6 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     !isFoldersPending &&
     !isFoldersError &&
     activeFolder === null
-  const isCreateFolderDisabled =
-    isAtMaxDepth || (activeFolderId !== null && activeFolder === null)
   const activeAncestors = useMemo(
     () =>
       activeFolder !== null
@@ -187,24 +184,16 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10 sm:py-14">
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"
+          <Link
+            to="/projects"
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'sm' }),
+              '-ml-2.5 text-muted-foreground hover:text-foreground',
+            )}
           >
-            <Link
-              to="/projects"
-              className="shrink-0 rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
-            >
-              Projects
-            </Link>
-            <CaretRightIcon
-              className="size-3.5 shrink-0 text-muted-foreground/70"
-              aria-hidden="true"
-            />
-            <span className="truncate font-medium text-foreground">
-              {project.name}
-            </span>
-          </nav>
+            <ArrowLeftIcon data-icon="inline-start" aria-hidden="true" />
+            Back to projects
+          </Link>
 
           <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
             <SheetTrigger
@@ -247,20 +236,6 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              disabled={isCreateFolderDisabled}
-              title={
-                isAtMaxDepth
-                  ? `Folders can be nested up to ${String(MAX_FOLDER_DEPTH)} levels deep`
-                  : undefined
-              }
-              onClick={handleOpenCreateFromHeader}
-            >
-              <PlusIcon data-icon="inline-start" aria-hidden="true" />
-              New folder
-            </Button>
             <Button
               type="button"
               variant="outline"
@@ -342,10 +317,12 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
           activeFolder={activeFolder}
           ancestors={activeAncestors}
           childFolders={childFolders}
+          canCreateFolder={!isAtMaxDepth}
           isPending={isFoldersPending && activeFolderId !== null}
           isError={isFoldersError && activeFolderId !== null}
           isFetching={isFoldersFetching}
           isFolderNotFound={isFolderNotFound}
+          onCreateFolder={handleOpenCreateFromHeader}
           onCreateInFolder={handleCreateInFolder}
           onRetry={() => {
             void refetchFolders()
