@@ -8,7 +8,7 @@ language for that domain across the frontend and backend.
 **Project**:
 A named container for a body of transcription work, with an optional
 description.
-_Avoid_: Workspace, collection
+_Avoid_: Workspace (as a synonym for Project), collection
 
 **Folder**:
 A named container inside a **Project** that organizes **Files** and can hold
