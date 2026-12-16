@@ -19,21 +19,17 @@ import {
   type Folder,
   type FolderTreeNode,
 } from '../types/folder'
+import {
+  formatFolderCount,
+  formatFolderDate,
+  getFolderPath,
+} from '../utils/folder-tree'
 
 interface FolderCardProps {
   projectId: string
   node: FolderTreeNode
   onCreateInFolder: (folder: Folder) => void
 }
-
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-})
-
-const formatDate = (iso: string): string => dateFormatter.format(new Date(iso))
-
-const formatFolderCount = (count: number): string =>
-  count === 1 ? '1 folder' : `${String(count)} folders`
 
 export function FolderCard({
   projectId,
@@ -46,7 +42,7 @@ export function FolderCard({
   return (
     <li className="relative">
       <Link
-        to={`/projects/${projectId}/folders/${folder.id}`}
+        to={getFolderPath(projectId, folder.id)}
         className="group flex h-full flex-col rounded-xl focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
       >
         <span
@@ -74,7 +70,7 @@ export function FolderCard({
               {formatFolderCount(children.length)}
             </span>
             <time dateTime={folder.updated_at}>
-              {formatDate(folder.updated_at)}
+              {formatFolderDate(folder.updated_at)}
             </time>
           </div>
         </article>

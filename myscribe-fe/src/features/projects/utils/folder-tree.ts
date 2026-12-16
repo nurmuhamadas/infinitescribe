@@ -1,13 +1,29 @@
 import type { Folder, FolderTreeNode } from '../types/folder'
 
+const folderDateFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+})
+
+export const formatFolderDate = (iso: string): string =>
+  folderDateFormatter.format(new Date(iso))
+
+export const formatFolderCount = (count: number): string =>
+  count === 1 ? '1 folder' : `${String(count)} folders`
+
+export const getFolderPath = (
+  projectId: string,
+  folderId?: string | null,
+): string =>
+  folderId !== undefined && folderId !== null
+    ? `/projects/${projectId}/folders/${folderId}`
+    : `/projects/${projectId}`
+
 /**
  * Assemble a flat list of Folders (ordered newest-first by the API) into a
  * nested tree preserving newest-first sibling order at every level.
  */
 export function buildFolderTree(folders: Folder[]): {
   roots: FolderTreeNode[]
-  depthById: Map<string, number>
-  folderById: Map<string, Folder>
   nodeById: Map<string, FolderTreeNode>
 } {
   const folderById = new Map<string, Folder>()
@@ -30,7 +46,6 @@ export function buildFolderTree(folders: Folder[]): {
     }
   }
 
-  const depthById = new Map<string, number>()
   const nodeById = new Map<string, FolderTreeNode>()
 
   const buildBranch = (
@@ -39,7 +54,6 @@ export function buildFolderTree(folders: Folder[]): {
   ): FolderTreeNode[] => {
     const siblings = childrenByParentId.get(parentId) ?? []
     return siblings.map((folder) => {
-      depthById.set(folder.id, depth)
       const node: FolderTreeNode = {
         folder,
         depth,
@@ -51,7 +65,7 @@ export function buildFolderTree(folders: Folder[]): {
   }
 
   const roots = buildBranch(null, 1)
-  return { roots, depthById, folderById, nodeById }
+  return { roots, nodeById }
 }
 
 /**
@@ -59,17 +73,19 @@ export function buildFolderTree(folders: Folder[]): {
  */
 export function getFolderAncestors(
   folderId: string,
-  folderById: Map<string, Folder>,
+  nodeById: Map<string, FolderTreeNode>,
 ): Folder[] {
   const chain: Folder[] = []
   const visited = new Set<string>()
-  let current = folderById.get(folderId)
+  let current = nodeById.get(folderId)?.folder
 
   while (current !== undefined && !visited.has(current.id)) {
     visited.add(current.id)
     chain.push(current)
     current =
-      current.parent_id !== null ? folderById.get(current.parent_id) : undefined
+      current.parent_id !== null
+        ? nodeById.get(current.parent_id)?.folder
+        : undefined
   }
 
   return chain.reverse()
