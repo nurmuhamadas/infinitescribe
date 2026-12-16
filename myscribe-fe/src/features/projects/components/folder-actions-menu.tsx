@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
+import { useFolderActions } from '../context/folder-actions-context'
 import type { Folder } from '../types/folder'
 
 interface FolderActionsMenuProps {
@@ -22,10 +23,6 @@ interface FolderActionsMenuProps {
   canNest: boolean
   triggerSize: 'icon-xs' | 'icon-sm'
   triggerClassName: string
-  onRenameFolder: (folder: Folder) => void
-  onMoveFolder: (folder: Folder) => void
-  onCreateInFolder: (folder: Folder) => void
-  onDeleteFolder: (folder: Folder) => void
 }
 
 export function FolderActionsMenu({
@@ -33,11 +30,9 @@ export function FolderActionsMenu({
   canNest,
   triggerSize,
   triggerClassName,
-  onRenameFolder,
-  onMoveFolder,
-  onCreateInFolder,
-  onDeleteFolder,
 }: FolderActionsMenuProps) {
+  const { createFolder, renameFolder, moveFolder, deleteFolder } =
+    useFolderActions()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -57,7 +52,7 @@ export function FolderActionsMenu({
         <DropdownMenuGroup>
           <DropdownMenuItem
             onClick={() => {
-              onRenameFolder(folder)
+              renameFolder(folder)
             }}
           >
             <PencilSimpleIcon aria-hidden="true" />
@@ -65,7 +60,7 @@ export function FolderActionsMenu({
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
-              onMoveFolder(folder)
+              moveFolder(folder)
             }}
           >
             <ArrowsLeftRightIcon aria-hidden="true" />
@@ -74,7 +69,7 @@ export function FolderActionsMenu({
           {canNest ? (
             <DropdownMenuItem
               onClick={() => {
-                onCreateInFolder(folder)
+                createFolder(folder)
               }}
             >
               <FolderPlusIcon aria-hidden="true" />
@@ -84,7 +79,7 @@ export function FolderActionsMenu({
           <DropdownMenuItem
             variant="destructive"
             onClick={() => {
-              onDeleteFolder(folder)
+              deleteFolder(folder)
             }}
           >
             <TrashIcon aria-hidden="true" />

@@ -55,6 +55,21 @@ subdirectory under `components/<component-name>/`:
 Give distinct resources distinct root query keys, and check that a mutation's
 `invalidateQueries` calls don't prefix-match the same query twice.
 
+### Scoped state: TanStack Query for server data, Context for screen actions
+
+Keep server state in TanStack Query and let top-level panels/dialogs subscribe
+directly via shared feature hooks rather than drilling derived query data and
+loading flags through intermediate components (secondary subscribers should pass
+`refetchOnMount: false` and `retryOnMount: false` when a parent screen already
+owns the primary fetch).
+
+When screen-local action commands (such as opening hoisted dialogs) would
+otherwise be drilled through 3+ component hops, group them in a single
+feature-scoped React Context whose provider owns the action handlers and dialog
+state (with a fail-fast consumer hook), while keeping dialog rendering in a
+dedicated component. Keep leaf/recursive components prop-driven for their own
+data slice.
+
 ## Review
 
 - A rule that reduces to a fixed syntactic pattern belongs in the linter, not

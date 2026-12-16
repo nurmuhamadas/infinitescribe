@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-import type { Folder, FolderTreeNode } from '../../types/folder'
+import type { FolderTreeNode } from '../../types/folder'
 import { FolderTreeRow } from './folder-tree-row'
 
 interface FolderTreeBranchProps {
@@ -9,10 +9,6 @@ interface FolderTreeBranchProps {
   collapsedFolderIds: ReadonlySet<string>
   onToggleFolder: (folderId: string) => void
   onSelectFolder: (folderId: string | null) => void
-  onCreateInFolder: (folder: Folder) => void
-  onRenameFolder: (folder: Folder) => void
-  onMoveFolder: (folder: Folder) => void
-  onDeleteFolder: (folder: Folder) => void
 }
 
 export function FolderTreeBranch({
@@ -21,10 +17,6 @@ export function FolderTreeBranch({
   collapsedFolderIds,
   onToggleFolder,
   onSelectFolder,
-  onCreateInFolder,
-  onRenameFolder,
-  onMoveFolder,
-  onDeleteFolder,
 }: FolderTreeBranchProps) {
   const branchIdPrefix = useId()
 
@@ -55,10 +47,6 @@ export function FolderTreeBranch({
               onSelect={() => {
                 onSelectFolder(node.folder.id)
               }}
-              onCreateInFolder={onCreateInFolder}
-              onRenameFolder={onRenameFolder}
-              onMoveFolder={onMoveFolder}
-              onDeleteFolder={onDeleteFolder}
             />
             {hasChildren && isExpanded ? (
               <div
@@ -71,10 +59,6 @@ export function FolderTreeBranch({
                   collapsedFolderIds={collapsedFolderIds}
                   onToggleFolder={onToggleFolder}
                   onSelectFolder={onSelectFolder}
-                  onCreateInFolder={onCreateInFolder}
-                  onRenameFolder={onRenameFolder}
-                  onMoveFolder={onMoveFolder}
-                  onDeleteFolder={onDeleteFolder}
                 />
               </div>
             ) : null}
