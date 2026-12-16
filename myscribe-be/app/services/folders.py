@@ -128,3 +128,23 @@ async def rename_folder(
 
     await session.refresh(folder)
     return folder
+
+
+async def delete_folder(
+    session: AsyncSession,
+    project_id: UUID,
+    folder_id: UUID,
+) -> None:
+    """Delete a Folder in a Project, cascading to any descendant Folders."""
+    project_exists = await session.scalar(select(Project.id).where(Project.id == project_id))
+    if project_exists is None:
+        raise ProjectNotFoundError
+
+    folder = await session.scalar(
+        select(Folder).where(Folder.id == folder_id, Folder.project_id == project_id)
+    )
+    if folder is None:
+        raise FolderNotFoundError
+
+    await session.delete(folder)
+    await session.flush()

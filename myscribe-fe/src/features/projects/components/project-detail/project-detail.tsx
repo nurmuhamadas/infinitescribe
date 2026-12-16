@@ -17,6 +17,7 @@ import {
   type FolderDestination,
 } from '../create-folder-dialog'
 import { CreateProjectDialog } from '../create-project-dialog'
+import { DeleteFolderDialog } from '../delete-folder-dialog'
 import { DeleteProjectDialog } from '../delete-project-dialog'
 import { FolderTreePanel } from '../folder-tree-panel/folder-tree-panel'
 import { ProjectContentsPanel } from '../project-contents-panel/project-contents-panel'
@@ -42,6 +43,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
   const [renameFolderTarget, setRenameFolderTarget] = useState<Folder | null>(
     null,
   )
+  const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null)
   const activeFolderId = folderId ?? null
   const {
     data: project,
@@ -106,6 +108,11 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     setRenameFolderTarget(folder)
   }
 
+  const handleDeleteFolder = (folder: Folder) => {
+    setIsSheetOpen(false)
+    setFolderToDelete(folder)
+  }
+
   const sharedFolderTreeProps = {
     roots: folderTree,
     activeFolderId,
@@ -114,6 +121,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     isFetching: isFoldersFetching,
     onCreateInFolder: handleCreateInFolder,
     onRenameFolder: handleRenameFolder,
+    onDeleteFolder: handleDeleteFolder,
     onRetry: () => {
       void refetchFolders()
     },
@@ -204,6 +212,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
           onCreateFolder={handleOpenCreateFromHeader}
           onCreateInFolder={handleCreateInFolder}
           onRenameFolder={handleRenameFolder}
+          onDeleteFolder={handleDeleteFolder}
           onRetry={() => {
             void refetchFolders()
           }}
@@ -233,6 +242,24 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
         open={isEditOpen}
         onOpenChange={setIsEditOpen}
         project={project}
+      />
+      <DeleteFolderDialog
+        projectId={project.id}
+        open={folderToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setFolderToDelete(null)
+          }
+        }}
+        folder={folderToDelete}
+        onDeleted={(deletedFolder) => {
+          const affectsActivePath = activeAncestors.some(
+            (ancestor) => ancestor.id === deletedFolder.id,
+          )
+          if (affectsActivePath) {
+            navigateToFolder(deletedFolder.parent_id)
+          }
+        }}
       />
       <DeleteProjectDialog
         open={isDeleteOpen}

@@ -67,7 +67,7 @@ export function DeleteProjectDialog({
           <AlertDialogTitle>Delete project</AlertDialogTitle>
           <AlertDialogDescription>
             {project !== null
-              ? `Are you sure you want to delete “${project.name}”? This action cannot be undone.`
+              ? `Are you sure you want to delete “${project.name}”? All folders and files inside it will also be permanently deleted. This action cannot be undone.`
               : ''}
           </AlertDialogDescription>
         </AlertDialogHeader>

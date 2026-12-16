@@ -11,6 +11,7 @@ interface FolderTreeRowProps {
   onSelect: () => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onDeleteFolder: (folder: Folder) => void
 }
 
 export function FolderTreeRow({
@@ -20,6 +21,7 @@ export function FolderTreeRow({
   onSelect,
   onCreateInFolder,
   onRenameFolder,
+  onDeleteFolder,
 }: FolderTreeRowProps) {
   const canNest = depth < MAX_FOLDER_DEPTH
 
@@ -40,6 +42,7 @@ export function FolderTreeRow({
         triggerClassName="shrink-0 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100 data-popup-open:opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100"
         onRenameFolder={onRenameFolder}
         onCreateInFolder={onCreateInFolder}
+        onDeleteFolder={onDeleteFolder}
       />
     </div>
   )

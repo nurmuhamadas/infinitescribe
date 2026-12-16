@@ -18,6 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/http-client'
 
 import * as createFolderModule from '../../api/create-folder'
+import * as deleteFolderModule from '../../api/delete-folder'
 import * as fetchFoldersModule from '../../api/fetch-folders'
 import * as fetchProjectModule from '../../api/fetch-project'
 import * as updateFolderModule from '../../api/update-folder'
@@ -619,12 +620,15 @@ describe('ProjectDetail', () => {
     })
     await within(aside).findByRole('button', { name: 'Raw Takes' })
 
-    // Level-3 Folder overflow menu offers Rename but not New folder
+    // Level-3 Folder overflow menu offers Rename and Delete, but not New folder
     fireEvent.click(
       within(aside).getByRole('button', { name: 'Actions for Raw Takes' }),
     )
     expect(
       await screen.findByRole('menuitem', { name: 'Rename' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: 'Delete' }),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('menuitem', { name: 'New folder' }),
@@ -1091,7 +1095,7 @@ describe('ProjectDetail', () => {
     })
     fireEvent.click(actionsButton)
 
-    // Depth-3 folders cannot nest further, so only Rename is shown.
+    // Depth-3 folders cannot nest further, so New folder is omitted.
     expect(
       screen.queryByRole('menuitem', { name: /new folder/i }),
     ).not.toBeInTheDocument()
@@ -1245,5 +1249,233 @@ describe('ProjectDetail', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Season Alpha' }),
     ).toBeInTheDocument()
+  })
+
+  it('deletes a folder from the left tree and right-panel grid and refreshes project view and folder_count', async () => {
+    const project = createProjectFixture({ folder_count: 2 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+    })
+    const season2 = createFolderFixture({
+      id: 'f-season-2',
+      name: 'Season 2',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject')
+      .mockResolvedValueOnce(project)
+      .mockResolvedValueOnce(createProjectFixture({ folder_count: 1 }))
+      .mockResolvedValueOnce(createProjectFixture({ folder_count: 0 }))
+    vi.spyOn(fetchFoldersModule, 'fetchFolders')
+      .mockResolvedValueOnce([season2, season1])
+      .mockResolvedValueOnce([season1])
+      .mockResolvedValueOnce([])
+    const deleteSpy = vi
+      .spyOn(deleteFolderModule, 'deleteFolder')
+      .mockResolvedValue(undefined)
+
+    renderProjectDetail(project.id)
+
+    const aside = await screen.findByRole('complementary', {
+      name: /folders/i,
+    })
+    await within(aside).findByRole('button', { name: 'Season 2' })
+    expect(within(aside).getByText('2')).toBeInTheDocument()
+
+    // Delete Season 2 from left tree overflow menu
+    fireEvent.click(
+      within(aside).getByRole('button', { name: 'Actions for Season 2' }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+
+    const treeConfirmDialog = await screen.findByRole('alertdialog', {
+      name: /delete folder/i,
+    })
+    expect(treeConfirmDialog).toHaveTextContent(
+      'All folders and files inside it will also be permanently deleted.',
+    )
+    fireEvent.click(
+      within(treeConfirmDialog).getByRole('button', { name: 'Delete' }),
+    )
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith(project.id, season2.id)
+      expect(within(aside).getByText('1')).toBeInTheDocument()
+    })
+    expect(
+      within(aside).queryByRole('button', { name: 'Season 2' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+      `/projects/${project.id}`,
+    )
+
+    // Delete Season 1 from right-panel Folder grid overflow menu
+    const foldersRegion = screen.getByRole('region', {
+      name: /^folders \(1\)$/i,
+    })
+    fireEvent.click(
+      within(foldersRegion).getByRole('button', {
+        name: 'Actions for Season 1',
+      }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+
+    const gridConfirmDialog = await screen.findByRole('alertdialog', {
+      name: /delete folder/i,
+    })
+    fireEvent.click(
+      within(gridConfirmDialog).getByRole('button', { name: 'Delete' }),
+    )
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith(project.id, season1.id)
+      expect(within(aside).getByText('0')).toBeInTheDocument()
+    })
+    expect(
+      screen.getByRole('region', { name: /^folders \(0\)$/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('deletes the active folder from its header and navigates to its parent or project root', async () => {
+    const project = createProjectFixture({ folder_count: 2 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+    })
+    const episode1 = createFolderFixture({
+      id: 'f-episode-1',
+      parent_id: season1.id,
+      name: 'Episode 1',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject')
+      .mockResolvedValueOnce(project)
+      .mockResolvedValueOnce(createProjectFixture({ folder_count: 1 }))
+      .mockResolvedValueOnce(createProjectFixture({ folder_count: 0 }))
+    vi.spyOn(fetchFoldersModule, 'fetchFolders')
+      .mockResolvedValueOnce([episode1, season1])
+      .mockResolvedValueOnce([season1])
+      .mockResolvedValueOnce([])
+    const deleteSpy = vi
+      .spyOn(deleteFolderModule, 'deleteFolder')
+      .mockResolvedValue(undefined)
+
+    renderProjectDetail(
+      project.id,
+      `/projects/${project.id}/folders/${episode1.id}`,
+    )
+
+    // Wait for active nested folder header
+    await screen.findByRole('heading', {
+      level: 2,
+      name: 'Episode 1',
+    })
+    const episodeDeleteButtons = screen.getAllByRole('button', {
+      name: 'Delete',
+    })
+    const episodeHeaderDelete =
+      episodeDeleteButtons[episodeDeleteButtons.length - 1]
+    expect(episodeHeaderDelete).toBeDefined()
+    if (episodeHeaderDelete !== undefined) {
+      fireEvent.click(episodeHeaderDelete)
+    }
+
+    const firstDialog = await screen.findByRole('alertdialog', {
+      name: /delete folder/i,
+    })
+    fireEvent.click(within(firstDialog).getByRole('button', { name: 'Delete' }))
+
+    // Navigates back to parent Folder (Season 1)
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith(project.id, episode1.id)
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+        `/projects/${project.id}/folders/${season1.id}`,
+      )
+    })
+
+    // Now delete top-level Season 1 from its active header -> navigates to project root
+    await screen.findByRole('heading', {
+      level: 2,
+      name: 'Season 1',
+    })
+    const seasonDeleteButtons = screen.getAllByRole('button', {
+      name: 'Delete',
+    })
+    const seasonHeaderDelete =
+      seasonDeleteButtons[seasonDeleteButtons.length - 1]
+    expect(seasonHeaderDelete).toBeDefined()
+    if (seasonHeaderDelete !== undefined) {
+      fireEvent.click(seasonHeaderDelete)
+    }
+
+    const secondDialog = await screen.findByRole('alertdialog', {
+      name: /delete folder/i,
+    })
+    fireEvent.click(
+      within(secondDialog).getByRole('button', { name: 'Delete' }),
+    )
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith(project.id, season1.id)
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+        `/projects/${project.id}`,
+      )
+    })
+    expect(screen.getByTestId('location-pathname').textContent).toBe(
+      `/projects/${project.id}`,
+    )
+  })
+
+  it('navigates to deleted ancestor parent or project root when an ancestor of the active folder is deleted', async () => {
+    const project = createProjectFixture({ folder_count: 3 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+    })
+    const episode1 = createFolderFixture({
+      id: 'f-episode-1',
+      parent_id: season1.id,
+      name: 'Episode 1',
+    })
+    const rawTakes = createFolderFixture({
+      id: 'f-raw-takes',
+      parent_id: episode1.id,
+      name: 'Raw Takes',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject')
+      .mockResolvedValueOnce(project)
+      .mockResolvedValueOnce(createProjectFixture({ folder_count: 1 }))
+    vi.spyOn(fetchFoldersModule, 'fetchFolders')
+      .mockResolvedValueOnce([rawTakes, episode1, season1])
+      .mockResolvedValueOnce([season1])
+    vi.spyOn(deleteFolderModule, 'deleteFolder').mockResolvedValue(undefined)
+
+    renderProjectDetail(
+      project.id,
+      `/projects/${project.id}/folders/${rawTakes.id}`,
+    )
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Raw Takes' }),
+    ).toBeInTheDocument()
+
+    // Delete ancestor Episode 1 from the left tree -> navigates to Season 1
+    const aside = screen.getByRole('complementary', { name: /folders/i })
+    fireEvent.click(
+      within(aside).getByRole('button', { name: 'Actions for Episode 1' }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+
+    const dialog = await screen.findByRole('alertdialog', {
+      name: /delete folder/i,
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent(
+        `/projects/${project.id}/folders/${season1.id}`,
+      )
+    })
   })
 })

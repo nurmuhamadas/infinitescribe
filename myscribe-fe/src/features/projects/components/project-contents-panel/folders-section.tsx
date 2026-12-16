@@ -13,6 +13,7 @@ interface FoldersSectionProps {
   onCreateFolder: () => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onDeleteFolder: (folder: Folder) => void
 }
 
 export function FoldersSection({
@@ -22,6 +23,7 @@ export function FoldersSection({
   onCreateFolder,
   onCreateInFolder,
   onRenameFolder,
+  onDeleteFolder,
 }: FoldersSectionProps) {
   return (
     <section
@@ -52,6 +54,7 @@ export function FoldersSection({
               node={node}
               onCreateInFolder={onCreateInFolder}
               onRenameFolder={onRenameFolder}
+              onDeleteFolder={onDeleteFolder}
             />
           ))}
         </ul>

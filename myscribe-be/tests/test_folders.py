@@ -3,6 +3,7 @@ from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.folder import Folder
@@ -345,6 +346,10 @@ async def test_deleting_project_cascades_to_its_folders(
 
     folders_resp = await database_client.get(folders_path(project.id))
     assert folders_resp.status_code == 404
+    remaining = list(
+        await db_session.scalars(select(Folder).where(Folder.project_id == project.id))
+    )
+    assert remaining == []
 
 
 async def test_rename_folder_trims_name_and_returns_200(
@@ -529,3 +534,111 @@ async def test_rename_folder_returns_409_on_case_insensitive_sibling_conflict(
     )
     assert non_sibling_rename.status_code == 200
     assert non_sibling_rename.json()["name"] == "Episode 1"
+
+
+async def test_delete_leaf_folder_returns_204_and_updates_folder_count(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Interviews")
+    first = await database_client.post(folders_path(project.id), json={"name": "Season 1"})
+    second = await database_client.post(folders_path(project.id), json={"name": "Season 2"})
+    assert first.status_code == 201
+    assert second.status_code == 201
+    first_id = first.json()["id"]
+    second_id = second.json()["id"]
+
+    delete_resp = await database_client.delete(f"{folders_path(project.id)}/{first_id}")
+
+    assert delete_resp.status_code == 204
+    assert delete_resp.content == b""
+
+    list_resp = await database_client.get(folders_path(project.id))
+    assert list_resp.status_code == 200
+    assert [item["id"] for item in list_resp.json()] == [second_id]
+
+    detail_resp = await database_client.get(f"{PROJECTS_PATH}/{project.id}")
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["folder_count"] == 1
+
+
+async def test_delete_folder_cascades_to_descendants_and_leaves_siblings(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Cascade Project")
+
+    root = await database_client.post(folders_path(project.id), json={"name": "Root"})
+    sibling = await database_client.post(folders_path(project.id), json={"name": "Keep Me"})
+    assert root.status_code == 201
+    assert sibling.status_code == 201
+    root_id = root.json()["id"]
+    sibling_id = sibling.json()["id"]
+
+    child = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Child", "parent_id": root_id},
+    )
+    sibling_child = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Keep Child", "parent_id": sibling_id},
+    )
+    assert child.status_code == 201
+    assert sibling_child.status_code == 201
+    child_id = child.json()["id"]
+    sibling_child_id = sibling_child.json()["id"]
+
+    grandchild = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Grandchild", "parent_id": child_id},
+    )
+    assert grandchild.status_code == 201
+
+    delete_resp = await database_client.delete(f"{folders_path(project.id)}/{root_id}")
+    assert delete_resp.status_code == 204
+
+    list_resp = await database_client.get(folders_path(project.id))
+    assert list_resp.status_code == 200
+    assert {item["id"] for item in list_resp.json()} == {sibling_id, sibling_child_id}
+
+    detail_resp = await database_client.get(f"{PROJECTS_PATH}/{project.id}")
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["folder_count"] == 2
+
+
+async def test_delete_folder_returns_404_for_missing_or_foreign_targets(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Project A")
+    other_project = await create_project_row(db_session, "Project B")
+    other_folder = await database_client.post(
+        folders_path(other_project.id),
+        json={"name": "Other Folder"},
+    )
+    assert other_folder.status_code == 201
+    other_folder_id = other_folder.json()["id"]
+
+    missing_id = UUID("00000000-0000-7000-8000-000000000000")
+
+    missing_project_resp = await database_client.delete(
+        f"{folders_path(missing_id)}/{other_folder_id}"
+    )
+    assert missing_project_resp.status_code == 404
+    assert missing_project_resp.json() == {"detail": "Project not found"}
+
+    missing_folder_resp = await database_client.delete(
+        f"{folders_path(project.id)}/{missing_id}"
+    )
+    assert missing_folder_resp.status_code == 404
+    assert missing_folder_resp.json() == {"detail": "Folder not found"}
+
+    foreign_folder_resp = await database_client.delete(
+        f"{folders_path(project.id)}/{other_folder_id}"
+    )
+    assert foreign_folder_resp.status_code == 404
+    assert foreign_folder_resp.json() == {"detail": "Folder not found"}
+
+    other_list_resp = await database_client.get(folders_path(other_project.id))
+    assert other_list_resp.status_code == 200
+    assert [item["id"] for item in other_list_resp.json()] == [other_folder_id]

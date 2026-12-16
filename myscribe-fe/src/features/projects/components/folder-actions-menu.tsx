@@ -2,6 +2,7 @@ import {
   DotsThreeIcon,
   FolderPlusIcon,
   PencilSimpleIcon,
+  TrashIcon,
 } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ interface FolderActionsMenuProps {
   triggerClassName: string
   onRenameFolder: (folder: Folder) => void
   onCreateInFolder: (folder: Folder) => void
+  onDeleteFolder: (folder: Folder) => void
 }
 
 export function FolderActionsMenu({
@@ -31,6 +33,7 @@ export function FolderActionsMenu({
   triggerClassName,
   onRenameFolder,
   onCreateInFolder,
+  onDeleteFolder,
 }: FolderActionsMenuProps) {
   return (
     <DropdownMenu>
@@ -67,6 +70,15 @@ export function FolderActionsMenu({
               New folder
             </DropdownMenuItem>
           ) : null}
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => {
+              onDeleteFolder(folder)
+            }}
+          >
+            <TrashIcon aria-hidden="true" />
+            Delete
+          </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

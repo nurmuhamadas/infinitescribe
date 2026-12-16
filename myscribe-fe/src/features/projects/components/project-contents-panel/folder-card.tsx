@@ -18,6 +18,7 @@ interface FolderCardProps {
   node: FolderTreeNode
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onDeleteFolder: (folder: Folder) => void
 }
 
 export function FolderCard({
@@ -25,6 +26,7 @@ export function FolderCard({
   node,
   onCreateInFolder,
   onRenameFolder,
+  onDeleteFolder,
 }: FolderCardProps) {
   const { folder, depth, children } = node
   const canNest = depth < MAX_FOLDER_DEPTH
@@ -73,6 +75,7 @@ export function FolderCard({
         triggerClassName="absolute top-5 right-3 z-10 text-muted-foreground hover:text-foreground"
         onRenameFolder={onRenameFolder}
         onCreateInFolder={onCreateInFolder}
+        onDeleteFolder={onDeleteFolder}
       />
     </li>
   )
