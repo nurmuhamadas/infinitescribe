@@ -9,6 +9,7 @@ from app.schemas.folder import FolderCreateRequest, FolderResponse, FolderUpdate
 from app.services.folders import (
     MAX_FOLDER_DEPTH,
     DuplicateFolderNameError,
+    FolderCycleError,
     FolderDepthLimitError,
     FolderNotFoundError,
     ParentFolderNotFoundError,
@@ -16,7 +17,7 @@ from app.services.folders import (
     create_folder,
     delete_folder,
     list_folders,
-    rename_folder,
+    update_folder,
 )
 
 router = APIRouter(prefix="/projects/{project_id}/folders", tags=["folders"])
@@ -76,24 +77,41 @@ async def create_folder_endpoint(
     return FolderResponse.model_validate(folder)
 
 
-@router.patch("/{folder_id}", summary="Rename a folder")
-async def rename_folder_endpoint(
+@router.patch("/{folder_id}", summary="Rename or move a folder")
+async def update_folder_endpoint(
     project_id: UUID,
     folder_id: UUID,
     payload: FolderUpdateRequest,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> FolderResponse:
     try:
-        folder = await rename_folder(
+        folder = await update_folder(
             session,
             project_id,
             folder_id,
             name=payload.name,
+            parent_id=payload.parent_id,
+            update_parent="parent_id" in payload.model_fields_set,
         )
     except FolderNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Folder not found",
+        ) from exc
+    except ParentFolderNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Parent folder not found",
+        ) from exc
+    except FolderCycleError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Cannot move a folder into itself or its descendants",
+        ) from exc
+    except FolderDepthLimitError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Folders cannot be nested more than {MAX_FOLDER_DEPTH} levels deep",
         ) from exc
     except DuplicateFolderNameError as exc:
         _raise_duplicate_folder_name(exc)

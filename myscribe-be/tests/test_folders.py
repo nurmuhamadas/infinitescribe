@@ -640,3 +640,208 @@ async def test_delete_folder_returns_404_for_missing_or_foreign_targets(
     other_list_resp = await database_client.get(folders_path(other_project.id))
     assert other_list_resp.status_code == 200
     assert [item["id"] for item in other_list_resp.json()] == [other_folder_id]
+
+
+async def test_move_folder_to_another_folder_and_back_to_project_root(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Move Project")
+    source = await database_client.post(folders_path(project.id), json={"name": "Source"})
+    target = await database_client.post(folders_path(project.id), json={"name": "Target"})
+    assert source.status_code == 201
+    assert target.status_code == 201
+    source_id = source.json()["id"]
+    target_id = target.json()["id"]
+
+    move_into_target = await database_client.patch(
+        f"{folders_path(project.id)}/{source_id}",
+        json={"parent_id": target_id},
+    )
+    assert move_into_target.status_code == 200
+    assert move_into_target.json()["parent_id"] == target_id
+    assert move_into_target.json()["name"] == "Source"
+
+    move_to_root = await database_client.patch(
+        f"{folders_path(project.id)}/{source_id}",
+        json={"parent_id": None},
+    )
+    assert move_to_root.status_code == 200
+    assert move_to_root.json()["parent_id"] is None
+    assert move_to_root.json()["name"] == "Source"
+
+
+async def test_move_and_rename_folder_together(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Move & Rename")
+    folder = await database_client.post(folders_path(project.id), json={"name": "Drafts"})
+    target = await database_client.post(folders_path(project.id), json={"name": "Archive"})
+    assert folder.status_code == 201
+    assert target.status_code == 201
+
+    resp = await database_client.patch(
+        f"{folders_path(project.id)}/{folder.json()['id']}",
+        json={"name": "Old Drafts", "parent_id": target.json()["id"]},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["name"] == "Old Drafts"
+    assert resp.json()["parent_id"] == target.json()["id"]
+
+
+async def test_move_folder_rejects_missing_or_cross_project_parent(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project_a = await create_project_row(db_session, "Project A")
+    project_b = await create_project_row(db_session, "Project B")
+    folder_a = await database_client.post(folders_path(project_a.id), json={"name": "Folder A"})
+    folder_b = await database_client.post(folders_path(project_b.id), json={"name": "Folder B"})
+    assert folder_a.status_code == 201
+    assert folder_b.status_code == 201
+
+    missing_id = "00000000-0000-7000-8000-000000000099"
+    missing_resp = await database_client.patch(
+        f"{folders_path(project_a.id)}/{folder_a.json()['id']}",
+        json={"parent_id": missing_id},
+    )
+    assert missing_resp.status_code == 404
+
+    cross_resp = await database_client.patch(
+        f"{folders_path(project_a.id)}/{folder_a.json()['id']}",
+        json={"parent_id": folder_b.json()["id"]},
+    )
+    assert cross_resp.status_code == 404
+
+
+async def test_move_folder_rejects_self_and_descendant_cycles(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Cycle Project")
+    parent = await database_client.post(folders_path(project.id), json={"name": "Parent"})
+    assert parent.status_code == 201
+    parent_id = parent.json()["id"]
+
+    child = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Child", "parent_id": parent_id},
+    )
+    assert child.status_code == 201
+    child_id = child.json()["id"]
+
+    grandchild = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Grandchild", "parent_id": child_id},
+    )
+    assert grandchild.status_code == 201
+    grandchild_id = grandchild.json()["id"]
+
+    self_resp = await database_client.patch(
+        f"{folders_path(project.id)}/{parent_id}",
+        json={"parent_id": parent_id},
+    )
+    assert self_resp.status_code == 422
+
+    child_resp = await database_client.patch(
+        f"{folders_path(project.id)}/{parent_id}",
+        json={"parent_id": child_id},
+    )
+    assert child_resp.status_code == 422
+
+    grandchild_resp = await database_client.patch(
+        f"{folders_path(project.id)}/{parent_id}",
+        json={"parent_id": grandchild_id},
+    )
+    assert grandchild_resp.status_code == 422
+
+
+async def test_move_folder_enforces_max_depth_across_moved_subtree(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Depth Project")
+
+    # Tree A: A1 -> A2 (subtree height of A1 = 2)
+    a1 = await database_client.post(folders_path(project.id), json={"name": "A1"})
+    assert a1.status_code == 201
+    a1_id = a1.json()["id"]
+    a2 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "A2", "parent_id": a1_id},
+    )
+    assert a2.status_code == 201
+
+    # Tree B: B1 -> B2 -> B3 (depths 1, 2, 3)
+    b1 = await database_client.post(folders_path(project.id), json={"name": "B1"})
+    assert b1.status_code == 201
+    b1_id = b1.json()["id"]
+    b2 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "B2", "parent_id": b1_id},
+    )
+    assert b2.status_code == 201
+    b2_id = b2.json()["id"]
+    b3 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "B3", "parent_id": b2_id},
+    )
+    assert b3.status_code == 201
+    b3_id = b3.json()["id"]
+
+    # Moving A1 (height 2) under B2 (depth 2) -> 2 + 2 = 4 > 3 -> rejected
+    too_deep = await database_client.patch(
+        f"{folders_path(project.id)}/{a1_id}",
+        json={"parent_id": b2_id},
+    )
+    assert too_deep.status_code == 422
+
+    # Moving A1 (height 2) under B1 (depth 1) -> 1 + 2 = 3 <= 3 -> allowed
+    just_right = await database_client.patch(
+        f"{folders_path(project.id)}/{a1_id}",
+        json={"parent_id": b1_id},
+    )
+    assert just_right.status_code == 200
+    assert just_right.json()["parent_id"] == b1_id
+
+    # Moving leaf B3 (height 1) under A2 (now depth 3) -> 3 + 1 = 4 > 3 -> rejected
+    a2_id = a2.json()["id"]
+    leaf_too_deep = await database_client.patch(
+        f"{folders_path(project.id)}/{b3_id}",
+        json={"parent_id": a2_id},
+    )
+    assert leaf_too_deep.status_code == 422
+
+
+async def test_move_folder_rejects_case_insensitive_sibling_name_collision(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Collision Project")
+    dest = await database_client.post(folders_path(project.id), json={"name": "Destination"})
+    assert dest.status_code == 201
+    dest_id = dest.json()["id"]
+
+    existing_in_dest = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Raw Audio", "parent_id": dest_id},
+    )
+    assert existing_in_dest.status_code == 201
+
+    to_move = await database_client.post(folders_path(project.id), json={"name": "raw audio"})
+    assert to_move.status_code == 201
+    to_move_id = to_move.json()["id"]
+
+    conflict = await database_client.patch(
+        f"{folders_path(project.id)}/{to_move_id}",
+        json={"parent_id": dest_id},
+    )
+    assert conflict.status_code == 409
+
+    # Verify folder remained at root with original name (no auto-rename)
+    list_resp = await database_client.get(folders_path(project.id))
+    assert list_resp.status_code == 200
+    moved_item = next(item for item in list_resp.json() if item["id"] == to_move_id)
+    assert moved_item["parent_id"] is None
+    assert moved_item["name"] == "raw audio"

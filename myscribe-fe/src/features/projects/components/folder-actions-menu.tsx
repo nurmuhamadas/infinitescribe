@@ -1,4 +1,5 @@
 import {
+  ArrowsLeftRightIcon,
   DotsThreeIcon,
   FolderPlusIcon,
   PencilSimpleIcon,
@@ -22,6 +23,7 @@ interface FolderActionsMenuProps {
   triggerSize: 'icon-xs' | 'icon-sm'
   triggerClassName: string
   onRenameFolder: (folder: Folder) => void
+  onMoveFolder: (folder: Folder) => void
   onCreateInFolder: (folder: Folder) => void
   onDeleteFolder: (folder: Folder) => void
 }
@@ -32,6 +34,7 @@ export function FolderActionsMenu({
   triggerSize,
   triggerClassName,
   onRenameFolder,
+  onMoveFolder,
   onCreateInFolder,
   onDeleteFolder,
 }: FolderActionsMenuProps) {
@@ -59,6 +62,14 @@ export function FolderActionsMenu({
           >
             <PencilSimpleIcon aria-hidden="true" />
             Rename
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              onMoveFolder(folder)
+            }}
+          >
+            <ArrowsLeftRightIcon aria-hidden="true" />
+            Move
           </DropdownMenuItem>
           {canNest ? (
             <DropdownMenuItem

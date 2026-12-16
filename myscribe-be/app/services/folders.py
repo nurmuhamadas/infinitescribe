@@ -24,7 +24,11 @@ class ParentFolderNotFoundError(Exception):
 
 
 class FolderDepthLimitError(Exception):
-    """Raised when creating a Folder would exceed the maximum nesting depth."""
+    """Raised when creating or moving a Folder would exceed the maximum nesting depth."""
+
+
+class FolderCycleError(Exception):
+    """Raised when moving a Folder into itself or one of its descendants."""
 
 
 class DuplicateFolderNameError(Exception):
@@ -103,21 +107,87 @@ async def create_folder(
     return folder
 
 
-async def rename_folder(
+def _compute_subtree_height(
+    root_id: UUID,
+    children_by_parent: dict[UUID | None, list[UUID]],
+) -> tuple[set[UUID], int]:
+    """Return all descendant IDs of root_id and the 1-based height of its subtree."""
+    descendants: set[UUID] = set()
+    max_height = 1
+    stack: list[tuple[UUID, int]] = [(root_id, 1)]
+    while stack:
+        current_id, height = stack.pop()
+        if height > max_height:
+            max_height = height
+        for child_id in children_by_parent.get(current_id, ()):
+            if child_id not in descendants:
+                descendants.add(child_id)
+                stack.append((child_id, height + 1))
+    return descendants, max_height
+
+
+def _compute_destination_depth(
+    parent_id: UUID | None,
+    parent_by_id: dict[UUID, UUID | None],
+) -> int:
+    """Return the 0-based depth of the destination parent (0 for Project root)."""
+    depth = 0
+    current_id = parent_id
+    visited: set[UUID] = set()
+    while current_id is not None and current_id not in visited:
+        visited.add(current_id)
+        depth += 1
+        current_id = parent_by_id.get(current_id)
+    return depth
+
+
+async def update_folder(
     session: AsyncSession,
     project_id: UUID,
     folder_id: UUID,
     *,
-    name: str,
+    name: str | None = None,
+    parent_id: UUID | None = None,
+    update_parent: bool = False,
 ) -> Folder:
-    """Rename an existing Folder in a Project and return the updated row."""
+    """Rename or move an existing Folder in a Project and return the updated row."""
     folder = await session.scalar(
         select(Folder).where(Folder.id == folder_id, Folder.project_id == project_id)
     )
     if folder is None:
         raise FolderNotFoundError
 
-    folder.name = name
+    if update_parent and parent_id != folder.parent_id:
+        if parent_id == folder.id:
+            raise FolderCycleError
+
+        rows = (
+            await session.execute(
+                select(Folder.id, Folder.parent_id).where(Folder.project_id == project_id)
+            )
+        ).all()
+        parent_by_id: dict[UUID, UUID | None] = {}
+        children_by_parent: dict[UUID | None, list[UUID]] = {}
+        for row_id, row_parent_id in rows:
+            parent_by_id[row_id] = row_parent_id
+            children_by_parent.setdefault(row_parent_id, []).append(row_id)
+
+        if parent_id is not None and parent_id not in parent_by_id:
+            raise ParentFolderNotFoundError
+
+        descendants, subtree_height = _compute_subtree_height(folder.id, children_by_parent)
+        if parent_id is not None and parent_id in descendants:
+            raise FolderCycleError
+
+        destination_depth = _compute_destination_depth(parent_id, parent_by_id)
+        if destination_depth + subtree_height > MAX_FOLDER_DEPTH:
+            raise FolderDepthLimitError
+
+        folder.parent_id = parent_id
+
+    if name is not None:
+        folder.name = name
+
     try:
         async with session.begin_nested():
             await session.flush()
