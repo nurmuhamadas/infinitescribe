@@ -4,7 +4,7 @@ import type { Folder } from '../types/folder'
 
 interface FolderTreeExpansionState {
   projectId: string
-  lastExpandedPathKey: string | null
+  lastActivePathKey: string | null
   collapsedIds: ReadonlySet<string>
 }
 
@@ -33,23 +33,23 @@ export function useFolderTreeExpansion(
 
   const [state, setState] = useState<FolderTreeExpansionState>(() => ({
     projectId,
-    lastExpandedPathKey: activePathKey,
+    lastActivePathKey: activePathKey,
     collapsedIds: new Set<string>(),
   }))
 
   if (state.projectId !== projectId) {
     setState({
       projectId,
-      lastExpandedPathKey: activePathKey,
+      lastActivePathKey: activePathKey,
       collapsedIds: new Set<string>(),
     })
-  } else if (state.lastExpandedPathKey !== activePathKey) {
+  } else if (state.lastActivePathKey !== activePathKey) {
     const strictAncestorIds = activeAncestors
       .slice(0, -1)
       .map((folder) => folder.id)
     setState({
       projectId,
-      lastExpandedPathKey: activePathKey,
+      lastActivePathKey: activePathKey,
       collapsedIds:
         strictAncestorIds.length > 0
           ? removeFolderIds(state.collapsedIds, strictAncestorIds)

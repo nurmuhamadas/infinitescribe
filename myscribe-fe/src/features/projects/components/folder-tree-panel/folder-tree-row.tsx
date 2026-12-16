@@ -6,14 +6,17 @@ import { MAX_FOLDER_DEPTH, type Folder } from '../../types/folder'
 import { FolderActionsMenu } from '../folder-actions-menu'
 import { FolderTreeItemButton } from './folder-tree-item-button'
 
+interface FolderRowExpansion {
+  isExpanded: boolean
+  controlsId: string
+  onToggle: () => void
+}
+
 interface FolderTreeRowProps {
   folder: Folder
   depth: number
   isActive: boolean
-  hasChildren: boolean
-  isExpanded: boolean
-  childrenId?: string | undefined
-  onToggle: () => void
+  expansion?: FolderRowExpansion | undefined
   onSelect: () => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
@@ -24,10 +27,7 @@ export function FolderTreeRow({
   folder,
   depth,
   isActive,
-  hasChildren,
-  isExpanded,
-  childrenId,
-  onToggle,
+  expansion,
   onSelect,
   onCreateInFolder,
   onRenameFolder,
@@ -37,15 +37,19 @@ export function FolderTreeRow({
 
   return (
     <div className="group/row relative flex items-center gap-0.5">
-      {hasChildren ? (
+      {expansion !== undefined ? (
         <button
           type="button"
-          aria-expanded={isExpanded}
-          aria-controls={isExpanded ? childrenId : undefined}
-          aria-label={
-            isExpanded ? `Collapse ${folder.name}` : `Expand ${folder.name}`
+          aria-expanded={expansion.isExpanded}
+          aria-controls={
+            expansion.isExpanded ? expansion.controlsId : undefined
           }
-          onClick={onToggle}
+          aria-label={
+            expansion.isExpanded
+              ? `Collapse ${folder.name}`
+              : `Expand ${folder.name}`
+          }
+          onClick={expansion.onToggle}
           className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
         >
           <CaretRightIcon
@@ -53,7 +57,7 @@ export function FolderTreeRow({
             aria-hidden="true"
             className={cn(
               'size-3 transition-transform duration-150',
-              isExpanded && 'rotate-90',
+              expansion.isExpanded && 'rotate-90',
             )}
           />
         </button>

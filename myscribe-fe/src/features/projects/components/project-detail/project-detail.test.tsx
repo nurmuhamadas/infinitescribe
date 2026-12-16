@@ -47,6 +47,27 @@ const createFolderFixture = (overrides: Partial<Folder> = {}): Folder => ({
   ...overrides,
 })
 
+const createNestedFolderChain = () => {
+  const season1 = createFolderFixture({
+    id: 'f-season-1',
+    name: 'Season 1',
+    created_at: '2026-12-15T10:00:00Z',
+  })
+  const episode1 = createFolderFixture({
+    id: 'f-episode-1',
+    parent_id: season1.id,
+    name: 'Episode 1',
+    created_at: '2026-12-15T11:00:00Z',
+  })
+  const rawTakes = createFolderFixture({
+    id: 'f-raw-takes',
+    parent_id: episode1.id,
+    name: 'Raw Takes',
+    created_at: '2026-12-15T12:00:00Z',
+  })
+  return { season1, episode1, rawTakes }
+}
+
 function LocationDisplay() {
   const location = useLocation()
   return <div data-testid="location-pathname">{location.pathname}</div>
@@ -1479,27 +1500,11 @@ describe('ProjectDetail', () => {
 
   it('toggles parent Folder collapse/expand without interfering with navigation and syncs desktop aside with mobile sheet', async () => {
     const project = createProjectFixture({ folder_count: 4 })
-    const season1 = createFolderFixture({
-      id: 'f-season-1',
-      name: 'Season 1',
-      created_at: '2026-12-15T12:00:00Z',
-    })
+    const { season1, episode1, rawTakes } = createNestedFolderChain()
     const season2 = createFolderFixture({
       id: 'f-season-2',
       name: 'Season 2',
-      created_at: '2026-12-15T10:00:00Z',
-    })
-    const episode1 = createFolderFixture({
-      id: 'f-episode-1',
-      parent_id: season1.id,
-      name: 'Episode 1',
-      created_at: '2026-12-15T12:05:00Z',
-    })
-    const rawTakes = createFolderFixture({
-      id: 'f-raw-takes',
-      parent_id: episode1.id,
-      name: 'Raw Takes',
-      created_at: '2026-12-15T12:10:00Z',
+      created_at: '2026-12-15T09:00:00Z',
     })
 
     vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
@@ -1598,23 +1603,7 @@ describe('ProjectDetail', () => {
 
   it('auto-expands ancestor Folders when navigating to a nested Folder via cards or breadcrumbs', async () => {
     const project = createProjectFixture({ folder_count: 3 })
-    const season1 = createFolderFixture({
-      id: 'f-season-1',
-      name: 'Season 1',
-      created_at: '2026-12-15T10:00:00Z',
-    })
-    const episode1 = createFolderFixture({
-      id: 'f-episode-1',
-      parent_id: season1.id,
-      name: 'Episode 1',
-      created_at: '2026-12-15T11:00:00Z',
-    })
-    const rawTakes = createFolderFixture({
-      id: 'f-raw-takes',
-      parent_id: episode1.id,
-      name: 'Raw Takes',
-      created_at: '2026-12-15T12:00:00Z',
-    })
+    const { season1, episode1, rawTakes } = createNestedFolderChain()
 
     vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
     vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
@@ -1700,23 +1689,7 @@ describe('ProjectDetail', () => {
 
   it('auto-expands collapsed ancestor Folders when creating a nested Folder', async () => {
     const project = createProjectFixture({ folder_count: 2 })
-    const season1 = createFolderFixture({
-      id: 'f-season-1',
-      name: 'Season 1',
-      created_at: '2026-12-15T10:00:00Z',
-    })
-    const episode1 = createFolderFixture({
-      id: 'f-episode-1',
-      parent_id: season1.id,
-      name: 'Episode 1',
-      created_at: '2026-12-15T11:00:00Z',
-    })
-    const rawTakes = createFolderFixture({
-      id: 'f-raw-takes',
-      parent_id: episode1.id,
-      name: 'Raw Takes',
-      created_at: '2026-12-15T12:00:00Z',
-    })
+    const { season1, episode1, rawTakes } = createNestedFolderChain()
     const episode2 = createFolderFixture({
       id: 'f-episode-2',
       parent_id: season1.id,

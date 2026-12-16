@@ -39,12 +39,17 @@ export function FolderTreeBranch({
               folder={node.folder}
               depth={node.depth}
               isActive={isActive}
-              hasChildren={hasChildren}
-              isExpanded={isExpanded}
-              childrenId={hasChildren ? childrenId : undefined}
-              onToggle={() => {
-                onToggleFolder(node.folder.id)
-              }}
+              expansion={
+                hasChildren
+                  ? {
+                      isExpanded,
+                      controlsId: childrenId,
+                      onToggle: () => {
+                        onToggleFolder(node.folder.id)
+                      },
+                    }
+                  : undefined
+              }
               onSelect={() => {
                 onSelectFolder(node.folder.id)
               }}
