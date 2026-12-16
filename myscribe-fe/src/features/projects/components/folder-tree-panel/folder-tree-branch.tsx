@@ -7,6 +7,7 @@ interface FolderTreeBranchProps {
   onSelectFolder: (folderId: string | null) => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onDeleteFolder: (folder: Folder) => void
 }
 
 export function FolderTreeBranch({
@@ -15,6 +16,7 @@ export function FolderTreeBranch({
   onSelectFolder,
   onCreateInFolder,
   onRenameFolder,
+  onDeleteFolder,
 }: FolderTreeBranchProps) {
   return (
     <ul className="flex flex-col gap-0.5">
@@ -31,6 +33,7 @@ export function FolderTreeBranch({
               }}
               onCreateInFolder={onCreateInFolder}
               onRenameFolder={onRenameFolder}
+              onDeleteFolder={onDeleteFolder}
             />
             {node.children.length > 0 ? (
               <div className="ml-3.5 border-l border-border/80 pl-2.5">
@@ -40,6 +43,7 @@ export function FolderTreeBranch({
                   onSelectFolder={onSelectFolder}
                   onCreateInFolder={onCreateInFolder}
                   onRenameFolder={onRenameFolder}
+                  onDeleteFolder={onDeleteFolder}
                 />
               </div>
             ) : null}

@@ -3,6 +3,7 @@ import {
   FolderSimpleDashedIcon,
   FolderSimpleIcon,
   PencilSimpleIcon,
+  TrashIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { Link } from 'react-router'
@@ -30,6 +31,7 @@ interface ProjectContentsPanelProps {
   onCreateFolder: () => void
   onCreateInFolder: (folder: Folder) => void
   onRenameFolder: (folder: Folder) => void
+  onDeleteFolder: (folder: Folder) => void
   onRetry: () => void
 }
 
@@ -46,6 +48,7 @@ export function ProjectContentsPanel({
   onCreateFolder,
   onCreateInFolder,
   onRenameFolder,
+  onDeleteFolder,
   onRetry,
 }: ProjectContentsPanelProps) {
   const projectRootHref = getFolderPath(projectId)
@@ -128,7 +131,7 @@ export function ProjectContentsPanel({
         />
 
         {activeFolder !== null ? (
-          <div className="flex items-start justify-between gap-3 border-b border-border/80 pb-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/80 pb-4">
             <div className="flex min-w-0 items-start gap-3">
               <span
                 className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/[0.07] text-primary"
@@ -145,17 +148,30 @@ export function ProjectContentsPanel({
                 </p>
               </div>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                onRenameFolder(activeFolder)
-              }}
-            >
-              <PencilSimpleIcon data-icon="inline-start" aria-hidden="true" />
-              Rename
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onRenameFolder(activeFolder)
+                }}
+              >
+                <PencilSimpleIcon data-icon="inline-start" aria-hidden="true" />
+                Rename
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  onDeleteFolder(activeFolder)
+                }}
+              >
+                <TrashIcon data-icon="inline-start" aria-hidden="true" />
+                Delete
+              </Button>
+            </div>
           </div>
         ) : null}
       </div>
@@ -168,6 +184,7 @@ export function ProjectContentsPanel({
           onCreateFolder={onCreateFolder}
           onCreateInFolder={onCreateInFolder}
           onRenameFolder={onRenameFolder}
+          onDeleteFolder={onDeleteFolder}
         />
       ) : null}
 

@@ -14,6 +14,7 @@ from app.services.folders import (
     ParentFolderNotFoundError,
     ProjectNotFoundError,
     create_folder,
+    delete_folder,
     list_folders,
     rename_folder,
 )
@@ -97,3 +98,27 @@ async def rename_folder_endpoint(
     except DuplicateFolderNameError as exc:
         _raise_duplicate_folder_name(exc)
     return FolderResponse.model_validate(folder)
+
+
+@router.delete(
+    "/{folder_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a folder in a project",
+)
+async def delete_folder_endpoint(
+    project_id: UUID,
+    folder_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> None:
+    try:
+        await delete_folder(session, project_id, folder_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found",
+        ) from exc
+    except FolderNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Folder not found",
+        ) from exc

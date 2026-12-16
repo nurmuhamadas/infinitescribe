@@ -48,6 +48,11 @@ describe('DeleteProjectDialog', () => {
     )
 
     expect(screen.getByText(/Podcast Season 1/)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /All folders and files inside it will also be permanently deleted\./,
+      ),
+    ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
