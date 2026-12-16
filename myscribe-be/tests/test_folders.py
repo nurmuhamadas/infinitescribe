@@ -627,9 +627,7 @@ async def test_delete_folder_returns_404_for_missing_or_foreign_targets(
     assert missing_project_resp.status_code == 404
     assert missing_project_resp.json() == {"detail": "Project not found"}
 
-    missing_folder_resp = await database_client.delete(
-        f"{folders_path(project.id)}/{missing_id}"
-    )
+    missing_folder_resp = await database_client.delete(f"{folders_path(project.id)}/{missing_id}")
     assert missing_folder_resp.status_code == 404
     assert missing_folder_resp.json() == {"detail": "Folder not found"}
 
