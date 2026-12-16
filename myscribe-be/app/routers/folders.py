@@ -5,15 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_db_session
-from app.schemas.folder import FolderCreateRequest, FolderResponse
+from app.schemas.folder import FolderCreateRequest, FolderResponse, FolderUpdateRequest
 from app.services.folders import (
     MAX_FOLDER_DEPTH,
     DuplicateFolderNameError,
     FolderDepthLimitError,
+    FolderNotFoundError,
     ParentFolderNotFoundError,
     ProjectNotFoundError,
     create_folder,
     list_folders,
+    rename_folder,
 )
 
 router = APIRouter(prefix="/projects/{project_id}/folders", tags=["folders"])
@@ -60,6 +62,33 @@ async def create_folder_endpoint(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Folders cannot be nested more than {MAX_FOLDER_DEPTH} levels deep",
+        ) from exc
+    except DuplicateFolderNameError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A folder with this name already exists here",
+        ) from exc
+    return FolderResponse.model_validate(folder)
+
+
+@router.patch("/{folder_id}", summary="Rename a folder")
+async def rename_folder_endpoint(
+    project_id: UUID,
+    folder_id: UUID,
+    payload: FolderUpdateRequest,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> FolderResponse:
+    try:
+        folder = await rename_folder(
+            session,
+            project_id,
+            folder_id,
+            name=payload.name,
+        )
+    except FolderNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Folder not found",
         ) from exc
     except DuplicateFolderNameError as exc:
         raise HTTPException(

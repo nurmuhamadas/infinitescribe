@@ -21,6 +21,7 @@ import { DeleteProjectDialog } from '../delete-project-dialog'
 import { FolderTreePanel } from '../folder-tree-panel/folder-tree-panel'
 import { ProjectContentsPanel } from '../project-contents-panel/project-contents-panel'
 import { ProjectsQueryError } from '../projects-query-error'
+import { RenameFolderDialog } from '../rename-folder-dialog'
 import { ProjectDetailHeader } from './project-detail-header'
 import { ProjectDetailLoading } from './project-detail-loading'
 import { ProjectDetailMeta } from './project-detail-meta'
@@ -38,6 +39,9 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false)
   const [createFolderParent, setCreateFolderParent] =
     useState<FolderDestination | null>(null)
+  const [renameFolderTarget, setRenameFolderTarget] = useState<Folder | null>(
+    null,
+  )
   const activeFolderId = folderId ?? null
   const {
     data: project,
@@ -97,6 +101,11 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     setIsCreateFolderOpen(true)
   }
 
+  const handleRenameFolder = (folder: Folder) => {
+    setIsSheetOpen(false)
+    setRenameFolderTarget(folder)
+  }
+
   const sharedFolderTreeProps = {
     roots: folderTree,
     activeFolderId,
@@ -104,6 +113,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     isError: isFoldersError,
     isFetching: isFoldersFetching,
     onCreateInFolder: handleCreateInFolder,
+    onRenameFolder: handleRenameFolder,
     onRetry: () => {
       void refetchFolders()
     },
@@ -193,6 +203,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
           isFolderNotFound={isFolderNotFound}
           onCreateFolder={handleOpenCreateFromHeader}
           onCreateInFolder={handleCreateInFolder}
+          onRenameFolder={handleRenameFolder}
           onRetry={() => {
             void refetchFolders()
           }}
@@ -206,6 +217,16 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
         parentFolder={createFolderParent}
         onCreated={(created) => {
           navigateToFolder(created.id)
+        }}
+      />
+      <RenameFolderDialog
+        projectId={project.id}
+        folder={renameFolderTarget}
+        open={renameFolderTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRenameFolderTarget(null)
+          }
         }}
       />
       <CreateProjectDialog

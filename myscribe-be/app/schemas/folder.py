@@ -13,6 +13,14 @@ class FolderCreateRequest(BaseModel):
     parent_id: UUID | None = None
 
 
+class FolderUpdateRequest(BaseModel):
+    """Payload to rename an existing Folder."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=60)
+
+
 class FolderResponse(BaseModel):
     """A Folder as returned by the API."""
 

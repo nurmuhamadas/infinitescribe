@@ -17,6 +17,10 @@ def folders_path(project_id: UUID) -> str:
     return f"{PROJECTS_PATH}/{project_id}/folders"
 
 
+def folder_path(project_id: UUID, folder_id: UUID) -> str:
+    return f"{PROJECTS_PATH}/{project_id}/folders/{folder_id}"
+
+
 async def create_project_row(
     session: AsyncSession,
     name: str,
@@ -341,3 +345,187 @@ async def test_deleting_project_cascades_to_its_folders(
 
     folders_resp = await database_client.get(folders_path(project.id))
     assert folders_resp.status_code == 404
+
+
+async def test_rename_folder_trims_name_and_returns_200(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Interviews")
+    created = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Season 1"},
+    )
+    assert created.status_code == 201
+    folder_id = UUID(created.json()["id"])
+
+    response = await database_client.patch(
+        folder_path(project.id, folder_id),
+        json={"name": "  Season One  "},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(folder_id)
+    assert body["project_id"] == str(project.id)
+    assert body["parent_id"] is None
+    assert body["name"] == "Season One"
+
+
+async def test_rename_folder_allows_case_change_on_same_folder_and_persists(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Podcasts")
+    created = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Season 1"},
+    )
+    assert created.status_code == 201
+    folder_id = UUID(created.json()["id"])
+
+    response = await database_client.patch(
+        folder_path(project.id, folder_id),
+        json={"name": "season 1"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "season 1"
+
+    listed = await database_client.get(folders_path(project.id))
+    assert listed.status_code == 200
+    assert [item["name"] for item in listed.json()] == ["season 1"]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"name": None},
+        {"name": ""},
+        {"name": "   "},
+        {"name": "a" * 61},
+    ],
+)
+async def test_rename_folder_rejects_invalid_payloads_with_422(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+    payload: dict[str, object],
+) -> None:
+    project = await create_project_row(db_session, "Validation Project")
+    created = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Valid Name"},
+    )
+    assert created.status_code == 201
+    folder_id = UUID(created.json()["id"])
+
+    response = await database_client.patch(
+        folder_path(project.id, folder_id),
+        json=payload,
+    )
+
+    assert response.status_code == 422
+
+
+async def test_rename_folder_accepts_60_character_name(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Max Length Project")
+    created = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Short"},
+    )
+    assert created.status_code == 201
+    folder_id = UUID(created.json()["id"])
+    max_name = "a" * 60
+
+    response = await database_client.patch(
+        folder_path(project.id, folder_id),
+        json={"name": max_name},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == max_name
+
+
+async def test_rename_folder_returns_404_for_missing_or_cross_project_folder(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Project A")
+    other_project = await create_project_row(db_session, "Project B")
+    created = await database_client.post(
+        folders_path(other_project.id),
+        json={"name": "Foreign Folder"},
+    )
+    assert created.status_code == 201
+    foreign_folder_id = UUID(created.json()["id"])
+    missing_id = UUID("00000000-0000-7000-8000-000000000000")
+
+    missing_project_resp = await database_client.patch(
+        folder_path(missing_id, foreign_folder_id),
+        json={"name": "Renamed"},
+    )
+    missing_folder_resp = await database_client.patch(
+        folder_path(project.id, missing_id),
+        json={"name": "Renamed"},
+    )
+    cross_project_resp = await database_client.patch(
+        folder_path(project.id, foreign_folder_id),
+        json={"name": "Renamed"},
+    )
+
+    assert missing_project_resp.status_code == 404
+    assert missing_folder_resp.status_code == 404
+    assert cross_project_resp.status_code == 404
+
+
+async def test_rename_folder_returns_409_on_case_insensitive_sibling_conflict(
+    database_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    project = await create_project_row(db_session, "Conflicts")
+
+    root_a = await database_client.post(folders_path(project.id), json={"name": "Alpha"})
+    root_b = await database_client.post(folders_path(project.id), json={"name": "Beta"})
+    assert root_a.status_code == 201
+    assert root_b.status_code == 201
+
+    root_conflict = await database_client.patch(
+        folder_path(project.id, UUID(root_b.json()["id"])),
+        json={"name": "  alpha  "},
+    )
+    assert root_conflict.status_code == 409
+    assert root_conflict.json() == {"detail": "A folder with this name already exists here"}
+
+    child_1 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Episode 1", "parent_id": root_a.json()["id"]},
+    )
+    child_2 = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Episode 2", "parent_id": root_a.json()["id"]},
+    )
+    other_branch_child = await database_client.post(
+        folders_path(project.id),
+        json={"name": "Notes", "parent_id": root_b.json()["id"]},
+    )
+    assert child_1.status_code == 201
+    assert child_2.status_code == 201
+    assert other_branch_child.status_code == 201
+
+    nested_conflict = await database_client.patch(
+        folder_path(project.id, UUID(child_2.json()["id"])),
+        json={"name": "EPISODE 1"},
+    )
+    assert nested_conflict.status_code == 409
+
+    # Same name under a different parent is allowed.
+    non_sibling_rename = await database_client.patch(
+        folder_path(project.id, UUID(other_branch_child.json()["id"])),
+        json={"name": "Episode 1"},
+    )
+    assert non_sibling_rename.status_code == 200
+    assert non_sibling_rename.json()["name"] == "Episode 1"

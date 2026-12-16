@@ -2,6 +2,7 @@ import {
   DotsThreeIcon,
   FolderPlusIcon,
   FolderSimpleIcon,
+  PencilSimpleIcon,
 } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
@@ -29,12 +30,14 @@ interface FolderCardProps {
   projectId: string
   node: FolderTreeNode
   onCreateInFolder: (folder: Folder) => void
+  onRenameFolder: (folder: Folder) => void
 }
 
 export function FolderCard({
   projectId,
   node,
   onCreateInFolder,
+  onRenameFolder,
 }: FolderCardProps) {
   const { folder, depth, children } = node
   const canNest = depth < MAX_FOLDER_DEPTH
@@ -76,23 +79,31 @@ export function FolderCard({
         </article>
       </Link>
 
-      {canNest ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Actions for ${folder.name}`}
-                className="absolute top-5 right-3 z-10 text-muted-foreground hover:text-foreground"
-              />
-            }
-          >
-            <DotsThreeIcon weight="bold" aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuGroup>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Actions for ${folder.name}`}
+              className="absolute top-5 right-3 z-10 text-muted-foreground hover:text-foreground"
+            />
+          }
+        >
+          <DotsThreeIcon weight="bold" aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              onClick={() => {
+                onRenameFolder(folder)
+              }}
+            >
+              <PencilSimpleIcon aria-hidden="true" />
+              Rename
+            </DropdownMenuItem>
+            {canNest ? (
               <DropdownMenuItem
                 onClick={() => {
                   onCreateInFolder(folder)
@@ -101,10 +112,10 @@ export function FolderCard({
                 <FolderPlusIcon aria-hidden="true" />
                 New folder
               </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
+            ) : null}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </li>
   )
 }

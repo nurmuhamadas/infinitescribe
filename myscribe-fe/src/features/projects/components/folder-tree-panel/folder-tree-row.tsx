@@ -2,6 +2,7 @@ import {
   DotsThreeIcon,
   FolderPlusIcon,
   FolderSimpleIcon,
+  PencilSimpleIcon,
 } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ interface FolderTreeRowProps {
   isActive: boolean
   onSelect: () => void
   onCreateInFolder: (folder: Folder) => void
+  onRenameFolder: (folder: Folder) => void
 }
 
 export function FolderTreeRow({
@@ -30,6 +32,7 @@ export function FolderTreeRow({
   isActive,
   onSelect,
   onCreateInFolder,
+  onRenameFolder,
 }: FolderTreeRowProps) {
   const canNest = depth < MAX_FOLDER_DEPTH
 
@@ -43,23 +46,31 @@ export function FolderTreeRow({
         className="flex-1"
       />
 
-      {canNest ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label={`Actions for ${folder.name}`}
-                className="shrink-0 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100 data-popup-open:opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100"
-              />
-            }
-          >
-            <DotsThreeIcon weight="bold" aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuGroup>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Actions for ${folder.name}`}
+              className="shrink-0 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100 data-popup-open:opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100"
+            />
+          }
+        >
+          <DotsThreeIcon weight="bold" aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              onClick={() => {
+                onRenameFolder(folder)
+              }}
+            >
+              <PencilSimpleIcon aria-hidden="true" />
+              Rename
+            </DropdownMenuItem>
+            {canNest ? (
               <DropdownMenuItem
                 onClick={() => {
                   onCreateInFolder(folder)
@@ -68,10 +79,10 @@ export function FolderTreeRow({
                 <FolderPlusIcon aria-hidden="true" />
                 New folder
               </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
+            ) : null}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }
