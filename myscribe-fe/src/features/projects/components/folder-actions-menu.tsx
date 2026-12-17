@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import {
   ArrowsLeftRightIcon,
   FolderPlusIcon,
@@ -9,6 +10,7 @@ import {
   ActionsMenu,
   type ActionMenuItem,
 } from '@/components/common/actions-menu'
+import type { Button } from '@/components/ui/button'
 
 import { useFolderActions } from '../context/folder-actions-context'
 import type { Folder } from '../types/folder'
@@ -16,13 +18,15 @@ import type { Folder } from '../types/folder'
 interface FolderActionsMenuProps {
   folder: Folder
   canNest: boolean
-  triggerSize?: 'icon-xs' | 'icon-sm'
+  triggerVariant?: ComponentProps<typeof Button>['variant']
+  triggerSize?: ComponentProps<typeof Button>['size']
   triggerClassName?: string
 }
 
 export function FolderActionsMenu({
   folder,
   canNest,
+  triggerVariant = 'ghost',
   triggerSize = 'icon-sm',
   triggerClassName,
 }: FolderActionsMenuProps) {
@@ -69,6 +73,7 @@ export function FolderActionsMenu({
     <ActionsMenu
       ariaLabel={`Actions for ${folder.name}`}
       items={items}
+      triggerVariant={triggerVariant}
       triggerSize={triggerSize}
       {...(triggerClassName !== undefined ? { triggerClassName } : {})}
     />

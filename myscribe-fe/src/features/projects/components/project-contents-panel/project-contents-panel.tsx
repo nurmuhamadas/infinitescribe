@@ -155,7 +155,11 @@ export function ProjectContentsPanel({
                 {activeFolder.name}
               </h2>
             </div>
-            <FolderActionsMenu folder={activeFolder} canNest={false} />
+            <FolderActionsMenu
+              folder={activeFolder}
+              canNest={false}
+              triggerVariant="outline"
+            />
           </div>
         ) : null}
       </div>

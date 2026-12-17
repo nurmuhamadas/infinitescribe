@@ -88,6 +88,7 @@ export function ProjectDetailHeader({
         </div>
         <ActionsMenu
           ariaLabel={`Actions for ${project.name}`}
+          triggerVariant="outline"
           items={[
             {
               label: 'Edit',
