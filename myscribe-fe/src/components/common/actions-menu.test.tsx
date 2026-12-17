@@ -47,4 +47,21 @@ describe('ActionsMenu', () => {
     fireEvent.click(moveItem)
     expect(onMove).not.toHaveBeenCalled()
   })
+
+  it('supports custom trigger variant, size, and children', () => {
+    render(
+      <ActionsMenu
+        ariaLabel="More options"
+        triggerVariant="outline"
+        triggerSize="icon"
+        items={[{ label: 'Edit', onSelect: vi.fn() }]}
+      >
+        <span data-testid="custom-trigger-icon">Custom</span>
+      </ActionsMenu>,
+    )
+
+    const trigger = screen.getByRole('button', { name: 'More options' })
+    expect(trigger).toHaveClass('border-border', 'size-9')
+    expect(screen.getByTestId('custom-trigger-icon')).toBeInTheDocument()
+  })
 })

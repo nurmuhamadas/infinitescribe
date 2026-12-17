@@ -22,18 +22,22 @@ export interface ActionMenuItem {
 export interface ActionsMenuProps {
   ariaLabel: string
   items: readonly ActionMenuItem[]
-  triggerSize?: 'icon-xs' | 'icon-sm'
+  triggerVariant?: ComponentProps<typeof Button>['variant']
+  triggerSize?: ComponentProps<typeof Button>['size']
   triggerClassName?: string
   align?: ComponentProps<typeof DropdownMenuContent>['align']
+  children?: ReactNode
 }
 
-/** Three-dots dropdown trigger for declarative action lists. */
+/** Dropdown trigger for declarative action lists, defaulting to a three-dots icon button. */
 export function ActionsMenu({
   ariaLabel,
   items,
+  triggerVariant = 'ghost',
   triggerSize = 'icon-sm',
   triggerClassName,
   align = 'end',
+  children,
 }: ActionsMenuProps) {
   return (
     <DropdownMenu>
@@ -41,17 +45,18 @@ export function ActionsMenu({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant={triggerVariant}
             size={triggerSize}
             aria-label={ariaLabel}
             className={cn(
-              'text-muted-foreground hover:text-foreground',
+              triggerVariant === 'ghost' &&
+                'text-muted-foreground hover:text-foreground',
               triggerClassName,
             )}
           />
         }
       >
-        <DotsThreeIcon weight="bold" aria-hidden="true" />
+        {children ?? <DotsThreeIcon weight="bold" aria-hidden="true" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
         <DropdownMenuGroup>
