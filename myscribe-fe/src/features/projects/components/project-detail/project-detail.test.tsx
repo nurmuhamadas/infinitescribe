@@ -1313,7 +1313,7 @@ describe('ProjectDetail', () => {
     ).toBeInTheDocument()
   })
 
-  it('deletes a folder from the left tree and right-panel grid and refreshes the workspace', async () => {
+  it('deletes a folder from the left tree and right-panel grid and refreshes the project detail view', async () => {
     const project = createProjectFixture({ folder_count: 2 })
     const season1 = createFolderFixture({
       id: 'f-season-1',
