@@ -1,4 +1,8 @@
-import type { Folder, FolderTreeNode } from '../types/folder'
+import {
+  MAX_FOLDER_DEPTH,
+  type Folder,
+  type FolderTreeNode,
+} from '../types/folder'
 
 const folderDateFormatter = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -170,4 +174,36 @@ export function searchFoldersInSubtree(
       Date.parse(b.node.folder.created_at) -
       Date.parse(a.node.folder.created_at),
   )
+}
+
+/**
+ * Build a validator returning a human-readable reason if moving `sourceFolder`
+ * to `(candidateParentId, candidateDepth)` is disallowed, or `null` if valid.
+ */
+export function createFolderMoveValidator(
+  sourceFolder: Folder,
+  sourceNode: FolderTreeNode | undefined,
+): (candidateParentId: string | null, candidateDepth: number) => string | null {
+  const subtreeHeight =
+    sourceNode !== undefined ? getSubtreeHeight(sourceNode) : 1
+  const descendantIds =
+    sourceNode !== undefined
+      ? collectDescendantIds(sourceNode)
+      : new Set<string>()
+
+  return (candidateParentId, candidateDepth) => {
+    if (candidateParentId === sourceFolder.id) {
+      return 'Current folder'
+    }
+    if (candidateParentId !== null && descendantIds.has(candidateParentId)) {
+      return 'Inside this folder'
+    }
+    if (candidateParentId === sourceFolder.parent_id) {
+      return 'Current location'
+    }
+    if (candidateDepth + subtreeHeight > MAX_FOLDER_DEPTH) {
+      return `Exceeds ${String(MAX_FOLDER_DEPTH)}-level limit`
+    }
+    return null
+  }
 }

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import {
   ArrowClockwiseIcon,
   StackSimpleIcon,
@@ -6,7 +7,10 @@ import {
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { getDropTargetClassName, useDroppable } from '@/lib/dnd'
+import { cn } from '@/lib/utils'
 
+import type { FolderDropData } from '../../context/folder-drag-context'
 import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
 import { FolderTreeBranch } from './folder-tree-branch'
 import { FolderTreeItemButton } from './folder-tree-item-button'
@@ -37,6 +41,11 @@ export function FolderTreePanel({
   onToggleFolder,
   onSelectFolder,
 }: FolderTreePanelProps) {
+  const treeId = useId()
+  const rootDroppable = useDroppable<FolderDropData>({
+    id: `${treeId}-root`,
+    data: { targetParentId: null, targetDepth: 0 },
+  })
   const {
     folderTree: roots,
     isPending,
@@ -86,10 +95,15 @@ export function FolderTreePanel({
         icon={StackSimpleIcon}
         label="Project root"
         isActive={isRootActive}
+        {...rootDroppable.attributes}
+        {...rootDroppable.listeners}
         onClick={() => {
           onSelectFolder(null)
         }}
-        className="w-full"
+        className={cn(
+          'w-full',
+          getDropTargetClassName(rootDroppable.dropState),
+        )}
       />
 
       {roots.length === 0 ? (

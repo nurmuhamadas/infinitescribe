@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Folder } from '../types/folder'
-import { buildFolderTree, searchFoldersInSubtree } from './folder-tree'
+import {
+  buildFolderTree,
+  createFolderMoveValidator,
+  searchFoldersInSubtree,
+} from './folder-tree'
 
 const makeFolder = (overrides: Partial<Folder> = {}): Folder => ({
   id: 'f-1',
@@ -72,5 +76,58 @@ describe('searchFoldersInSubtree', () => {
     const directMatches = searchFoldersInSubtree(s1Children, 'episode')
     expect(directMatches.map((m) => m.node.folder.id)).toEqual(['f-ep1'])
     expect(directMatches[0]?.relativePath).toBeNull()
+  })
+})
+
+describe('createFolderMoveValidator', () => {
+  it('rejects self, descendants, current parent, and targets exceeding MAX_FOLDER_DEPTH while allowing valid targets', () => {
+    const season1 = makeFolder({ id: 'f-s1', name: 'Season 1' })
+    const episode1 = makeFolder({
+      id: 'f-ep1',
+      parent_id: 'f-s1',
+      name: 'Episode 1',
+    })
+    const rawTakes = makeFolder({
+      id: 'f-raw',
+      parent_id: 'f-ep1',
+      name: 'Raw Takes',
+    })
+    const season2 = makeFolder({ id: 'f-s2', name: 'Season 2' })
+    const s2Ep1 = makeFolder({
+      id: 'f-s2-ep1',
+      parent_id: 'f-s2',
+      name: 'S2 Episode 1',
+    })
+
+    const { nodeById } = buildFolderTree([
+      season1,
+      episode1,
+      rawTakes,
+      season2,
+      s2Ep1,
+    ])
+
+    // Moving Episode 1 (subtreeHeight = 2: Episode 1 -> Raw Takes)
+    const ep1Validator = createFolderMoveValidator(
+      episode1,
+      nodeById.get(episode1.id),
+    )
+
+    expect(ep1Validator(episode1.id, 2)).toBe('Current folder')
+    expect(ep1Validator(rawTakes.id, 3)).toBe('Inside this folder')
+    expect(ep1Validator(season1.id, 1)).toBe('Current location')
+    // s2Ep1 is at depth 2; 2 + 2 = 4 > MAX_FOLDER_DEPTH (3)
+    expect(ep1Validator(s2Ep1.id, 2)).toBe('Exceeds 3-level limit')
+    // season2 is at depth 1; 1 + 2 = 3 <= 3 -> valid
+    expect(ep1Validator(season2.id, 1)).toBeNull()
+    // Project root is depth 0; 0 + 2 = 2 <= 3 -> valid
+    expect(ep1Validator(null, 0)).toBeNull()
+
+    // Moving root folder Season 1 (already at root) to root is rejected as Current location
+    const s1Validator = createFolderMoveValidator(
+      season1,
+      nodeById.get(season1.id),
+    )
+    expect(s1Validator(null, 0)).toBe('Current location')
   })
 })

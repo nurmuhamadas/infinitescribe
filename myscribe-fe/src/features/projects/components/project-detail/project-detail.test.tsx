@@ -81,6 +81,31 @@ function ProjectDetailRoute() {
   return <ProjectDetail projectId={projectId} folderId={folderId} />
 }
 
+const mockInMemoryFolderMove = (initialFolders: Folder[]) => {
+  let currentFolders = [...initialFolders]
+  vi.spyOn(fetchFoldersModule, 'fetchFolders').mockImplementation(async () =>
+    Promise.resolve(currentFolders),
+  )
+  return vi
+    .spyOn(updateFolderModule, 'updateFolder')
+    .mockImplementation(async (_projectId, variables) => {
+      const nextParentId = variables.parentId ?? null
+      const target = currentFolders.find((f) => f.id === variables.folderId)
+      if (target === undefined) {
+        throw new Error('Folder not found')
+      }
+      const updated: Folder = {
+        ...target,
+        parent_id: nextParentId,
+        updated_at: '2026-12-16T09:00:00Z',
+      }
+      currentFolders = currentFolders.map((f) =>
+        f.id === updated.id ? updated : f,
+      )
+      return Promise.resolve(updated)
+    })
+}
+
 const renderProjectDetail = (
   projectId = '0195a1b2-c3d4-7000-8000-000000000001',
   initialEntry?: string,
@@ -2236,5 +2261,224 @@ describe('ProjectDetail', () => {
     expect(
       screen.getByRole('dialog', { name: /move folder/i }),
     ).toBeInTheDocument()
+  })
+
+  it('moves a folder onto another folder and back to project root via drag-and-drop', async () => {
+    const project = createProjectFixture({ folder_count: 3 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+      created_at: '2026-12-15T10:00:00Z',
+    })
+    const episode1 = createFolderFixture({
+      id: 'f-episode-1',
+      parent_id: season1.id,
+      name: 'Episode 1',
+      created_at: '2026-12-15T11:00:00Z',
+    })
+    const archive = createFolderFixture({
+      id: 'f-archive',
+      name: 'Archive',
+      created_at: '2026-12-15T12:00:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    const updateSpy = mockInMemoryFolderMove([archive, episode1, season1])
+
+    renderProjectDetail(project.id)
+
+    const aside = await screen.findByRole('complementary', { name: /folders/i })
+    const episodeButton = within(aside).getByRole('button', {
+      name: 'Episode 1',
+    })
+    const archiveButton = within(aside).getByRole('button', {
+      name: 'Archive',
+    })
+
+    // Collapse Archive first to verify dropping into it expands it
+    fireEvent.dragStart(episodeButton)
+    expect(episodeButton).toHaveAttribute('data-dragging', 'true')
+    expect(archiveButton).toHaveAttribute('data-drop-state', 'valid')
+
+    fireEvent.dragOver(archiveButton)
+    expect(archiveButton).toHaveAttribute('data-drop-state', 'valid-over')
+
+    fireEvent.drop(archiveButton)
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(project.id, {
+        folderId: episode1.id,
+        parentId: archive.id,
+      })
+    })
+
+    // Move Episode 1 to Project root via drag-and-drop on Project root button
+    const rootButton = within(aside).getByRole('button', {
+      name: /project root/i,
+    })
+    fireEvent.dragStart(
+      within(aside).getByRole('button', { name: 'Episode 1' }),
+    )
+    fireEvent.dragOver(rootButton)
+    expect(rootButton).toHaveAttribute('data-drop-state', 'valid-over')
+    fireEvent.drop(rootButton)
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(project.id, {
+        folderId: episode1.id,
+        parentId: null,
+      })
+    })
+
+    const rootFoldersRegion = await screen.findByRole('region', {
+      name: /^folders \(3\)$/i,
+    })
+    expect(
+      within(rootFoldersRegion).getByRole('link', { name: /episode 1/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('supports dragging folder cards onto another card and rejects invalid drop targets', async () => {
+    const project = createProjectFixture({ folder_count: 5 })
+    const { season1, episode1, rawTakes } = createNestedFolderChain()
+    const archive = createFolderFixture({
+      id: 'f-archive',
+      name: 'Archive',
+      created_at: '2026-12-15T13:00:00Z',
+    })
+    const nestedArchive = createFolderFixture({
+      id: 'f-nested-archive',
+      parent_id: archive.id,
+      name: 'Nested Archive',
+      created_at: '2026-12-15T14:00:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    const updateSpy = mockInMemoryFolderMove([
+      nestedArchive,
+      archive,
+      rawTakes,
+      episode1,
+      season1,
+    ])
+
+    renderProjectDetail(project.id)
+
+    const aside = await screen.findByRole('complementary', { name: /folders/i })
+    const foldersRegion = await screen.findByRole('region', {
+      name: /^folders \(2\)$/i,
+    })
+
+    // Drag Season 1 (subtreeHeight = 3):
+    // - self (Season 1), descendants (Episode 1, Raw Takes), current parent (Project root),
+    //   and any target at depth >= 1 (Archive, Nested Archive) are all invalid
+    const season1Card = within(foldersRegion).getByRole('link', {
+      name: /season 1/i,
+    })
+    const archiveCard = within(foldersRegion).getByRole('link', {
+      name: /archive/i,
+    })
+    const episode1TreeBtn = within(aside).getByRole('button', {
+      name: 'Episode 1',
+    })
+    const rootTreeBtn = within(aside).getByRole('button', {
+      name: /project root/i,
+    })
+
+    fireEvent.dragStart(season1Card)
+    expect(archiveCard).toHaveAttribute('data-drop-state', 'invalid')
+    expect(episode1TreeBtn).toHaveAttribute('data-drop-state', 'invalid')
+    expect(rootTreeBtn).toHaveAttribute('data-drop-state', 'invalid')
+
+    fireEvent.dragOver(archiveCard)
+    expect(archiveCard).toHaveAttribute('data-drop-state', 'invalid-over')
+    fireEvent.drop(archiveCard)
+
+    fireEvent.dragStart(season1Card)
+    fireEvent.drop(episode1TreeBtn)
+
+    fireEvent.dragStart(season1Card)
+    fireEvent.drop(rootTreeBtn)
+
+    fireEvent.dragStart(season1Card)
+    fireEvent.drop(season1Card)
+
+    expect(updateSpy).not.toHaveBeenCalled()
+
+    // Drag Nested Archive (leaf at depth 2) onto Season 1 card? Season 1 is depth 1 -> 1+1=2 <= 3 (valid!)
+    // Actually let's drag Archive? Archive has subtreeHeight=2, Season 1 is depth 1 -> 1+2=3 <= 3 (valid!)
+    fireEvent.dragStart(archiveCard)
+    expect(season1Card).toHaveAttribute('data-drop-state', 'valid')
+    fireEvent.dragOver(season1Card)
+    expect(season1Card).toHaveAttribute('data-drop-state', 'valid-over')
+    fireEvent.drop(season1Card)
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(project.id, {
+        folderId: archive.id,
+        parentId: season1.id,
+      })
+    })
+  })
+
+  it('surfaces a dismissible non-destructive error alert when a drag-and-drop move returns 409 Conflict', async () => {
+    const project = createProjectFixture({ folder_count: 2 })
+    const season1 = createFolderFixture({
+      id: 'f-season-1',
+      name: 'Season 1',
+      created_at: '2026-12-15T10:00:00Z',
+    })
+    const archive = createFolderFixture({
+      id: 'f-archive',
+      name: 'Archive',
+      created_at: '2026-12-15T11:00:00Z',
+    })
+
+    vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
+    vi.spyOn(fetchFoldersModule, 'fetchFolders').mockResolvedValue([
+      archive,
+      season1,
+    ])
+    vi.spyOn(updateFolderModule, 'updateFolder').mockRejectedValue(
+      new ApiError(new Response(null, { status: 409 }), {
+        detail: 'A folder with this name already exists here',
+      }),
+    )
+
+    renderProjectDetail(project.id)
+
+    const aside = await screen.findByRole('complementary', { name: /folders/i })
+    const season1Button = within(aside).getByRole('button', {
+      name: 'Season 1',
+    })
+    const archiveButton = within(aside).getByRole('button', {
+      name: 'Archive',
+    })
+
+    fireEvent.dragStart(season1Button)
+    fireEvent.dragOver(archiveButton)
+    fireEvent.drop(archiveButton)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      'A folder with this name already exists here',
+    )
+
+    // Tree remains unchanged at root
+    const rootFoldersRegion = screen.getByRole('region', {
+      name: /^folders \(2\)$/i,
+    })
+    expect(
+      within(rootFoldersRegion).getByRole('link', { name: /season 1/i }),
+    ).toBeInTheDocument()
+    expect(
+      within(rootFoldersRegion).getByRole('link', { name: /archive/i }),
+    ).toBeInTheDocument()
+
+    // Error banner can be dismissed
+    fireEvent.click(
+      within(alert).getByRole('button', { name: /dismiss move error/i }),
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

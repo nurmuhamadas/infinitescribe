@@ -1,9 +1,12 @@
-import type { ComponentType } from 'react'
+import type { ButtonHTMLAttributes, ComponentType } from 'react'
 import type { IconProps } from '@phosphor-icons/react'
 
 import { cn } from '@/lib/utils'
 
-interface FolderTreeItemButtonProps {
+interface FolderTreeItemButtonProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'type' | 'onClick'
+> {
   icon: ComponentType<IconProps>
   label: string
   isActive: boolean
@@ -17,9 +20,11 @@ export function FolderTreeItemButton({
   isActive,
   onClick,
   className,
+  ...buttonProps
 }: FolderTreeItemButtonProps) {
   return (
     <button
+      {...buttonProps}
       type="button"
       aria-current={isActive ? 'location' : undefined}
       onClick={onClick}

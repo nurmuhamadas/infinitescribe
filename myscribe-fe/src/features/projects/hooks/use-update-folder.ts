@@ -10,6 +10,39 @@ export function useUpdateFolder(projectId: string) {
   return useMutation({
     mutationFn: (variables: UpdateFolderVariables) =>
       updateFolder(projectId, variables),
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: foldersQueryKey(projectId) })
+      const previousFolders = queryClient.getQueryData<Folder[]>(
+        foldersQueryKey(projectId),
+      )
+
+      queryClient.setQueryData<Folder[]>(
+        foldersQueryKey(projectId),
+        (current) =>
+          current?.map((folder) => {
+            if (folder.id !== variables.folderId) {
+              return folder
+            }
+            return {
+              ...folder,
+              ...(variables.name !== undefined ? { name: variables.name } : {}),
+              ...(variables.parentId !== undefined
+                ? { parent_id: variables.parentId }
+                : {}),
+            }
+          }),
+      )
+
+      return { previousFolders }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousFolders !== undefined) {
+        queryClient.setQueryData<Folder[]>(
+          foldersQueryKey(projectId),
+          context.previousFolders,
+        )
+      }
+    },
     onSuccess: async (updatedFolder) => {
       queryClient.setQueryData<Folder[]>(
         foldersQueryKey(projectId),
