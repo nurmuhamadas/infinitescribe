@@ -1,7 +1,14 @@
+import { useId } from 'react'
 import { CaretRightIcon, FolderSimpleIcon } from '@phosphor-icons/react'
 
+import { getDropTargetClassName, useDraggable, useDroppable } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
 
+import {
+  useFolderDrag,
+  type FolderDragData,
+  type FolderDropData,
+} from '../../context/folder-drag-context'
 import { MAX_FOLDER_DEPTH, type Folder } from '../../types/folder'
 import { FolderActionsMenu } from '../folder-actions-menu'
 import { FolderTreeItemButton } from './folder-tree-item-button'
@@ -28,6 +35,17 @@ export function FolderTreeRow({
   onSelect,
 }: FolderTreeRowProps) {
   const canNest = depth < MAX_FOLDER_DEPTH
+  const rowId = useId()
+  const { isPendingMove } = useFolderDrag()
+  const draggable = useDraggable<FolderDragData>({
+    id: folder.id,
+    data: { type: 'folder', folder },
+    disabled: isPendingMove,
+  })
+  const droppable = useDroppable<FolderDropData>({
+    id: `${rowId}-${folder.id}`,
+    data: { targetParentId: folder.id, targetDepth: depth },
+  })
 
   return (
     <div className="group/row relative flex items-center gap-0.5">
@@ -63,8 +81,17 @@ export function FolderTreeRow({
         icon={FolderSimpleIcon}
         label={folder.name}
         isActive={isActive}
+        {...draggable.attributes}
+        {...draggable.listeners}
+        {...(!draggable.isDragging ? droppable.attributes : {})}
+        {...droppable.listeners}
         onClick={onSelect}
-        className="flex-1"
+        className={cn(
+          'flex-1',
+          draggable.isDragging
+            ? 'opacity-50'
+            : getDropTargetClassName(droppable.dropState),
+        )}
       />
 
       <FolderActionsMenu

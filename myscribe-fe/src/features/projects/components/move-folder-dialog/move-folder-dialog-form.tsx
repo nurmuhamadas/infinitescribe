@@ -5,9 +5,9 @@ import { FormDialog } from '@/components/common/form-dialog'
 
 import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
 import { useUpdateFolder } from '../../hooks/use-update-folder'
-import { MAX_FOLDER_DEPTH, type Folder } from '../../types/folder'
+import type { Folder } from '../../types/folder'
 import { getFolderMutationErrorMessage } from '../../utils/error-message'
-import { collectDescendantIds, getSubtreeHeight } from '../../utils/folder-tree'
+import { createFolderMoveValidator } from '../../utils/folder-tree'
 import { DestinationBranch } from './destination-branch'
 import { DestinationOption } from './destination-option'
 
@@ -34,35 +34,10 @@ export function MoveFolderDialogForm({
   const updateMutation = useUpdateFolder(projectId)
   const { isPending, isError, error } = updateMutation
 
-  const { subtreeHeight, descendantIds } = useMemo(() => {
-    const node = nodeById.get(folder.id)
-    if (node === undefined) {
-      return { subtreeHeight: 1, descendantIds: new Set<string>() }
-    }
-    return {
-      subtreeHeight: getSubtreeHeight(node),
-      descendantIds: collectDescendantIds(node),
-    }
-  }, [folder.id, nodeById])
-
-  const getDisabledReason = (
-    candidateParentId: string | null,
-    candidateDepth: number,
-  ): string | null => {
-    if (candidateParentId === folder.id) {
-      return 'Current folder'
-    }
-    if (candidateParentId !== null && descendantIds.has(candidateParentId)) {
-      return 'Inside this folder'
-    }
-    if (candidateParentId === folder.parent_id) {
-      return 'Current location'
-    }
-    if (candidateDepth + subtreeHeight > MAX_FOLDER_DEPTH) {
-      return `Exceeds ${String(MAX_FOLDER_DEPTH)}-level limit`
-    }
-    return null
-  }
+  const getDisabledReason = useMemo(
+    () => createFolderMoveValidator(folder, nodeById.get(folder.id)),
+    [folder, nodeById],
+  )
 
   const handleSubmit = () => {
     if (selectedParentId === undefined) {

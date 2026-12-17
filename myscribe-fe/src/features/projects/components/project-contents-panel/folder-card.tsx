@@ -1,6 +1,14 @@
 import { FolderSimpleIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
+import { getDropTargetClassName, useDraggable, useDroppable } from '@/lib/dnd'
+import { cn } from '@/lib/utils'
+
+import {
+  useFolderDrag,
+  type FolderDragData,
+  type FolderDropData,
+} from '../../context/folder-drag-context'
 import { MAX_FOLDER_DEPTH, type FolderTreeNode } from '../../types/folder'
 import {
   formatFolderCount,
@@ -18,12 +26,31 @@ interface FolderCardProps {
 export function FolderCard({ projectId, node, relativePath }: FolderCardProps) {
   const { folder, depth, children } = node
   const canNest = depth < MAX_FOLDER_DEPTH
+  const { isPendingMove } = useFolderDrag()
+  const draggable = useDraggable<FolderDragData>({
+    id: folder.id,
+    data: { type: 'folder', folder },
+    disabled: isPendingMove,
+  })
+  const droppable = useDroppable<FolderDropData>({
+    id: `card-${folder.id}`,
+    data: { targetParentId: folder.id, targetDepth: depth },
+  })
 
   return (
     <li className="relative">
       <Link
         to={getFolderPath(projectId, folder.id)}
-        className="group flex h-full flex-col rounded-xl focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+        {...draggable.attributes}
+        {...draggable.listeners}
+        {...(!draggable.isDragging ? droppable.attributes : {})}
+        {...droppable.listeners}
+        className={cn(
+          'group flex h-full flex-col rounded-xl transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
+          draggable.isDragging
+            ? 'opacity-50'
+            : getDropTargetClassName(droppable.dropState),
+        )}
       >
         <span
           aria-hidden="true"
