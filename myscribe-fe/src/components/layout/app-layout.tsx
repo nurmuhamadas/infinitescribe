@@ -1,8 +1,4 @@
-import {
-  FolderSimpleIcon,
-  HouseIcon,
-  WaveformIcon,
-} from '@phosphor-icons/react'
+import { FolderSimpleIcon, WaveformIcon } from '@phosphor-icons/react'
 import { Link, NavLink, Outlet } from 'react-router'
 
 import { cn } from '@/lib/utils'
@@ -36,10 +32,6 @@ export function AppLayout() {
             </span>
           </Link>
           <nav aria-label="Primary" className="ml-auto flex items-center gap-1">
-            <NavLink to="/" end className={navLinkClassName}>
-              <HouseIcon className="size-4" aria-hidden="true" />
-              Overview
-            </NavLink>
             <NavLink to="/projects" className={navLinkClassName}>
               <FolderSimpleIcon className="size-4" aria-hidden="true" />
               Projects

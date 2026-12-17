@@ -1,5 +1,4 @@
 import {
-  DotsThreeIcon,
   FileTextIcon,
   FolderSimpleIcon,
   PencilSimpleIcon,
@@ -7,14 +6,7 @@ import {
 } from '@phosphor-icons/react'
 import { Link } from 'react-router'
 
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { ActionsMenu } from '@/components/common/actions-menu'
 import { cn } from '@/lib/utils'
 
 import type { Project } from '../../types/project'
@@ -63,42 +55,27 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
           </div>
         </article>
       </Link>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Actions for ${project.name}`}
-              className="absolute top-4 right-4 z-10 text-muted-foreground hover:text-foreground"
-            />
-          }
-        >
-          <DotsThreeIcon weight="bold" aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              onClick={() => {
-                onEdit?.(project)
-              }}
-            >
-              <PencilSimpleIcon aria-hidden="true" />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => {
-                onDelete?.(project)
-              }}
-            >
-              <TrashIcon aria-hidden="true" />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionsMenu
+        ariaLabel={`Actions for ${project.name}`}
+        triggerClassName="absolute top-4 right-4 z-10"
+        items={[
+          {
+            label: 'Edit',
+            icon: <PencilSimpleIcon aria-hidden="true" />,
+            onSelect: () => {
+              onEdit?.(project)
+            },
+          },
+          {
+            label: 'Delete',
+            icon: <TrashIcon aria-hidden="true" />,
+            variant: 'destructive',
+            onSelect: () => {
+              onDelete?.(project)
+            },
+          },
+        ]}
+      />
     </li>
   )
 }

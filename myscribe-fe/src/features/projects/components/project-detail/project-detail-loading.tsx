@@ -13,7 +13,6 @@ export function ProjectDetailLoading() {
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
-      <Skeleton className="h-12 w-full rounded-lg" aria-hidden="true" />
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]" aria-hidden="true">
         <Skeleton className="hidden h-56 rounded-xl lg:block" />
         <Skeleton className="h-56 rounded-xl" />

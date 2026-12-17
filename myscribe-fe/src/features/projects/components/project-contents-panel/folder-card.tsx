@@ -10,11 +10,7 @@ import {
   type FolderDropData,
 } from '../../context/folder-drag-context'
 import { MAX_FOLDER_DEPTH, type FolderTreeNode } from '../../types/folder'
-import {
-  formatFolderCount,
-  formatFolderDate,
-  getFolderPath,
-} from '../../utils/folder-tree'
+import { formatFolderCount, getFolderPath } from '../../utils/folder-tree'
 import { FolderActionsMenu } from '../folder-actions-menu'
 
 interface FolderCardProps {
@@ -79,14 +75,11 @@ export function FolderCard({ projectId, node, relativePath }: FolderCardProps) {
             </p>
           ) : null}
 
-          <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 pt-3 text-xs text-muted-foreground tabular-nums">
+          <div className="mt-auto flex items-center gap-3 border-t border-border/70 pt-3 text-xs text-muted-foreground tabular-nums">
             <span className="inline-flex items-center gap-1.5">
               <FolderSimpleIcon className="size-3.5" aria-hidden="true" />
               {formatFolderCount(children.length)}
             </span>
-            <time dateTime={folder.updated_at}>
-              {formatFolderDate(folder.updated_at)}
-            </time>
           </div>
         </article>
       </Link>
