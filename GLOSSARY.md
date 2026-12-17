@@ -19,3 +19,17 @@ _Avoid_: Subfolder, directory, group
 An audio or video recording placed inside a **Project**, either at the root or
 inside a **Folder**.
 _Avoid_: Item, asset
+
+**Transcript**:
+The text output generated from a **File**, composed of an ordered list of
+**Segments**.
+_Avoid_: Caption, subtitle (as the stored artifact)
+
+**Segment**:
+A timestamped passage of text within a **Transcript**, corresponding to a time
+range in its **File**.
+_Avoid_: Chunk, line, cue
+
+**Transcription Model**:
+A speech-to-text model used to produce a **Transcript** from a **File**.
+_Avoid_: Engine, preset
