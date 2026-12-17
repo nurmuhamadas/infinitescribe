@@ -1,12 +1,9 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowClockwiseIcon,
-  ArrowsLeftRightIcon,
   FolderSimpleDashedIcon,
   FolderSimpleIcon,
   MagnifyingGlassIcon,
-  PencilSimpleIcon,
-  TrashIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { Link } from 'react-router'
@@ -16,13 +13,9 @@ import { SearchInput } from '@/components/common/search-input'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
-import { useFolderActions } from '../../context/folder-actions-context'
 import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
-import {
-  formatFolderDate,
-  getFolderPath,
-  searchFoldersInSubtree,
-} from '../../utils/folder-tree'
+import { getFolderPath, searchFoldersInSubtree } from '../../utils/folder-tree'
+import { FolderActionsMenu } from '../folder-actions-menu'
 import { FilesSection } from './files-section'
 import { FolderBreadcrumb } from './folder-breadcrumb'
 import { FoldersSection } from './folders-section'
@@ -38,7 +31,6 @@ export function ProjectContentsPanel({
   projectName,
   activeFolderId,
 }: ProjectContentsPanelProps) {
-  const { renameFolder, moveFolder, deleteFolder } = useFolderActions()
   const {
     activeFolder,
     ancestors,
@@ -151,61 +143,19 @@ export function ProjectContentsPanel({
         />
 
         {activeFolder !== null ? (
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/80 pb-4">
-            <div className="flex min-w-0 items-start gap-3">
+          <div className="flex items-center justify-between gap-3 border-b border-border/80 pb-4">
+            <div className="flex min-w-0 items-center gap-3">
               <span
-                className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/[0.07] text-primary"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/[0.07] text-primary"
                 aria-hidden="true"
               >
                 <FolderSimpleIcon weight="duotone" className="size-4.5" />
               </span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="truncate font-heading text-xl font-semibold tracking-tight text-foreground">
-                  {activeFolder.name}
-                </h2>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  Updated {formatFolderDate(activeFolder.updated_at)}
-                </p>
-              </div>
+              <h2 className="truncate font-heading text-xl font-semibold tracking-tight text-foreground">
+                {activeFolder.name}
+              </h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  renameFolder(activeFolder)
-                }}
-              >
-                <PencilSimpleIcon data-icon="inline-start" aria-hidden="true" />
-                Rename
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  moveFolder(activeFolder)
-                }}
-              >
-                <ArrowsLeftRightIcon
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                />
-                Move
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  deleteFolder(activeFolder)
-                }}
-              >
-                <TrashIcon data-icon="inline-start" aria-hidden="true" />
-                Delete
-              </Button>
-            </div>
+            <FolderActionsMenu folder={activeFolder} canNest={false} />
           </div>
         ) : null}
       </div>

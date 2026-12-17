@@ -106,6 +106,17 @@ const mockInMemoryFolderMove = (initialFolders: Folder[]) => {
     })
 }
 
+const openActiveFolderActionsMenu = (folderName: string) => {
+  const buttons = screen.getAllByRole('button', {
+    name: `Actions for ${folderName}`,
+  })
+  const trigger = buttons[buttons.length - 1]
+  expect(trigger).toBeDefined()
+  if (trigger !== undefined) {
+    fireEvent.click(trigger)
+  }
+}
+
 const renderProjectDetail = (
   projectId = '0195a1b2-c3d4-7000-8000-000000000001',
   initialEntry?: string,
@@ -193,7 +204,7 @@ describe('ProjectDetail', () => {
     ).toHaveAttribute('href', '/projects')
   })
 
-  it('renders back link, metadata, timestamps, and counts', async () => {
+  it('renders back link, heading, and description without project metadata or timestamps', async () => {
     const project = createProjectFixture()
     vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(project)
 
@@ -213,13 +224,9 @@ describe('ProjectDetail', () => {
     expect(
       screen.getByText('Weekly interviews and transcripts.'),
     ).toBeInTheDocument()
-    expect(screen.getByText(/0 folders/i)).toBeInTheDocument()
-    expect(screen.getByText(/0 files/i)).toBeInTheDocument()
-
-    const times = document.querySelectorAll('time')
-    expect(times).toHaveLength(2)
-    expect(times[0]).toHaveAttribute('datetime', '2026-12-14T10:00:00Z')
-    expect(times[1]).toHaveAttribute('datetime', '2026-12-15T12:30:00Z')
+    expect(screen.queryByText(/0 folders/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/0 files/i)).not.toBeInTheDocument()
+    expect(document.querySelectorAll('time')).toHaveLength(0)
   })
 
   it('renders a muted "No description" fallback when description is null', async () => {
@@ -309,7 +316,10 @@ describe('ProjectDetail', () => {
 
     await screen.findByRole('heading', { name: 'Podcast Season 1' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for Podcast Season 1' }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
     expect(screen.getByLabelText('Name')).toHaveValue('Podcast Season 1')
 
     fireEvent.change(screen.getByLabelText('Name'), {
@@ -351,7 +361,10 @@ describe('ProjectDetail', () => {
 
     await screen.findByRole('heading', { name: 'Podcast Season 1' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for Podcast Season 1' }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -555,7 +568,9 @@ describe('ProjectDetail', () => {
         `/projects/${initialProject.id}/folders/${createdFolder.id}`,
       )
     })
-    expect(await screen.findByText(/1 folder/i)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Season 1' }),
+    ).toBeInTheDocument()
     // Initial mount + single post-create invalidation (no duplicate refetch)
     expect(fetchFoldersSpy).toHaveBeenCalledTimes(2)
   })
@@ -1256,7 +1271,8 @@ describe('ProjectDetail', () => {
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Season 1' }),
     ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^rename$/i }))
+    openActiveFolderActionsMenu('Season 1')
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^rename$/i }))
 
     const dialog = await screen.findByRole('dialog', { name: /rename folder/i })
     const nameInput = within(dialog).getByLabelText(/name/i)
@@ -1297,7 +1313,7 @@ describe('ProjectDetail', () => {
     ).toBeInTheDocument()
   })
 
-  it('deletes a folder from the left tree and right-panel grid and refreshes project view and folder_count', async () => {
+  it('deletes a folder from the left tree and right-panel grid and refreshes the workspace', async () => {
     const project = createProjectFixture({ folder_count: 2 })
     const season1 = createFolderFixture({
       id: 'f-season-1',
@@ -1326,7 +1342,7 @@ describe('ProjectDetail', () => {
       name: /folders/i,
     })
     await within(aside).findByRole('button', { name: 'Season 2' })
-    expect(within(aside).getByText('2')).toBeInTheDocument()
+    expect(within(aside).queryByText('2')).not.toBeInTheDocument()
 
     // Delete Season 2 from left tree overflow menu
     fireEvent.click(
@@ -1346,11 +1362,10 @@ describe('ProjectDetail', () => {
 
     await waitFor(() => {
       expect(deleteSpy).toHaveBeenCalledWith(project.id, season2.id)
-      expect(within(aside).getByText('1')).toBeInTheDocument()
+      expect(
+        within(aside).queryByRole('button', { name: 'Season 2' }),
+      ).not.toBeInTheDocument()
     })
-    expect(
-      within(aside).queryByRole('button', { name: 'Season 2' }),
-    ).not.toBeInTheDocument()
     expect(screen.getByTestId('location-pathname')).toHaveTextContent(
       `/projects/${project.id}`,
     )
@@ -1375,11 +1390,10 @@ describe('ProjectDetail', () => {
 
     await waitFor(() => {
       expect(deleteSpy).toHaveBeenCalledWith(project.id, season1.id)
-      expect(within(aside).getByText('0')).toBeInTheDocument()
+      expect(
+        screen.getByRole('region', { name: /^folders \(0\)$/i }),
+      ).toBeInTheDocument()
     })
-    expect(
-      screen.getByRole('region', { name: /^folders \(0\)$/i }),
-    ).toBeInTheDocument()
   })
 
   it('deletes the active folder from its header and navigates to its parent or project root', async () => {
@@ -1416,15 +1430,8 @@ describe('ProjectDetail', () => {
       level: 2,
       name: 'Episode 1',
     })
-    const episodeDeleteButtons = screen.getAllByRole('button', {
-      name: 'Delete',
-    })
-    const episodeHeaderDelete =
-      episodeDeleteButtons[episodeDeleteButtons.length - 1]
-    expect(episodeHeaderDelete).toBeDefined()
-    if (episodeHeaderDelete !== undefined) {
-      fireEvent.click(episodeHeaderDelete)
-    }
+    openActiveFolderActionsMenu('Episode 1')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
 
     const firstDialog = await screen.findByRole('alertdialog', {
       name: /delete folder/i,
@@ -1444,15 +1451,8 @@ describe('ProjectDetail', () => {
       level: 2,
       name: 'Season 1',
     })
-    const seasonDeleteButtons = screen.getAllByRole('button', {
-      name: 'Delete',
-    })
-    const seasonHeaderDelete =
-      seasonDeleteButtons[seasonDeleteButtons.length - 1]
-    expect(seasonHeaderDelete).toBeDefined()
-    if (seasonHeaderDelete !== undefined) {
-      fireEvent.click(seasonHeaderDelete)
-    }
+    openActiveFolderActionsMenu('Season 1')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
 
     const secondDialog = await screen.findByRole('alertdialog', {
       name: /delete folder/i,
@@ -2093,8 +2093,12 @@ describe('ProjectDetail', () => {
 
     // 3. Navigate into Season 1 and trigger Move from active Folder header
     fireEvent.click(within(aside).getByRole('button', { name: 'Season 1' }))
-    const moveHeaderBtn = await screen.findByRole('button', { name: /^move$/i })
-    fireEvent.click(moveHeaderBtn)
+    await screen.findByRole('heading', { level: 2, name: 'Season 1' })
+    openActiveFolderActionsMenu('Season 1')
+    expect(
+      screen.queryByRole('menuitem', { name: /new folder/i }),
+    ).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^move$/i }))
     const headerDialog = await screen.findByRole('dialog', {
       name: /move folder/i,
     })
@@ -2160,7 +2164,8 @@ describe('ProjectDetail', () => {
     ).toBeInTheDocument()
 
     // Move Episode 1 into Archive from the active Folder header
-    fireEvent.click(screen.getByRole('button', { name: /^move$/i }))
+    openActiveFolderActionsMenu('Episode 1')
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^move$/i }))
     const dialog = await screen.findByRole('dialog', { name: /move folder/i })
     fireEvent.click(within(dialog).getByRole('radio', { name: /archive/i }))
     fireEvent.click(within(dialog).getByRole('button', { name: /^move$/i }))
@@ -2187,7 +2192,8 @@ describe('ProjectDetail', () => {
     })
 
     // Now move Episode 1 back to Project root
-    fireEvent.click(screen.getByRole('button', { name: /^move$/i }))
+    openActiveFolderActionsMenu('Episode 1')
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^move$/i }))
     const rootDialog = await screen.findByRole('dialog', {
       name: /move folder/i,
     })

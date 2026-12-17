@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react'
 import { Link, useNavigate } from 'react-router'
 
+import { ActionsMenu } from '@/components/common/actions-menu'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Sheet,
@@ -85,30 +86,26 @@ export function ProjectDetailHeader({
             {project.description ?? 'No description'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setIsEditOpen(true)
-            }}
-          >
-            <PencilSimpleIcon data-icon="inline-start" aria-hidden="true" />
-            Edit
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            onClick={() => {
-              setIsDeleteOpen(true)
-            }}
-          >
-            <TrashIcon data-icon="inline-start" aria-hidden="true" />
-            Delete
-          </Button>
-        </div>
+        <ActionsMenu
+          ariaLabel={`Actions for ${project.name}`}
+          items={[
+            {
+              label: 'Edit',
+              icon: <PencilSimpleIcon aria-hidden="true" />,
+              onSelect: () => {
+                setIsEditOpen(true)
+              },
+            },
+            {
+              label: 'Delete',
+              icon: <TrashIcon aria-hidden="true" />,
+              variant: 'destructive',
+              onSelect: () => {
+                setIsDeleteOpen(true)
+              },
+            },
+          ]}
+        />
       </div>
 
       <CreateProjectDialog

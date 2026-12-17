@@ -18,7 +18,6 @@ import { ProjectContentsPanel } from '../project-contents-panel/project-contents
 import { ProjectsQueryError } from '../projects-query-error'
 import { ProjectDetailHeader } from './project-detail-header'
 import { ProjectDetailLoading } from './project-detail-loading'
-import { ProjectDetailMeta } from './project-detail-meta'
 import { ProjectFolderDialogs } from './project-folder-dialogs'
 
 interface ProjectDetailProps {
@@ -152,8 +151,6 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
             }
           />
 
-          <ProjectDetailMeta project={project} />
-
           <FolderDropErrorBanner />
 
           <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
@@ -161,13 +158,10 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
               aria-label="Folders"
               className="hidden rounded-xl border border-border bg-card p-4 lg:block"
             >
-              <div className="flex items-center justify-between gap-2 px-1 pb-2.5">
+              <div className="px-1 pb-2.5">
                 <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
                   Folders
                 </h2>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {project.folder_count}
-                </span>
               </div>
               <FolderTreePanel
                 {...sharedFolderTreeProps}

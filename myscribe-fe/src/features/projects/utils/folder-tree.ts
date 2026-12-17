@@ -4,13 +4,6 @@ import {
   type FolderTreeNode,
 } from '../types/folder'
 
-const folderDateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-})
-
-export const formatFolderDate = (iso: string): string =>
-  folderDateFormatter.format(new Date(iso))
-
 export const formatFolderCount = (count: number): string =>
   count === 1 ? '1 folder' : `${String(count)} folders`
 
