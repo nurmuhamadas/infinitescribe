@@ -7,7 +7,10 @@ import {
   WaveformIcon,
 } from '@phosphor-icons/react'
 
-import { ActionsMenu, type ActionMenuItem } from '@/components/common/actions-menu'
+import {
+  ActionsMenu,
+  type ActionMenuItem,
+} from '@/components/common/actions-menu'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import {

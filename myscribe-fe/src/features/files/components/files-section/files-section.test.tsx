@@ -655,10 +655,17 @@ describe('FilesSection', () => {
     expect(screen.getByText('Failed')).toBeInTheDocument()
     expect(screen.getByText('Model decode failed')).toBeInTheDocument()
 
-    // Completed file does not have a Retry actions menu
+    // Completed file row menu does not include Retry
+    fireEvent.click(
+      screen.getByRole('button', { name: /actions for clean-clip\.mp3/i }),
+    )
     expect(
-      screen.queryByRole('button', { name: /actions for clean-clip\.mp3/i }),
+      await screen.findByRole('menuitem', { name: /download file/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('menuitem', { name: /retry/i }),
     ).not.toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
 
     // Open row menu for failed file and click Retry (first attempt fails)
     fireEvent.click(
