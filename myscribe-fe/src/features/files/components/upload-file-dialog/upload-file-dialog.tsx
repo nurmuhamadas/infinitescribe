@@ -110,12 +110,16 @@ export function UploadFileDialog({
   )
   const { reset: resetUploadMutation } = uploadMutation
 
+  const clearUploadError = () => {
+    if (uploadMutation.isError) {
+      resetUploadMutation()
+    }
+  }
+
   const voiceRecorder = useVoiceRecorder({
     onRecordingComplete: (recordedFile) => {
       setValue('file', recordedFile, { shouldValidate: true })
-      if (uploadMutation.isError) {
-        resetUploadMutation()
-      }
+      clearUploadError()
     },
   })
   const { reset: resetVoiceRecorder } = voiceRecorder
@@ -198,18 +202,14 @@ export function UploadFileDialog({
 
   const handleStartRecording = () => {
     resetField('file')
-    if (uploadMutation.isError) {
-      resetUploadMutation()
-    }
+    clearUploadError()
     void voiceRecorder.startRecording()
   }
 
   const handleDiscardRecording = () => {
     voiceRecorder.clearRecording()
     resetField('file')
-    if (uploadMutation.isError) {
-      resetUploadMutation()
-    }
+    clearUploadError()
   }
 
   const locationDescription =
@@ -292,18 +292,17 @@ export function UploadFileDialog({
             onFileChange={(file) => {
               voiceRecorder.clearRecording()
               field.onChange(file)
-              if (uploadMutation.isError) {
-                resetUploadMutation()
-              }
+              clearUploadError()
             }}
-            recordingStatus={voiceRecorder.status}
-            recordingElapsedSeconds={voiceRecorder.elapsedSeconds}
-            recordedPreviewUrl={voiceRecorder.previewUrl}
-            recordingError={voiceRecorder.error}
-            onStartRecording={handleStartRecording}
-            onStopRecording={voiceRecorder.stopRecording}
-            onDiscardRecording={handleDiscardRecording}
-            onRerecord={handleStartRecording}
+            voiceRecording={{
+              status: voiceRecorder.status,
+              elapsedSeconds: voiceRecorder.elapsedSeconds,
+              previewUrl: voiceRecorder.previewUrl,
+              error: voiceRecorder.error,
+              onStart: handleStartRecording,
+              onStop: voiceRecorder.stopRecording,
+              onDiscard: handleDiscardRecording,
+            }}
           />
         )}
       />
