@@ -1,0 +1,140 @@
+import { useState } from 'react'
+import {
+  ArrowClockwiseIcon,
+  UploadSimpleIcon,
+  WarningCircleIcon,
+  WaveformIcon,
+} from '@phosphor-icons/react'
+
+import { AppState } from '@/components/common/app-state'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+
+import { useFiles } from '../../hooks/use-files'
+import { UploadFileDialog } from '../upload-file-dialog/upload-file-dialog'
+import { FilesList } from './files-list'
+
+export interface FilesSectionProps {
+  projectId: string
+  activeFolderId: string | null
+  activeFolderName?: string | null | undefined
+  searchQuery?: string | undefined
+  onFileUploaded?: (() => Promise<void> | void) | undefined
+}
+
+export function FilesSection({
+  projectId,
+  activeFolderId,
+  activeFolderName = null,
+  searchQuery = '',
+  onFileUploaded,
+}: FilesSectionProps) {
+  const [isUploadOpen, setIsUploadOpen] = useState(false)
+  const {
+    data: files,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  } = useFiles(projectId, activeFolderId)
+
+  if (searchQuery.trim() !== '') {
+    return null
+  }
+
+  const fileCount = files?.length
+
+  return (
+    <section
+      aria-labelledby="contents-files-heading"
+      className="flex flex-col gap-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2
+          id="contents-files-heading"
+          className="font-heading text-sm font-semibold tracking-tight text-foreground"
+        >
+          Files
+          {fileCount !== undefined ? (
+            <>
+              {' '}
+              <span className="font-normal text-muted-foreground tabular-nums">
+                ({fileCount})
+              </span>
+            </>
+          ) : null}
+        </h2>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            setIsUploadOpen(true)
+          }}
+        >
+          <UploadSimpleIcon data-icon="inline-start" aria-hidden="true" />
+          Upload File
+        </Button>
+      </div>
+
+      {isPending ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+        >
+          <span className="sr-only">Loading files…</span>
+          <Skeleton className="h-9 w-full" aria-hidden="true" />
+          <Skeleton className="h-9 w-full" aria-hidden="true" />
+          <Skeleton className="h-9 w-full" aria-hidden="true" />
+        </div>
+      ) : isError ? (
+        <AppState
+          role="alert"
+          icon={<WarningCircleIcon weight="duotone" />}
+          title="Could not load files"
+          description="Something went wrong while loading files for this location."
+          primaryAction={
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isFetching}
+              onClick={() => {
+                void refetch()
+              }}
+            >
+              <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
+              Retry
+            </Button>
+          }
+          className="border-dashed bg-muted/25 py-10"
+        />
+      ) : files.length > 0 ? (
+        <FilesList files={files} />
+      ) : (
+        <AppState
+          icon={<WaveformIcon weight="duotone" />}
+          title={
+            activeFolderName !== null
+              ? `No files in ${activeFolderName}`
+              : 'No files yet'
+          }
+          description={
+            activeFolderName !== null
+              ? 'Audio and video files added to this folder will appear here for transcription.'
+              : 'Audio and video files added to this project will appear here for transcription.'
+          }
+          className="border-dashed bg-muted/25 py-12"
+        />
+      )}
+
+      <UploadFileDialog
+        open={isUploadOpen}
+        onOpenChange={setIsUploadOpen}
+        projectId={projectId}
+        activeFolderId={activeFolderId}
+        activeFolderName={activeFolderName}
+        onFileUploaded={onFileUploaded}
+      />
+    </section>
+  )
+}

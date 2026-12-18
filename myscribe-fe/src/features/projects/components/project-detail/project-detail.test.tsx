@@ -9,7 +9,7 @@ import {
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError } from '@/lib/http-client'
+import { ApiError, httpClient } from '@/lib/http-client'
 
 import * as fetchFoldersModule from '../../api/fetch-folders'
 import * as fetchProjectModule from '../../api/fetch-project'
@@ -210,6 +210,13 @@ describe('ProjectDetail', () => {
     vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(
       createProjectFixture(),
     )
+    const originalGet = httpClient.get.bind(httpClient)
+    vi.spyOn(httpClient, 'get').mockImplementation((path, options) => {
+      if (/^\/projects\/[^/]+\/files$/.test(path)) {
+        return Promise.resolve([])
+      }
+      return originalGet(path, options)
+    })
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(null, { status: 204 }))
@@ -365,5 +372,79 @@ describe('ProjectDetail', () => {
       await within(aside).findByRole('button', { name: 'Recovered Folder' }),
     ).toBeInTheDocument()
     expect(foldersSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('refetches the Project after uploading a File so Project file_count stays current', async () => {
+    const projectId = '0195a1b2-c3d4-7000-8000-000000000001'
+    const fetchProjectSpy = vi
+      .spyOn(fetchProjectModule, 'fetchProject')
+      .mockResolvedValueOnce(createProjectFixture({ file_count: 0 }))
+      .mockResolvedValueOnce(createProjectFixture({ file_count: 1 }))
+
+    const uploadedFile = {
+      id: 'file-1',
+      project_id: projectId,
+      folder_id: null,
+      name: 'intro.mp3',
+      original_filename: 'intro.mp3',
+      mime_type: 'audio/mpeg',
+      size_bytes: 1024,
+      duration_seconds: 65,
+      language: 'en',
+      model_name: 'base',
+      status: 'queued',
+      progress_percent: 0,
+      error_message: null,
+      created_at: '2026-12-18T10:00:00Z',
+      updated_at: '2026-12-18T10:00:00Z',
+    }
+    let filesList: (typeof uploadedFile)[] = []
+
+    const originalGet = httpClient.get.bind(httpClient)
+    vi.spyOn(httpClient, 'get').mockImplementation((path, options) => {
+      if (path === `/projects/${projectId}/files`) {
+        return Promise.resolve(filesList)
+      }
+      if (path === '/system/capabilities') {
+        return Promise.resolve({
+          ffmpeg_available: true,
+          models: [{ name: 'base', available: true }],
+        })
+      }
+      return originalGet(path, options)
+    })
+    vi.spyOn(httpClient, 'post').mockImplementation(() => {
+      filesList = [uploadedFile]
+      return Promise.resolve(uploadedFile)
+    })
+
+    renderProjectDetail(projectId)
+
+    await screen.findByText(/no files yet/i)
+    fireEvent.click(screen.getByRole('button', { name: /upload file/i }))
+
+    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
+    const fileInput = within(dialog).getByLabelText(/audio or video file/i)
+    fireEvent.change(fileInput, {
+      target: {
+        files: [new File(['audio'], 'intro.mp3', { type: 'audio/mpeg' })],
+      },
+    })
+
+    const transcribeButton = within(dialog).getByRole('button', {
+      name: /^transcribe$/i,
+    })
+    await waitFor(() => {
+      expect(transcribeButton).toBeEnabled()
+    })
+    fireEvent.click(transcribeButton)
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(await screen.findByText('intro.mp3')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(fetchProjectSpy).toHaveBeenCalledTimes(2)
+    })
   })
 })

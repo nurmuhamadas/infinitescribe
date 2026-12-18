@@ -1,0 +1,50 @@
+export type FileLanguage = 'en' | 'id'
+
+export type FileStatus = 'queued' | 'processing' | 'completed' | 'failed'
+
+export const TRANSCRIPTION_MODELS = [
+  'tiny',
+  'base',
+  'small',
+  'medium',
+  'large-v3',
+  'large-v3-turbo',
+] as const
+
+export type TranscriptionModel = (typeof TRANSCRIPTION_MODELS)[number]
+
+export const FILE_LANGUAGE_OPTIONS: readonly {
+  value: FileLanguage
+  label: string
+}[] = [
+  { value: 'en', label: 'English' },
+  { value: 'id', label: 'Indonesian' },
+]
+
+export interface ProjectFile {
+  id: string
+  project_id: string
+  folder_id: string | null
+  name: string
+  original_filename: string
+  mime_type: string
+  size_bytes: number
+  duration_seconds: number
+  language: FileLanguage
+  model_name: TranscriptionModel
+  status: FileStatus
+  progress_percent: number
+  error_message: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ModelCapability {
+  name: TranscriptionModel
+  available: boolean
+}
+
+export interface SystemCapabilities {
+  ffmpeg_available: boolean
+  models: ModelCapability[]
+}

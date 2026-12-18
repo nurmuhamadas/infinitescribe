@@ -55,4 +55,32 @@ describe('HttpClient', () => {
 
     await expect(client.delete('/projects/missing')).rejects.toThrow(ApiError)
   })
+
+  it('sends POST requests with FormData without forcing a JSON Content-Type header', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ id: 'file-1', name: 'clip.mp3' }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    const client = new HttpClient('/api/v1')
+    const formData = new FormData()
+    formData.append('language', 'en')
+    formData.append('model_name', 'base')
+
+    const result = await client.post<{ id: string; name: string }>(
+      '/projects/p1/files',
+      formData,
+    )
+
+    expect(result).toEqual({ id: 'file-1', name: 'clip.mp3' })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchSpy.mock.calls[0] ?? []
+    expect(url).toBe('/api/v1/projects/p1/files')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(formData)
+    const headers = new Headers(init?.headers)
+    expect(headers.has('Content-Type')).toBe(false)
+    expect(headers.get('Accept')).toBe('application/json')
+  })
 })

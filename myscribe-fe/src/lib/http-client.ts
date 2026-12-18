@@ -121,7 +121,7 @@ export class HttpClient {
     return responseBody as T
   }
 
-  private sendJson<T>(
+  private sendBody<T>(
     method: 'POST' | 'PATCH',
     path: string,
     body?: unknown,
@@ -130,7 +130,10 @@ export class HttpClient {
     const requestHeaders = new Headers(options.headers)
     let serializedBody = options.body
 
-    if (body !== undefined) {
+    if (body instanceof FormData) {
+      requestHeaders.delete('Content-Type')
+      serializedBody = body
+    } else if (body !== undefined) {
       if (!requestHeaders.has('Content-Type')) {
         requestHeaders.set('Content-Type', 'application/json')
       }
@@ -154,7 +157,7 @@ export class HttpClient {
     body?: unknown,
     options: RequestOptions = {},
   ): Promise<T> {
-    return this.sendJson<T>('POST', path, body, options)
+    return this.sendBody<T>('POST', path, body, options)
   }
 
   patch<T = unknown>(
@@ -162,7 +165,7 @@ export class HttpClient {
     body?: unknown,
     options: RequestOptions = {},
   ): Promise<T> {
-    return this.sendJson<T>('PATCH', path, body, options)
+    return this.sendBody<T>('PATCH', path, body, options)
   }
 
   delete<T = void>(path: string, options: RequestOptions = {}): Promise<T> {
