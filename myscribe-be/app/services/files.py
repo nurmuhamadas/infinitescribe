@@ -1,10 +1,13 @@
 import asyncio
+import logging
 import os
 import time
+from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import UploadFile
+from fastapi import Request, UploadFile
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +23,16 @@ SUPPORTED_MEDIA_EXTENSIONS = frozenset(
     {"mp3", "wav", "m4a", "ogg", "flac", "aac", "webm", "mp4", "mov", "mkv"}
 )
 _UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1 MB
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class DeletedFileRef:
+    """Identifier and disk key for a File whose row was deleted in a transaction."""
+
+    id: UUID
+    storage_key: str
 
 
 class ProjectNotFoundError(LookupError):
@@ -220,6 +233,86 @@ async def list_files(
 
     statement = statement.order_by(File.created_at.desc(), File.id.desc())
     return list(await session.scalars(statement))
+
+
+async def get_file(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    file_id: UUID,
+) -> File:
+    """Return a single File belonging to a Project, or raise NotFoundError."""
+    if await session.get(Project, project_id) is None:
+        raise ProjectNotFoundError
+
+    file_record = await session.scalar(
+        select(File).where(File.id == file_id, File.project_id == project_id)
+    )
+    if file_record is None:
+        raise FileNotFoundError
+    return file_record
+
+
+async def rename_file(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    file_id: UUID,
+    name: str,
+) -> File:
+    """Update a File's display name without touching its stored disk key."""
+    file_record = await get_file(session, project_id=project_id, file_id=file_id)
+    file_record.name = name
+    await session.flush()
+    await session.refresh(file_record)
+    return file_record
+
+
+async def delete_file(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    file_id: UUID,
+) -> DeletedFileRef:
+    """Delete a File row (cascading Segments) and return its disk cleanup reference."""
+    file_record = await get_file(session, project_id=project_id, file_id=file_id)
+    ref = DeletedFileRef(id=file_record.id, storage_key=file_record.storage_key)
+    await session.delete(file_record)
+    await session.flush()
+    return ref
+
+
+def cleanup_deleted_files(
+    storage_dir: Path,
+    deleted_files: Iterable[DeletedFileRef],
+    *,
+    worker: object | None = None,
+) -> None:
+    """Cancel any in-flight worker jobs and remove stored media files from disk."""
+    cancel = getattr(worker, "cancel", None)
+    for ref in deleted_files:
+        if callable(cancel):
+            cancel(ref.id)
+        target_path = storage_dir / ref.storage_key
+        try:
+            target_path.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Failed to remove media file %s from disk", target_path, exc_info=True)
+
+
+def schedule_deleted_files_cleanup(
+    request: Request,
+    session: AsyncSession,
+    storage_dir: Path,
+    deleted_files: Iterable[DeletedFileRef],
+) -> None:
+    """Register a post-commit hook to cancel jobs and delete media files from disk."""
+    refs = list(deleted_files)
+    if not refs:
+        return
+    worker = getattr(request.app.state, "transcription_worker", None)
+    callbacks = session.info.setdefault("post_commit", [])
+    callbacks.append(lambda: cleanup_deleted_files(storage_dir, refs, worker=worker))
 
 
 async def retry_file(

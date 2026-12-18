@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/http-client'
 import { selectOption } from '@/test/select-option'
 
+import * as deleteFileModule from '../../api/delete-file'
+import * as downloadFileModule from '../../api/download-file'
 import * as fetchFilesModule from '../../api/fetch-files'
 import * as fetchCapabilitiesModule from '../../api/fetch-system-capabilities'
+import * as renameFileModule from '../../api/rename-file'
 import * as retryFileModule from '../../api/retry-file'
 import * as uploadFileModule from '../../api/upload-file'
 import type { ProjectFile, SystemCapabilities } from '../../types/file'
@@ -784,5 +787,191 @@ describe('FilesSection', () => {
 
     expect(await screen.findByText('65%')).toBeInTheDocument()
     expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('exposes Download, Rename, and Delete actions in any File status and triggers Download File', async () => {
+    const files: ProjectFile[] = [
+      createFileFixture({
+        id: 'f-queued',
+        name: 'queued.mp3',
+        status: 'queued',
+      }),
+      createFileFixture({
+        id: 'f-processing',
+        name: 'processing.mp3',
+        status: 'processing',
+        progress_percent: 45,
+      }),
+      createFileFixture({
+        id: 'f-completed',
+        name: 'completed.mp3',
+        status: 'completed',
+        progress_percent: 100,
+      }),
+      createFileFixture({
+        id: 'f-failed',
+        name: 'failed.mp3',
+        status: 'failed',
+      }),
+    ]
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue(files)
+    const downloadSpy = vi
+      .spyOn(downloadFileModule, 'downloadFile')
+      .mockImplementation(() => undefined)
+
+    renderFilesSection()
+
+    await screen.findByText('queued.mp3')
+
+    for (const file of files) {
+      fireEvent.click(
+        screen.getByRole('button', { name: `Actions for ${file.name}` }),
+      )
+      expect(
+        await screen.findByRole('menuitem', { name: /download file/i }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('menuitem', { name: /rename file/i }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('menuitem', { name: /delete file/i }),
+      ).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('menuitem', { name: /download file/i }))
+      expect(downloadSpy).toHaveBeenCalledWith(PROJECT_ID, file.id, file.name)
+    }
+
+    expect(downloadSpy).toHaveBeenCalledTimes(4)
+  })
+
+  it('validates, submits, and handles errors in the Rename File dialog', async () => {
+    const initialFile = createFileFixture({
+      id: 'file-rename-1',
+      name: 'raw-recording.mp3',
+      status: 'completed',
+    })
+    const renamedFile: ProjectFile = {
+      ...initialFile,
+      name: 'Episode 1 Final.mp3',
+    }
+    let storedFiles: ProjectFile[] = [initialFile]
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockImplementation(() =>
+      Promise.resolve(storedFiles),
+    )
+    const renameSpy = vi
+      .spyOn(renameFileModule, 'renameFile')
+      .mockRejectedValueOnce(
+        new ApiError(new Response(null, { status: 422 }), {
+          detail: 'File name is invalid',
+        }),
+      )
+      .mockImplementationOnce(() => {
+        storedFiles = [renamedFile]
+        return Promise.resolve(renamedFile)
+      })
+
+    renderFilesSection()
+
+    await screen.findByText('raw-recording.mp3')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for raw-recording.mp3' }),
+    )
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /rename file/i }),
+    )
+
+    const dialog = await screen.findByRole('dialog', { name: /rename file/i })
+    const nameInput = within(dialog).getByLabelText(/^name$/i)
+    expect(nameInput).toHaveValue('raw-recording.mp3')
+
+    // Client-side validation rejects blank input
+    fireEvent.change(nameInput, { target: { value: '   ' } })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /save changes/i }),
+    )
+    expect(
+      await within(dialog).findByText(/file name is required/i),
+    ).toBeInTheDocument()
+    expect(renameSpy).not.toHaveBeenCalled()
+
+    // Server error keeps dialog open with error message
+    fireEvent.change(nameInput, {
+      target: { value: '  Episode 1 Final.mp3  ' },
+    })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /save changes/i }),
+    )
+    expect(
+      await within(dialog).findByText('File name is invalid'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    // Retry succeeds, closes dialog, and refreshes list
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /save changes/i }),
+    )
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(renameSpy).toHaveBeenLastCalledWith(
+      PROJECT_ID,
+      initialFile.id,
+      'Episode 1 Final.mp3',
+    )
+    expect(await screen.findByText('Episode 1 Final.mp3')).toBeInTheDocument()
+  })
+
+  it('confirms, handles errors, and refreshes the list in the Delete File dialog', async () => {
+    const processingFile = createFileFixture({
+      id: 'file-delete-1',
+      name: 'live-interview.wav',
+      status: 'processing',
+      progress_percent: 35,
+    })
+    let storedFiles: ProjectFile[] = [processingFile]
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockImplementation(() =>
+      Promise.resolve(storedFiles),
+    )
+    const deleteSpy = vi
+      .spyOn(deleteFileModule, 'deleteFile')
+      .mockRejectedValueOnce(
+        new ApiError(new Response(null, { status: 500 }), 'Server Error'),
+      )
+      .mockImplementationOnce(() => {
+        storedFiles = []
+        return Promise.resolve()
+      })
+    const onFileDeleted = vi.fn()
+
+    renderFilesSection({ onFileDeleted })
+
+    await screen.findByText('live-interview.wav')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for live-interview.wav' }),
+    )
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /delete file/i }),
+    )
+
+    const dialog = await screen.findByRole('alertdialog', {
+      name: /delete file/i,
+    })
+    expect(dialog).toHaveTextContent(/live-interview\.wav/i)
+    expect(dialog).toHaveTextContent(/cancel/i)
+
+    // First attempt fails and keeps confirmation dialog open
+    fireEvent.click(within(dialog).getByRole('button', { name: /^delete$/i }))
+    const errorAlert = await within(dialog).findByRole('alert')
+    expect(errorAlert).toHaveTextContent(/could not delete file/i)
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    // Second attempt succeeds, closes dialog, notifies parent, and refreshes list
+    fireEvent.click(within(dialog).getByRole('button', { name: /^delete$/i }))
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+    expect(deleteSpy).toHaveBeenLastCalledWith(PROJECT_ID, processingFile.id)
+    expect(onFileDeleted).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText(/no files yet/i)).toBeInTheDocument()
   })
 })

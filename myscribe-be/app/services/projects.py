@@ -15,6 +15,7 @@ from app.models.file import File
 from app.models.folder import Folder
 from app.models.project import Project
 from app.schemas.project import ProjectSort
+from app.services.files import DeletedFileRef
 
 PROJECT_PAGE_SIZE = 12
 _CURSOR_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]+=*$")
@@ -278,11 +279,19 @@ async def update_project(
     return await _attach_counts(session, project)
 
 
-async def delete_project(session: AsyncSession, project_id: UUID) -> bool:
-    """Delete an existing Project by primary key, returning whether it existed."""
+async def delete_project(session: AsyncSession, project_id: UUID) -> list[DeletedFileRef] | None:
+    """Delete an existing Project by primary key, returning deleted File refs or None if missing."""
     project = await session.get(Project, project_id)
     if project is None:
-        return False
+        return None
+    file_rows = (
+        await session.execute(
+            select(File.id, File.storage_key).where(File.project_id == project_id)
+        )
+    ).all()
+    deleted_files = [
+        DeletedFileRef(id=file_id, storage_key=storage_key) for file_id, storage_key in file_rows
+    ]
     await session.delete(project)
     await session.flush()
-    return True
+    return deleted_files

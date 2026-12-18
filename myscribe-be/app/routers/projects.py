@@ -1,10 +1,11 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import get_db_session
+from app.core.config import Settings
+from app.dependencies import get_app_settings, get_db_session
 from app.schemas.project import (
     ProjectCreateRequest,
     ProjectListResponse,
@@ -12,6 +13,7 @@ from app.schemas.project import (
     ProjectSort,
     ProjectUpdateRequest,
 )
+from app.services.files import schedule_deleted_files_cleanup
 from app.services.projects import (
     InvalidCursorError,
     ProjectWithCounts,
@@ -112,11 +114,14 @@ async def update_project_endpoint(
 )
 async def delete_project_endpoint(
     project_id: UUID,
+    request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> None:
-    deleted = await delete_project(session, project_id)
-    if not deleted:
+    deleted_files = await delete_project(session, project_id)
+    if deleted_files is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Project not found",
         )
+    schedule_deleted_files_cleanup(request, session, settings.storage_dir, deleted_files)

@@ -1,10 +1,13 @@
 import {
   ArrowClockwiseIcon,
+  DownloadSimpleIcon,
+  PencilSimpleIcon,
+  TrashIcon,
   WarningCircleIcon,
   WaveformIcon,
 } from '@phosphor-icons/react'
 
-import { ActionsMenu } from '@/components/common/actions-menu'
+import { ActionsMenu, type ActionMenuItem } from '@/components/common/actions-menu'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import {
@@ -28,6 +31,9 @@ interface FilesListProps {
   files: ProjectFile[]
   retryingFileId?: string | null | undefined
   onRetryFile?: ((fileId: string) => void) | undefined
+  onDownload: (file: ProjectFile) => void
+  onRename: (file: ProjectFile) => void
+  onDelete: (file: ProjectFile) => void
 }
 
 const STATUS_BADGE_CLASSES: Record<FileStatus, string> = {
@@ -97,6 +103,9 @@ export function FilesList({
   files,
   retryingFileId = null,
   onRetryFile,
+  onDownload,
+  onRename,
+  onDelete,
 }: FilesListProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -121,7 +130,7 @@ export function FilesList({
             <TableHead className="px-4 text-xs text-muted-foreground">
               Status
             </TableHead>
-            <TableHead className="w-12 px-2">
+            <TableHead className="w-12 px-4 text-right text-xs text-muted-foreground">
               <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
@@ -159,22 +168,46 @@ export function FilesList({
               <TableCell className="px-4 py-3">
                 <FileStatusCell file={file} />
               </TableCell>
-              <TableCell className="px-2 py-3 text-right">
-                {file.status === 'failed' && onRetryFile !== undefined ? (
-                  <ActionsMenu
-                    ariaLabel={`Actions for ${file.name}`}
-                    items={[
-                      {
-                        label: 'Retry',
-                        icon: <ArrowClockwiseIcon aria-hidden="true" />,
-                        disabled: retryingFileId === file.id,
-                        onSelect: () => {
-                          onRetryFile(file.id)
-                        },
+              <TableCell className="px-4 py-3 text-right">
+                <ActionsMenu
+                  ariaLabel={`Actions for ${file.name}`}
+                  items={[
+                    ...(file.status === 'failed' && onRetryFile !== undefined
+                      ? [
+                          {
+                            label: 'Retry',
+                            icon: <ArrowClockwiseIcon aria-hidden="true" />,
+                            disabled: retryingFileId === file.id,
+                            onSelect: () => {
+                              onRetryFile(file.id)
+                            },
+                          } satisfies ActionMenuItem,
+                        ]
+                      : []),
+                    {
+                      label: 'Download File',
+                      icon: <DownloadSimpleIcon aria-hidden="true" />,
+                      onSelect: () => {
+                        onDownload(file)
                       },
-                    ]}
-                  />
-                ) : null}
+                    },
+                    {
+                      label: 'Rename File',
+                      icon: <PencilSimpleIcon aria-hidden="true" />,
+                      onSelect: () => {
+                        onRename(file)
+                      },
+                    },
+                    {
+                      label: 'Delete File',
+                      icon: <TrashIcon aria-hidden="true" />,
+                      variant: 'destructive',
+                      onSelect: () => {
+                        onDelete(file)
+                      },
+                    },
+                  ]}
+                />
               </TableCell>
             </TableRow>
           ))}
