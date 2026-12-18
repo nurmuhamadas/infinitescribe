@@ -5,7 +5,7 @@ import {
   LockSimpleIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -37,6 +37,7 @@ import {
 } from '../../types/file'
 import { getLanguageLabel } from '../../utils/file-format'
 import { FileDropZone } from './file-drop-zone'
+import { useVoiceRecorder } from './use-voice-recorder'
 
 export interface UploadFileDialogProps {
   open: boolean
@@ -84,6 +85,7 @@ export function UploadFileDialog({
     control,
     handleSubmit,
     reset,
+    resetField,
     setValue,
     getValues,
     formState: { isValid },
@@ -108,6 +110,16 @@ export function UploadFileDialog({
   )
   const { reset: resetUploadMutation } = uploadMutation
 
+  const voiceRecorder = useVoiceRecorder({
+    onRecordingComplete: (recordedFile) => {
+      setValue('file', recordedFile, { shouldValidate: true })
+      if (uploadMutation.isError) {
+        resetUploadMutation()
+      }
+    },
+  })
+  const { reset: resetVoiceRecorder } = voiceRecorder
+
   const orderedModels: ModelCapability[] = useMemo(() => {
     const availabilityByModel = new Map<TranscriptionModel, boolean>(
       capabilities?.models.map((item) => [item.name, item.available]) ?? [],
@@ -123,6 +135,7 @@ export function UploadFileDialog({
 
   useEffect(() => {
     if (!open) {
+      resetVoiceRecorder()
       reset(defaultValues)
       resetUploadMutation()
       return
@@ -147,9 +160,12 @@ export function UploadFileDialog({
     firstAvailableModel,
     reset,
     resetUploadMutation,
+    resetVoiceRecorder,
     getValues,
     setValue,
   ])
+
+  const selectedFile = useWatch({ control, name: 'file' })
 
   const hasAvailableModels = firstAvailableModel !== null
   const ffmpegAvailable = capabilities?.ffmpeg_available ?? false
@@ -160,11 +176,16 @@ export function UploadFileDialog({
 
   const isPrerequisitesBlocked =
     isCapabilitiesPending || isCapabilitiesError || prerequisiteWarning !== null
+  const isRecordingActive = voiceRecorder.status !== 'idle'
 
-  const isSubmitDisabled = isPrerequisitesBlocked || !isValid
+  const isSubmitDisabled =
+    isPrerequisitesBlocked ||
+    isRecordingActive ||
+    selectedFile === null ||
+    !isValid
 
   const onSubmit = (values: UploadFileValidatedValues) => {
-    if (isPrerequisitesBlocked) {
+    if (isPrerequisitesBlocked || isRecordingActive) {
       return
     }
 
@@ -173,6 +194,22 @@ export function UploadFileDialog({
         onOpenChange(false)
       },
     })
+  }
+
+  const handleStartRecording = () => {
+    resetField('file')
+    if (uploadMutation.isError) {
+      resetUploadMutation()
+    }
+    void voiceRecorder.startRecording()
+  }
+
+  const handleDiscardRecording = () => {
+    voiceRecorder.clearRecording()
+    resetField('file')
+    if (uploadMutation.isError) {
+      resetUploadMutation()
+    }
   }
 
   const locationDescription =
@@ -253,11 +290,20 @@ export function UploadFileDialog({
             validationError={fieldState.error?.message ?? null}
             disabled={uploadMutation.isPending}
             onFileChange={(file) => {
+              voiceRecorder.clearRecording()
               field.onChange(file)
               if (uploadMutation.isError) {
                 resetUploadMutation()
               }
             }}
+            recordingStatus={voiceRecorder.status}
+            recordingElapsedSeconds={voiceRecorder.elapsedSeconds}
+            recordedPreviewUrl={voiceRecorder.previewUrl}
+            recordingError={voiceRecorder.error}
+            onStartRecording={handleStartRecording}
+            onStopRecording={voiceRecorder.stopRecording}
+            onDiscardRecording={handleDiscardRecording}
+            onRerecord={handleStartRecording}
           />
         )}
       />
