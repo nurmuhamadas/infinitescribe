@@ -10,6 +10,7 @@ from app.services.media import (
     MediaProbe,
     ModelCacheInspector,
 )
+from app.services.worker import TranscriptionWorker
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -27,6 +28,18 @@ def get_model_cache_inspector(request: Request) -> ModelCacheInspector:
     """Return the local cache inspector configured for the active application."""
     settings = get_app_settings(request)
     return LocalModelCacheInspector(cache_dir=settings.whisper_cache_dir)
+
+
+def get_transcription_worker(request: Request) -> TranscriptionWorker | None:
+    """Return the active TranscriptionWorker bound to app state, if running."""
+    worker: TranscriptionWorker | None = getattr(request.app.state, "transcription_worker", None)
+    return worker
+
+
+def register_post_commit(session: AsyncSession, callback: Callable[[], None]) -> None:
+    """Register a synchronous callback to run immediately after the session commits."""
+    callbacks: list[Callable[[], None]] = session.info.setdefault("post_commit", [])
+    callbacks.append(callback)
 
 
 async def get_db_session(request: Request) -> AsyncGenerator[AsyncSession, None]:

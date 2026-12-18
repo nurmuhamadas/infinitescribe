@@ -1,11 +1,11 @@
 from typing import Annotated, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.dependencies import get_app_settings, get_db_session
+from app.dependencies import get_app_settings, get_db_session, get_transcription_worker
 from app.schemas.folder import FolderCreateRequest, FolderResponse, FolderUpdateRequest
 from app.services.files import schedule_deleted_files_cleanup
 from app.services.folders import (
@@ -21,6 +21,7 @@ from app.services.folders import (
     list_folders,
     update_folder,
 )
+from app.services.worker import TranscriptionWorker
 
 router = APIRouter(prefix="/projects/{project_id}/folders", tags=["folders"])
 
@@ -128,9 +129,9 @@ async def update_folder_endpoint(
 async def delete_folder_endpoint(
     project_id: UUID,
     folder_id: UUID,
-    request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     settings: Annotated[Settings, Depends(get_app_settings)],
+    worker: Annotated[TranscriptionWorker | None, Depends(get_transcription_worker)],
 ) -> None:
     try:
         deleted_files = await delete_folder(session, project_id, folder_id)
@@ -144,4 +145,4 @@ async def delete_folder_endpoint(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Folder not found",
         ) from exc
-    schedule_deleted_files_cleanup(request, session, settings.storage_dir, deleted_files)
+    schedule_deleted_files_cleanup(session, settings.storage_dir, deleted_files, worker=worker)
