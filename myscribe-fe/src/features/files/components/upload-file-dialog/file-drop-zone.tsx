@@ -191,9 +191,9 @@ export function FileDropZone({
           className={cn(
             'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-7 text-center transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
             isDragging
-              ? 'border-primary bg-primary/[0.06]'
+              ? 'border-primary bg-primary/6'
               : validationError !== null
-                ? 'border-destructive/60 bg-destructive/[0.03]'
+                ? 'border-destructive/60 bg-destructive/3'
                 : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/35',
             disabled && 'pointer-events-none opacity-60',
           )}

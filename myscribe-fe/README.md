@@ -42,7 +42,7 @@ pnpm preview       # serve the production build locally
 src/
 ├── assets/          # static files
 ├── components/
-│   ├── common/      # shared domain-agnostic compositions (ActionsMenu, AppState, FormDialog, ConfirmDialog, SearchInput)
+│   ├── common/      # shared domain-agnostic compositions (ActionsMenu, AppState, ConfirmDialog, FormDialog, InlineAlert, SearchInput, SelectInput)
 │   ├── layout/      # app shells
 │   └── ui/          # shadcn/ui primitives
 ├── config/          # app configuration and environment values

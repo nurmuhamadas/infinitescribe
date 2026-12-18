@@ -31,7 +31,7 @@ export function DestinationOption({
         isDisabled
           ? 'cursor-not-allowed border-transparent text-muted-foreground/60'
           : isSelected
-            ? 'border-primary/40 bg-primary/[0.08] font-medium text-primary'
+            ? 'border-primary/40 bg-primary/8 font-medium text-primary'
             : 'border-transparent text-foreground hover:bg-accent/70',
       )}
     >

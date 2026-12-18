@@ -36,7 +36,7 @@ export function ActiveVoiceRecordingCard({
   return (
     <div
       role="status"
-      className="flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/[0.04] px-4 py-4"
+      className="flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/4 px-4 py-4"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">

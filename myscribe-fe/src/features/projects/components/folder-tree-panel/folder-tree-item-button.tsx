@@ -31,7 +31,7 @@ export function FolderTreeItemButton({
       className={cn(
         'relative flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
         isActive
-          ? 'bg-primary/[0.08] font-medium text-primary before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
+          ? 'bg-primary/8 font-medium text-primary before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
           : 'text-foreground/85 hover:bg-accent/70 hover:text-foreground',
         className,
       )}

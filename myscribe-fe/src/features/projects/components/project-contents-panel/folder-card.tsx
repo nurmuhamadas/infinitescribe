@@ -50,11 +50,11 @@ export function FolderCard({ projectId, node, relativePath }: FolderCardProps) {
       >
         <span
           aria-hidden="true"
-          className="-mb-px ml-0.5 h-2 w-12 rounded-t-md border-x border-t border-border bg-muted/65 transition-colors duration-150 group-hover:border-primary/45 group-hover:bg-primary/[0.09]"
+          className="-mb-px ml-0.5 h-2 w-12 rounded-t-md border-x border-t border-border bg-muted/65 transition-colors duration-150 group-hover:border-primary/45 group-hover:bg-primary/9"
         />
         <article className="flex flex-1 flex-col rounded-xl rounded-tl-none border border-border bg-card p-4 text-card-foreground transition-colors duration-150 group-hover:border-primary/45">
           <div className="flex items-start justify-between gap-3 pr-9">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/50 text-muted-foreground transition-colors duration-150 group-hover:border-primary/20 group-hover:bg-primary/[0.08] group-hover:text-primary">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/50 text-muted-foreground transition-colors duration-150 group-hover:border-primary/20 group-hover:bg-primary/8 group-hover:text-primary">
               <FolderSimpleIcon
                 weight="duotone"
                 className="size-4.5"

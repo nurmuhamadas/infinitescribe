@@ -149,7 +149,7 @@ export function ProjectContentsPanel({
           <div className="flex items-center justify-between gap-3 border-b border-border/80 pb-4">
             <div className="flex min-w-0 items-center gap-3">
               <span
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/[0.07] text-primary"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/7 text-primary"
                 aria-hidden="true"
               >
                 <FolderSimpleIcon weight="duotone" className="size-4.5" />

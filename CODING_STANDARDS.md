@@ -68,13 +68,16 @@ state (with a fail-fast consumer hook), while keeping dialog rendering in a
 dedicated component. Keep leaf/recursive components prop-driven for their own
 data slice.
 
-### Reuse `src/components/common/` for dialogs, action menus, and search inputs
+### Reuse `src/components/common/` for shared UI compositions
 
 Build new form dialogs with `FormDialog`, confirmation/delete dialogs with
-`ConfirmDialog`, three-dots action dropdowns with `ActionsMenu`, and search
-bars with `SearchInput` from `src/components/common/` instead of duplicating
-`Dialog`/`AlertDialog` shells, pending close-blocking, inline error alerts,
-overflow menu triggers, or search input clear-button markup.
+`ConfirmDialog`, three-dots action dropdowns with `ActionsMenu`, search bars
+with `SearchInput`, select dropdowns with `SelectInput`, and status/error alerts
+with `InlineAlert` from `src/components/common/` instead of duplicating
+`Dialog`/`AlertDialog` shells, pending close-blocking, `Alert` + icon markup,
+overflow menu triggers, `Select` boilerplate, or search input clear-button
+markup. When a `src/components/ui/` composition repeats across 2+ places with
+the same structure, extract a shared wrapper into `src/components/common/`.
 
 ### Use `react-hook-form` + `zod` for forms
 
@@ -87,6 +90,12 @@ manual `useState` field validation.
 Use `src/components/ui/` primitives (for example `Table`, `Badge`, `Tabs`,
 `Select`, `Alert`) for standard UI elements instead of raw HTML markup; install
 missing primitives with `npx shadcn@latest add <name>`.
+
+### Use canonical Tailwind v4 class syntax
+
+Prefer Tailwind v4's canonical shorthand over bracketed arbitrary values when a
+built-in scale exists (for example, `bg-destructive/4` instead of
+`bg-destructive/[0.04]`, `bg-primary/8` instead of `bg-primary/[0.08]`).
 
 ## Review
 
