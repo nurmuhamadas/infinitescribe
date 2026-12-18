@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 
+import type { ProjectFile } from '@/features/files'
+
 import type { FolderDestination } from '../components/create-folder-dialog'
 import type { Folder } from '../types/folder'
 import {
@@ -23,6 +25,7 @@ export function FolderActionsProvider({
     null,
   )
   const [folderToMove, setFolderToMove] = useState<Folder | null>(null)
+  const [fileToMove, setFileToMove] = useState<ProjectFile | null>(null)
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null)
 
   const value = useMemo<FolderActionsContextValue>(
@@ -31,6 +34,7 @@ export function FolderActionsProvider({
       createFolderParent,
       renameFolderTarget,
       folderToMove,
+      fileToMove,
       folderToDelete,
       createFolder: (parent = null) => {
         onBeforeAction?.()
@@ -47,6 +51,10 @@ export function FolderActionsProvider({
         onBeforeAction?.()
         setFolderToMove(folder)
       },
+      moveFile: (file) => {
+        onBeforeAction?.()
+        setFileToMove(file)
+      },
       deleteFolder: (folder) => {
         onBeforeAction?.()
         setFolderToDelete(folder)
@@ -58,6 +66,9 @@ export function FolderActionsProvider({
       closeMoveFolder: () => {
         setFolderToMove(null)
       },
+      closeMoveFile: () => {
+        setFileToMove(null)
+      },
       closeDeleteFolder: () => {
         setFolderToDelete(null)
       },
@@ -67,6 +78,7 @@ export function FolderActionsProvider({
       createFolderParent,
       renameFolderTarget,
       folderToMove,
+      fileToMove,
       folderToDelete,
       onBeforeAction,
     ],

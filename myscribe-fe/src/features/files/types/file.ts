@@ -57,3 +57,9 @@ export interface FileStatusEvent {
   progress_percent: number
   error_message: string | null
 }
+
+export interface FileDragData {
+  type: 'file'
+  file: ProjectFile
+  [key: string]: unknown
+}

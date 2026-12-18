@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   ArrowClockwiseIcon,
   FolderSimpleDashedIcon,
@@ -13,11 +13,17 @@ import { AppState } from '@/components/common/app-state'
 import { SearchInput } from '@/components/common/search-input'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { FilesSection } from '@/features/files'
+import { FilesSection, useFiles } from '@/features/files'
 
+import { useFolderActions } from '../../context/folder-actions-context'
+import { useFolderDrag } from '../../context/folder-drag-context'
 import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
 import { projectsQueryKey } from '../../hooks/use-projects'
-import { getFolderPath, searchFoldersInSubtree } from '../../utils/folder-tree'
+import {
+  getFolderAncestors,
+  getFolderPath,
+  searchFoldersInSubtree,
+} from '../../utils/folder-tree'
 import { FolderActionsMenu } from '../folder-actions-menu'
 import { FolderBreadcrumb } from './folder-breadcrumb'
 import { FoldersSection } from './folders-section'
@@ -34,10 +40,13 @@ export function ProjectContentsPanel({
   activeFolderId,
 }: ProjectContentsPanelProps) {
   const queryClient = useQueryClient()
+  const { moveFile } = useFolderActions()
+  const { isPendingMove } = useFolderDrag()
   const {
     activeFolder,
     ancestors,
     childFolders,
+    nodeById,
     canCreateFolder,
     isFolderNotFound,
     isPending,
@@ -63,6 +72,45 @@ export function ProjectContentsPanel({
     () =>
       isSearching ? searchFoldersInSubtree(childFolders, trimmedQuery) : [],
     [childFolders, isSearching, trimmedQuery],
+  )
+  const resolvedActiveFolderId = activeFolder?.id ?? null
+  const {
+    data: searchFiles,
+    isPending: isSearchFilesPending,
+    isError: isSearchFilesError,
+  } = useFiles(projectId, resolvedActiveFolderId, trimmedQuery, {
+    enabled: isSearching,
+    refetchOnMount: false,
+    retryOnMount: false,
+  })
+  const hasMatchingFiles =
+    isSearchFilesPending || isSearchFilesError || searchFiles.length > 0
+  const showEmptySearchState =
+    isSearching && matchingFolders.length === 0 && !hasMatchingFiles
+  const getFileFolderPath = useCallback(
+    (fileFolderId: string | null): string | null => {
+      if (fileFolderId === null || fileFolderId === resolvedActiveFolderId) {
+        return null
+      }
+      const folderAncestors = getFolderAncestors(fileFolderId, nodeById)
+      if (folderAncestors.length === 0) {
+        return null
+      }
+      if (resolvedActiveFolderId === null) {
+        return folderAncestors.map((folder) => folder.name).join(' / ')
+      }
+      const activeIndex = folderAncestors.findIndex(
+        (folder) => folder.id === resolvedActiveFolderId,
+      )
+      const relative =
+        activeIndex >= 0
+          ? folderAncestors.slice(activeIndex + 1)
+          : folderAncestors
+      return relative.length > 0
+        ? relative.map((folder) => folder.name).join(' / ')
+        : null
+    },
+    [nodeById, resolvedActiveFolderId],
   )
   const searchScopeName = activeFolder?.name ?? projectName
 
@@ -174,7 +222,7 @@ export function ProjectContentsPanel({
         placeholder={`Search folders and files in ${searchScopeName}…`}
       />
 
-      {isSearching && matchingFolders.length === 0 ? (
+      {showEmptySearchState ? (
         <AppState
           icon={<MagnifyingGlassIcon weight="duotone" />}
           title="No matching folders or files"
@@ -194,7 +242,8 @@ export function ProjectContentsPanel({
         />
       ) : (
         <>
-          {canCreateFolder || (isSearching && matchingFolders.length > 0) ? (
+          {(!isSearching && canCreateFolder) ||
+          (isSearching && matchingFolders.length > 0) ? (
             <FoldersSection
               projectId={projectId}
               activeFolder={activeFolder}
@@ -208,7 +257,7 @@ export function ProjectContentsPanel({
 
           <FilesSection
             projectId={projectId}
-            activeFolderId={activeFolder?.id ?? null}
+            activeFolderId={resolvedActiveFolderId}
             activeFolderName={activeFolder?.name ?? null}
             searchQuery={trimmedQuery}
             onFileUploaded={() =>
@@ -217,6 +266,10 @@ export function ProjectContentsPanel({
             onFileDeleted={() =>
               queryClient.invalidateQueries({ queryKey: projectsQueryKey })
             }
+            onMoveFile={moveFile}
+            isDraggable
+            isDragDisabled={isPendingMove}
+            getFileFolderPath={getFileFolderPath}
           />
         </>
       )}

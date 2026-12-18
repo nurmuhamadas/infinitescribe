@@ -1,5 +1,7 @@
 import { createContext, use } from 'react'
 
+import type { ProjectFile } from '@/features/files'
+
 import type { FolderDestination } from '../components/create-folder-dialog'
 import type { Folder } from '../types/folder'
 
@@ -8,14 +10,17 @@ export interface FolderActionsContextValue {
   createFolderParent: FolderDestination | null
   renameFolderTarget: Folder | null
   folderToMove: Folder | null
+  fileToMove: ProjectFile | null
   folderToDelete: Folder | null
   createFolder: (parent?: Folder | null) => void
   renameFolder: (folder: Folder) => void
   moveFolder: (folder: Folder) => void
+  moveFile: (file: ProjectFile) => void
   deleteFolder: (folder: Folder) => void
   setCreateFolderOpen: (open: boolean) => void
   closeRenameFolder: () => void
   closeMoveFolder: () => void
+  closeMoveFile: () => void
   closeDeleteFolder: () => void
 }
 

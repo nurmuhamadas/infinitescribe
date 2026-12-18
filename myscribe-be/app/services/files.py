@@ -217,17 +217,38 @@ async def create_file(
     return file_record
 
 
+def _escape_like_pattern(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 async def list_files(
     session: AsyncSession,
     project_id: UUID,
     *,
     folder_id: UUID | None = None,
+    q: str | None = None,
 ) -> list[File]:
-    """List Files in a Project root or specified Folder, ordered newest-first."""
+    """List Files in a Project root or Folder, or search across the subtree when q is set."""
     await _ensure_project_and_folder(session, project_id, folder_id)
 
+    search_term = q.strip() if q is not None else ""
     statement = select(File).where(File.project_id == project_id)
-    if folder_id is None:
+    if search_term:
+        pattern = f"%{_escape_like_pattern(search_term)}%"
+        statement = statement.where(File.name.ilike(pattern, escape="\\"))
+        if folder_id is not None:
+            subtree = (
+                select(Folder.id)
+                .where(Folder.id == folder_id, Folder.project_id == project_id)
+                .cte(name="folder_subtree", recursive=True)
+            )
+            subtree = subtree.union_all(
+                select(Folder.id)
+                .join(subtree, Folder.parent_id == subtree.c.id)
+                .where(Folder.project_id == project_id)
+            )
+            statement = statement.where(File.folder_id.in_(select(subtree.c.id)))
+    elif folder_id is None:
         statement = statement.where(File.folder_id.is_(None))
     else:
         statement = statement.where(File.folder_id == folder_id)
@@ -251,21 +272,6 @@ async def get_file(
     )
     if file_record is None:
         raise FileNotFoundError
-    return file_record
-
-
-async def rename_file(
-    session: AsyncSession,
-    *,
-    project_id: UUID,
-    file_id: UUID,
-    name: str,
-) -> File:
-    """Update a File's display name without touching its stored disk key."""
-    file_record = await get_file(session, project_id=project_id, file_id=file_id)
-    file_record.name = name
-    await session.flush()
-    await session.refresh(file_record)
     return file_record
 
 
@@ -342,6 +348,35 @@ async def retry_file(
     file_record.status = FileStatus.QUEUED.value
     file_record.progress_percent = 0
     file_record.error_message = None
+    await session.flush()
+    await session.refresh(file_record)
+    return file_record
+
+
+async def update_file(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    file_id: UUID,
+    name: str | None = None,
+    folder_id: UUID | None = None,
+    update_folder: bool = False,
+) -> File:
+    """Rename or move an existing File within a Project."""
+    file_record = await get_file(session, project_id=project_id, file_id=file_id)
+
+    if update_folder:
+        if folder_id is not None:
+            target_folder = await session.scalar(
+                select(Folder).where(Folder.id == folder_id, Folder.project_id == project_id)
+            )
+            if target_folder is None:
+                raise FolderNotFoundError
+        file_record.folder_id = folder_id
+
+    if name is not None:
+        file_record.name = name
+
     await session.flush()
     await session.refresh(file_record)
     return file_record

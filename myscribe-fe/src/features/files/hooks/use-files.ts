@@ -6,8 +6,21 @@ import type { ProjectFile } from '../types/file'
 export const projectFilesQueryKeyPrefix = (projectId: string) =>
   ['files', projectId] as const
 
-export const filesQueryKey = (projectId: string, folderId: string | null) =>
-  [...projectFilesQueryKeyPrefix(projectId), folderId ?? 'root'] as const
+export const filesQueryKey = (
+  projectId: string,
+  folderId: string | null,
+  searchQuery = '',
+) => {
+  const trimmedQuery = searchQuery.trim()
+  return trimmedQuery !== ''
+    ? ([
+        ...projectFilesQueryKeyPrefix(projectId),
+        folderId ?? 'root',
+        'search',
+        trimmedQuery,
+      ] as const)
+    : ([...projectFilesQueryKeyPrefix(projectId), folderId ?? 'root'] as const)
+}
 
 export function patchProjectFileInCache(
   queryClient: QueryClient,
@@ -27,9 +40,28 @@ export function patchProjectFileInCache(
   )
 }
 
-export function useFiles(projectId: string, folderId: string | null) {
+export interface UseFilesOptions {
+  enabled?: boolean | undefined
+  refetchOnMount?: boolean | undefined
+  retryOnMount?: boolean | undefined
+}
+
+export function useFiles(
+  projectId: string,
+  folderId: string | null,
+  searchQuery = '',
+  options?: UseFilesOptions,
+) {
+  const trimmedQuery = searchQuery.trim()
   return useQuery({
-    queryKey: filesQueryKey(projectId, folderId),
-    queryFn: () => fetchFiles(projectId, folderId),
+    queryKey: filesQueryKey(projectId, folderId, trimmedQuery),
+    queryFn: () => fetchFiles(projectId, folderId, trimmedQuery),
+    ...(options?.enabled !== undefined ? { enabled: options.enabled } : {}),
+    ...(options?.refetchOnMount !== undefined
+      ? { refetchOnMount: options.refetchOnMount }
+      : {}),
+    ...(options?.retryOnMount !== undefined
+      ? { retryOnMount: options.retryOnMount }
+      : {}),
   })
 }

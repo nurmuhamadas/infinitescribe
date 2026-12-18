@@ -1,5 +1,7 @@
 import { createContext, use } from 'react'
 
+import type { FileDragData } from '@/features/files'
+
 import type { Folder } from '../types/folder'
 
 export interface FolderDragData {
@@ -7,6 +9,8 @@ export interface FolderDragData {
   folder: Folder
   [key: string]: unknown
 }
+
+export type ProjectDragData = FolderDragData | FileDragData
 
 export interface FolderDropData {
   targetParentId: string | null
