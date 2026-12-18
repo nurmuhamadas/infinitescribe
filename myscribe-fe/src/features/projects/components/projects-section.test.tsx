@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { selectOption } from '@/test/select-option'
+
 import { ProjectsSection } from './projects-section'
 
 const jsonResponse = (body: unknown) =>
@@ -134,13 +136,7 @@ describe('ProjectsSection', () => {
     expect(screen.getByRole('button', { name: /next/i })).toBeDisabled()
 
     const sortSelect = screen.getByRole('combobox', { name: /sort projects/i })
-    fireEvent.click(sortSelect)
-    const newestOption = await screen.findByRole('option', {
-      name: 'Newest first',
-    })
-    fireEvent.pointerDown(newestOption)
-    fireEvent.mouseUp(newestOption)
-    fireEvent.click(newestOption)
+    await selectOption(sortSelect, 'Newest first')
 
     await screen.findByText('Alpha')
     const lastUrlAfterSort = requestUrl(fetchSpy.mock.calls.at(-1)?.[0])
