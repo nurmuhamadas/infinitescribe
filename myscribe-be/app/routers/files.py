@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
@@ -28,6 +28,11 @@ from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspecto
 router = APIRouter(prefix="/projects/{project_id}/files", tags=["files"])
 
 
+def _raise_not_found(exc: ProjectNotFoundError | FolderNotFoundError) -> NoReturn:
+    detail = "Project not found" if isinstance(exc, ProjectNotFoundError) else "Folder not found"
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail) from exc
+
+
 @router.get("", summary="List files in a project root or folder")
 async def read_files(
     project_id: UUID,
@@ -36,16 +41,8 @@ async def read_files(
 ) -> list[FileResponse]:
     try:
         files = await list_files(session, project_id, folder_id=folder_id)
-    except ProjectNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        ) from exc
-    except FolderNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Folder not found",
-        ) from exc
+    except (ProjectNotFoundError, FolderNotFoundError) as exc:
+        _raise_not_found(exc)
     return [FileResponse.model_validate(item) for item in files]
 
 
@@ -74,16 +71,8 @@ async def upload_file_endpoint(
             media_probe=media_probe,
             model_inspector=model_inspector,
         )
-    except ProjectNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        ) from exc
-    except FolderNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Folder not found",
-        ) from exc
+    except (ProjectNotFoundError, FolderNotFoundError) as exc:
+        _raise_not_found(exc)
     except FileTooLargeError as exc:
         raise HTTPException(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,

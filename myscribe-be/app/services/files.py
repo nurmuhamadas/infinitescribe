@@ -94,13 +94,16 @@ async def _write_upload_chunks(
     max_size_bytes: int,
 ) -> int:
     total_bytes = 0
-    with target_path.open("wb") as out_file:
+    out_file = await asyncio.to_thread(target_path.open, "wb")
+    try:
         while chunk := await upload.read(_UPLOAD_CHUNK_SIZE):
             total_bytes += len(chunk)
             if total_bytes > max_size_bytes:
                 msg = f"File exceeds maximum allowed size of {max_size_bytes} bytes"
                 raise FileTooLargeError(msg)
-            out_file.write(chunk)
+            await asyncio.to_thread(out_file.write, chunk)
+    finally:
+        await asyncio.to_thread(out_file.close)
     return total_bytes
 
 
@@ -117,11 +120,11 @@ async def _stream_upload_to_path(
             max_size_bytes=max_size_bytes,
         )
     except Exception:
-        target_path.unlink(missing_ok=True)
+        await asyncio.to_thread(target_path.unlink, missing_ok=True)
         raise
 
     if total_bytes == 0:
-        target_path.unlink(missing_ok=True)
+        await asyncio.to_thread(target_path.unlink, missing_ok=True)
         msg = "Uploaded file is empty"
         raise InvalidMediaError(msg)
     return total_bytes
@@ -144,15 +147,16 @@ async def create_file(
     await _ensure_project_and_folder(session, project_id, folder_id)
     filename = _normalize_filename(upload.filename)
 
-    if not media_probe.is_ffmpeg_available():
+    if not await asyncio.to_thread(media_probe.is_ffmpeg_available):
         msg = "ffmpeg is required to process media uploads"
         raise FfmpegUnavailableError(msg)
 
-    if not model_inspector.available_models().get(model_name, False):
+    available_models = await asyncio.to_thread(model_inspector.available_models)
+    if not available_models.get(model_name, False):
         msg = f"Transcription model '{model_name.value}' is not available locally"
         raise ModelUnavailableError(msg)
 
-    storage_dir.mkdir(parents=True, exist_ok=True)
+    await asyncio.to_thread(storage_dir.mkdir, parents=True, exist_ok=True)
     file_id = generate_uuidv7()
     storage_key = str(file_id)
     target_path = storage_dir / storage_key
@@ -184,7 +188,7 @@ async def create_file(
         await session.flush()
         await session.refresh(file_record)
     except Exception:
-        target_path.unlink(missing_ok=True)
+        await asyncio.to_thread(target_path.unlink, missing_ok=True)
         raise
 
     return file_record
