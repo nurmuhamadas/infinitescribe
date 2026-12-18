@@ -46,6 +46,7 @@ function FileDetailRouteContent({
 
   return (
     <FileDetail
+      key={fileId}
       projectId={projectId}
       fileId={fileId}
       projectName={project?.name}

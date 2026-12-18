@@ -83,22 +83,22 @@ export function useFileEvents(projectId: string): void {
         }),
       )
 
-      patchFileDetailInCache(
-        queryClient,
-        projectId,
-        parsed.file_id,
-        (detail) => ({
-          ...detail,
-          status: parsed.status,
-          progress_percent: parsed.progress_percent,
-          error_message: parsed.error_message ?? null,
-        }),
-      )
-
       if (parsed.status === 'completed') {
         void queryClient.invalidateQueries({
           queryKey: fileDetailQueryKey(projectId, parsed.file_id),
         })
+      } else {
+        patchFileDetailInCache(
+          queryClient,
+          projectId,
+          parsed.file_id,
+          (detail) => ({
+            ...detail,
+            status: parsed.status,
+            progress_percent: parsed.progress_percent,
+            error_message: parsed.error_message ?? null,
+          }),
+        )
       }
     }
 

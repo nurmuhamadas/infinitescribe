@@ -19,8 +19,7 @@ const STATUS_LABELS: Record<FileStatus, string> = {
   failed: 'Failed',
 }
 
-export function formatDuration(durationSeconds: number): string {
-  const totalSeconds = Math.max(0, Math.round(durationSeconds))
+function formatClockSeconds(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
@@ -32,20 +31,25 @@ export function formatDuration(durationSeconds: number): string {
   return `${pad(minutes)}:${pad(seconds)}`
 }
 
+export function formatDuration(durationSeconds: number): string {
+  if (!Number.isFinite(durationSeconds) || durationSeconds < 0) {
+    return '00:00'
+  }
+  return formatClockSeconds(Math.round(durationSeconds))
+}
+
 export function formatTimestamp(secondsValue: number): string {
   if (!Number.isFinite(secondsValue) || secondsValue < 0) {
     return '00:00'
   }
-  const totalSeconds = Math.floor(secondsValue)
-  const hours = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
+  return formatClockSeconds(Math.floor(secondsValue))
+}
 
-  const pad = (value: number) => String(value).padStart(2, '0')
-  if (hours > 0) {
-    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+export function clampProgress(percent: number): number {
+  if (!Number.isFinite(percent)) {
+    return 0
   }
-  return `${pad(minutes)}:${pad(seconds)}`
+  return Math.max(0, Math.min(100, Math.round(percent)))
 }
 
 export function formatUploadedAt(isoTimestamp: string): string {

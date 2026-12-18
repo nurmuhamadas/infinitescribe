@@ -13,14 +13,7 @@ import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 
 import type { FileDetail } from '../../types/file'
-import { formatTimestamp } from '../../utils/file-format'
-
-const clampProgress = (percent: number): number => {
-  if (!Number.isFinite(percent)) {
-    return 0
-  }
-  return Math.max(0, Math.min(100, Math.round(percent)))
-}
+import { clampProgress, formatTimestamp } from '../../utils/file-format'
 
 export interface FileTranscriptPanelProps {
   file: FileDetail
