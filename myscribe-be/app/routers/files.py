@@ -43,11 +43,11 @@ def _raise_not_found(
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail) from exc
 
 
-async def _commit_and_enqueue(request: Request, session: AsyncSession, file_id: UUID) -> None:
+def _enqueue_after_commit(request: Request, session: AsyncSession, file_id: UUID) -> None:
     worker = getattr(request.app.state, "transcription_worker", None)
     if worker is not None:
-        await session.commit()
-        worker.enqueue(file_id)
+        callbacks = session.info.setdefault("post_commit", [])
+        callbacks.append(lambda: worker.enqueue(file_id))
 
 
 @router.get("", summary="List files in a project root or folder")
@@ -107,7 +107,7 @@ async def upload_file_endpoint(
             detail=str(exc),
         ) from exc
 
-    await _commit_and_enqueue(request, session, created.id)
+    _enqueue_after_commit(request, session, created.id)
 
     return FileResponse.model_validate(created)
 
@@ -129,5 +129,5 @@ async def retry_file_endpoint(
             detail=str(exc),
         ) from exc
 
-    await _commit_and_enqueue(request, session, retried.id)
+    _enqueue_after_commit(request, session, retried.id)
     return FileResponse.model_validate(retried)

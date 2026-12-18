@@ -4,6 +4,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Protocol
 
+from app.models.segment import WordTimestamp
 from app.schemas.file import FileLanguage
 from app.schemas.system import TranscriptionModel
 
@@ -20,7 +21,7 @@ class TranscribedWord:
     start: float
     end: float
 
-    def to_dict(self) -> dict[str, object]:
+    def to_dict(self) -> WordTimestamp:
         """Serialize to the JSONB shape stored on Segment.words."""
         return {
             "word": self.word,
@@ -59,16 +60,8 @@ class TranscriptionRunner(Protocol):
 class FasterWhisperTranscriptionRunner:
     """TranscriptionRunner backed by faster-whisper with word-level timestamps."""
 
-    def __init__(
-        self,
-        *,
-        cache_dir: Path | None = None,
-        device: str = "auto",
-        compute_type: str = "default",
-    ) -> None:
+    def __init__(self, *, cache_dir: Path | None = None) -> None:
         self._cache_dir = cache_dir
-        self._device = device
-        self._compute_type = compute_type
         self._models: dict[TranscriptionModel, object] = {}
         self._lock = Lock()
 
@@ -94,8 +87,8 @@ class FasterWhisperTranscriptionRunner:
             download_root = str(self._cache_dir) if self._cache_dir is not None else None
             model = WhisperModel(
                 model_source,
-                device=self._device,
-                compute_type=self._compute_type,
+                device="auto",
+                compute_type="default",
                 download_root=download_root,
                 local_files_only=True,
             )
