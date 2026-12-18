@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/lib/http-client'
 import { selectOption } from '@/test/select-option'
 
 import * as fetchFilesModule from '../../api/fetch-files'
 import * as fetchCapabilitiesModule from '../../api/fetch-system-capabilities'
+import * as retryFileModule from '../../api/retry-file'
 import * as uploadFileModule from '../../api/upload-file'
 import type { ProjectFile, SystemCapabilities } from '../../types/file'
 import { FilesSection, type FilesSectionProps } from './files-section'
@@ -71,6 +72,10 @@ const renderFilesSection = (overrides: Partial<FilesSectionProps> = {}) => {
 describe('FilesSection', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('shows a loading state while fetching files', () => {
@@ -488,5 +493,190 @@ describe('FilesSection', () => {
       folderId,
     })
     expect(await screen.findByText('episode-2.wav')).toBeInTheDocument()
+  })
+
+  it('subscribes to SSE, patches live status updates into the cache without polling, and closes on unmount', async () => {
+    const listeners = new Map<string, Set<EventListener>>()
+    const createdInstances: {
+      url: string
+      close: ReturnType<typeof vi.fn>
+      emit: (eventType: string, payload: unknown) => void
+    }[] = []
+
+    class FakeEventSource {
+      readonly url: string
+      readonly close = vi.fn()
+
+      constructor(url: string | URL) {
+        this.url = String(url)
+        createdInstances.push({
+          url: this.url,
+          close: this.close,
+          emit: (eventType: string, payload: unknown) => {
+            const event = new MessageEvent(eventType, {
+              data: JSON.stringify(payload),
+            })
+            for (const listener of listeners.get(eventType) ?? []) {
+              listener(event)
+            }
+          },
+        })
+      }
+
+      addEventListener(type: string, listener: EventListener): void {
+        const set = listeners.get(type) ?? new Set<EventListener>()
+        set.add(listener)
+        listeners.set(type, set)
+      }
+
+      removeEventListener(type: string, listener: EventListener): void {
+        listeners.get(type)?.delete(listener)
+      }
+    }
+
+    vi.stubGlobal('EventSource', FakeEventSource)
+
+    const queuedFile = createFileFixture({
+      id: 'file-live-1',
+      name: 'live-clip.mp3',
+      status: 'queued',
+      progress_percent: 0,
+      error_message: null,
+    })
+    const fetchSpy = vi
+      .spyOn(fetchFilesModule, 'fetchFiles')
+      .mockResolvedValue([queuedFile])
+
+    const { unmount } = renderFilesSection()
+
+    expect(await screen.findByText('live-clip.mp3')).toBeInTheDocument()
+    expect(screen.getByText('Queued')).toBeInTheDocument()
+    expect(createdInstances).toHaveLength(1)
+    expect(createdInstances[0]?.url).toBe(
+      `/api/v1/projects/${PROJECT_ID}/files/events`,
+    )
+
+    // Transition to processing with progress
+    createdInstances[0]?.emit('file_status', {
+      file_id: 'file-live-1',
+      project_id: PROJECT_ID,
+      folder_id: null,
+      status: 'processing',
+      progress_percent: 42,
+      error_message: null,
+    })
+
+    expect(await screen.findByText(/processing/i)).toBeInTheDocument()
+    expect(screen.getByText('42%')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '42',
+    )
+    // Zero polling: fetchFiles was only called once on initial load
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    // Progress advances live without polling
+    createdInstances[0]?.emit('file_status', {
+      file_id: 'file-live-1',
+      project_id: PROJECT_ID,
+      folder_id: null,
+      status: 'processing',
+      progress_percent: 78,
+      error_message: null,
+    })
+
+    expect(await screen.findByText('78%')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '78',
+    )
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    // Transition to completed
+    createdInstances[0]?.emit('file_status', {
+      file_id: 'file-live-1',
+      project_id: PROJECT_ID,
+      folder_id: null,
+      status: 'completed',
+      progress_percent: 100,
+      error_message: null,
+    })
+
+    expect(await screen.findByText('Completed')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    // Clean teardown on unmount
+    unmount()
+    expect(createdInstances[0]?.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('displays an error indicator on failed Files and lets the user Retry from the row menu', async () => {
+    const failedFile = createFileFixture({
+      id: 'file-failed-1',
+      name: 'broken-clip.mp3',
+      status: 'failed',
+      progress_percent: 35,
+      error_message: 'Model decode failed',
+    })
+    const completedFile = createFileFixture({
+      id: 'file-ok-1',
+      name: 'clean-clip.mp3',
+      status: 'completed',
+      progress_percent: 100,
+      error_message: null,
+    })
+    const retriedFile: ProjectFile = {
+      ...failedFile,
+      status: 'queued',
+      progress_percent: 0,
+      error_message: null,
+    }
+
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue([
+      failedFile,
+      completedFile,
+    ])
+    const retrySpy = vi
+      .spyOn(retryFileModule, 'retryFile')
+      .mockRejectedValueOnce(
+        new ApiError(new Response(null, { status: 500 }), {
+          detail: 'Worker temporarily unavailable',
+        }),
+      )
+      .mockResolvedValueOnce(retriedFile)
+
+    renderFilesSection()
+
+    expect(await screen.findByText('broken-clip.mp3')).toBeInTheDocument()
+    expect(screen.getByText('Failed')).toBeInTheDocument()
+    expect(screen.getByText('Model decode failed')).toBeInTheDocument()
+
+    // Completed file does not have a Retry actions menu
+    expect(
+      screen.queryByRole('button', { name: /actions for clean-clip\.mp3/i }),
+    ).not.toBeInTheDocument()
+
+    // Open row menu for failed file and click Retry (first attempt fails)
+    fireEvent.click(
+      screen.getByRole('button', { name: /actions for broken-clip\.mp3/i }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: /retry/i }))
+
+    const errorAlert = await screen.findByRole('alert')
+    expect(errorAlert).toHaveTextContent('Worker temporarily unavailable')
+    expect(screen.getByText('Failed')).toBeInTheDocument()
+
+    // Retry again -> succeeds and returns row to Queued
+    fireEvent.click(
+      screen.getByRole('button', { name: /actions for broken-clip\.mp3/i }),
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: /retry/i }))
+
+    expect(await screen.findByText('Queued')).toBeInTheDocument()
+    expect(screen.queryByText('Model decode failed')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(retrySpy).toHaveBeenNthCalledWith(1, PROJECT_ID, 'file-failed-1')
+    expect(retrySpy).toHaveBeenNthCalledWith(2, PROJECT_ID, 'file-failed-1')
   })
 })

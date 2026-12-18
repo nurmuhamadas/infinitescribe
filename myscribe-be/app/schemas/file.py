@@ -43,3 +43,14 @@ class FileResponse(BaseModel):
     error_message: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class FileStatusEvent(BaseModel):
+    """Server-Sent Event payload for a File status or progress update."""
+
+    file_id: UUID
+    project_id: UUID
+    folder_id: UUID | None = None
+    status: FileStatus
+    progress_percent: int
+    error_message: str | None = None

@@ -10,8 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models.file import File
 from app.models.segment import Segment
-from app.schemas.file import FileLanguage, FileStatus
+from app.schemas.file import FileLanguage, FileStatus, FileStatusEvent
 from app.schemas.system import TranscriptionModel
+from app.services.file_events import FileEventBroker
 from app.services.transcription import (
     TranscribedSegment,
     TranscriptionCancelledError,
@@ -38,10 +39,12 @@ class TranscriptionWorker:
         session_factory: async_sessionmaker[AsyncSession],
         storage_dir: Path,
         runner: TranscriptionRunner,
+        event_broker: FileEventBroker | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._storage_dir = storage_dir
         self._runner = runner
+        self._event_broker = event_broker
         self._queue: asyncio.Queue[UUID] = asyncio.Queue()
         self._queued_ids: set[UUID] = set()
         self._task: asyncio.Task[None] | None = None
@@ -110,7 +113,37 @@ class TranscriptionWorker:
             finally:
                 self._queue.task_done()
 
-    async def _update_progress(self, file_id: UUID, progress_percent: int) -> None:
+    def _publish_event(
+        self,
+        *,
+        file_id: UUID,
+        project_id: UUID,
+        folder_id: UUID | None,
+        status: FileStatus,
+        progress_percent: int,
+        error_message: str | None = None,
+    ) -> None:
+        if self._event_broker is None:
+            return
+        self._event_broker.publish(
+            FileStatusEvent(
+                file_id=file_id,
+                project_id=project_id,
+                folder_id=folder_id,
+                status=status,
+                progress_percent=progress_percent,
+                error_message=error_message,
+            )
+        )
+
+    async def _update_progress(
+        self,
+        file_id: UUID,
+        *,
+        project_id: UUID,
+        folder_id: UUID | None,
+        progress_percent: int,
+    ) -> None:
         async with self._session_factory() as session:
             await session.execute(
                 update(File)
@@ -118,6 +151,13 @@ class TranscriptionWorker:
                 .values(progress_percent=progress_percent)
             )
             await session.commit()
+        self._publish_event(
+            file_id=file_id,
+            project_id=project_id,
+            folder_id=folder_id,
+            status=FileStatus.PROCESSING,
+            progress_percent=progress_percent,
+        )
 
     async def _mark_failed(self, file_id: UUID, error_message: str) -> None:
         async with self._session_factory() as session:
@@ -126,7 +166,18 @@ class TranscriptionWorker:
                 return
             file_record.status = FileStatus.FAILED.value
             file_record.error_message = error_message
+            project_id = file_record.project_id
+            folder_id = file_record.folder_id
+            progress_percent = file_record.progress_percent
             await session.commit()
+        self._publish_event(
+            file_id=file_id,
+            project_id=project_id,
+            folder_id=folder_id,
+            status=FileStatus.FAILED,
+            progress_percent=progress_percent,
+            error_message=error_message,
+        )
 
     async def _persist_completion(
         self,
@@ -155,7 +206,16 @@ class TranscriptionWorker:
             file_record.status = FileStatus.COMPLETED.value
             file_record.progress_percent = 100
             file_record.error_message = None
+            project_id = file_record.project_id
+            folder_id = file_record.folder_id
             await session.commit()
+        self._publish_event(
+            file_id=file_id,
+            project_id=project_id,
+            folder_id=folder_id,
+            status=FileStatus.COMPLETED,
+            progress_percent=100,
+        )
 
     async def _process_file(self, file_id: UUID) -> None:
         async with self._session_factory() as session:
@@ -167,10 +227,20 @@ class TranscriptionWorker:
             file_record.error_message = None
             await session.commit()
 
+            project_id = file_record.project_id
+            folder_id = file_record.folder_id
             audio_path = self._storage_dir / file_record.storage_key
             language = FileLanguage(file_record.language)
             model_name = TranscriptionModel(file_record.model_name)
             duration_seconds = file_record.duration_seconds
+
+        self._publish_event(
+            file_id=file_id,
+            project_id=project_id,
+            folder_id=folder_id,
+            status=FileStatus.PROCESSING,
+            progress_percent=0,
+        )
 
         cancel_event = threading.Event()
         self._current_file_id = file_id
@@ -186,7 +256,12 @@ class TranscriptionWorker:
             if progress > last_progress:
                 last_progress = progress
                 future = asyncio.run_coroutine_threadsafe(
-                    self._update_progress(file_id, progress),
+                    self._update_progress(
+                        file_id,
+                        project_id=project_id,
+                        folder_id=folder_id,
+                        progress_percent=progress,
+                    ),
                     loop,
                 )
                 future.result()

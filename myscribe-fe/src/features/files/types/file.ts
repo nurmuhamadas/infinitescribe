@@ -48,3 +48,12 @@ export interface SystemCapabilities {
   ffmpeg_available: boolean
   models: ModelCapability[]
 }
+
+export interface FileStatusEvent {
+  file_id: string
+  project_id: string
+  folder_id: string | null
+  status: FileStatus
+  progress_percent: number
+  error_message: string | null
+}
