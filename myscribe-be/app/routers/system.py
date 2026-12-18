@@ -1,3 +1,4 @@
+import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -14,9 +15,10 @@ async def read_system_capabilities(
     media_probe: Annotated[MediaProbe, Depends(get_media_probe)],
     model_inspector: Annotated[ModelCacheInspector, Depends(get_model_cache_inspector)],
 ) -> SystemCapabilitiesResponse:
-    availability = model_inspector.available_models()
+    ffmpeg_available = await asyncio.to_thread(media_probe.is_ffmpeg_available)
+    availability = await asyncio.to_thread(model_inspector.available_models)
     return SystemCapabilitiesResponse(
-        ffmpeg_available=media_probe.is_ffmpeg_available(),
+        ffmpeg_available=ffmpeg_available,
         models=[
             ModelCapability(name=model, available=availability.get(model, False))
             for model in TranscriptionModel

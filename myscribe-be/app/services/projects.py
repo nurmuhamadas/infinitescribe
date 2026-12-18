@@ -247,14 +247,18 @@ async def create_project(
     return ProjectWithCounts(project=project, folder_count=0)
 
 
+async def _attach_counts(session: AsyncSession, project: Project) -> ProjectWithCounts:
+    folder_count = await _count_project_children(session, Folder, project.id)
+    file_count = await _count_project_children(session, File, project.id)
+    return ProjectWithCounts(project=project, folder_count=folder_count, file_count=file_count)
+
+
 async def get_project(session: AsyncSession, project_id: UUID) -> ProjectWithCounts | None:
     """Return a single project with its folder and file counts, or None when it does not exist."""
     project = await session.get(Project, project_id)
     if project is None:
         return None
-    folder_count = await _count_project_children(session, Folder, project_id)
-    file_count = await _count_project_children(session, File, project_id)
-    return ProjectWithCounts(project=project, folder_count=folder_count, file_count=file_count)
+    return await _attach_counts(session, project)
 
 
 async def update_project(
@@ -271,9 +275,7 @@ async def update_project(
         setattr(project, field, value)
     await session.flush()
     await session.refresh(project)
-    folder_count = await _count_project_children(session, Folder, project_id)
-    file_count = await _count_project_children(session, File, project_id)
-    return ProjectWithCounts(project=project, folder_count=folder_count, file_count=file_count)
+    return await _attach_counts(session, project)
 
 
 async def delete_project(session: AsyncSession, project_id: UUID) -> bool:
