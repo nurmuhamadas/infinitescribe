@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { StackSimpleIcon } from '@phosphor-icons/react'
 
 import { FormDialog } from '@/components/common/form-dialog'
 
@@ -8,8 +7,7 @@ import { useUpdateFolder } from '../../hooks/use-update-folder'
 import type { Folder } from '../../types/folder'
 import { getFolderMutationErrorMessage } from '../../utils/error-message'
 import { createFolderMoveValidator } from '../../utils/folder-tree'
-import { DestinationBranch } from './destination-branch'
-import { DestinationOption } from './destination-option'
+import { MoveDestinationList } from '../move-destination-list/move-destination-list'
 
 interface MoveFolderDialogFormProps {
   projectId: string
@@ -58,8 +56,6 @@ export function MoveFolderDialogForm({
     )
   }
 
-  const rootDisabledReason = getDisabledReason(null, 0)
-
   return (
     <FormDialog
       open={open}
@@ -84,33 +80,12 @@ export function MoveFolderDialogForm({
         handleSubmit()
       }}
     >
-      <div
-        role="radiogroup"
-        aria-label="Destination folder"
-        className="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-lg border border-border bg-background p-2"
-      >
-        <DestinationOption
-          label="Project root"
-          icon={StackSimpleIcon}
-          isSelected={selectedParentId === null}
-          disabledReason={rootDisabledReason}
-          onSelect={() => {
-            setSelectedParentId(null)
-          }}
-        />
-        {folderTree.length > 0 ? (
-          <div className="border-t border-border/70 pt-1">
-            <DestinationBranch
-              nodes={folderTree}
-              selectedParentId={selectedParentId}
-              getDisabledReason={getDisabledReason}
-              onSelect={(parentId) => {
-                setSelectedParentId(parentId)
-              }}
-            />
-          </div>
-        ) : null}
-      </div>
+      <MoveDestinationList
+        folderTree={folderTree}
+        selectedParentId={selectedParentId}
+        getDisabledReason={getDisabledReason}
+        onSelect={setSelectedParentId}
+      />
     </FormDialog>
   )
 }

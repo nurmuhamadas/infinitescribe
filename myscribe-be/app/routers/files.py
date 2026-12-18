@@ -35,9 +35,9 @@ from app.services.files import (
     delete_file,
     get_file,
     list_files,
-    rename_file,
     retry_file,
     schedule_deleted_files_cleanup,
+    update_file,
 )
 from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspector
 from app.services.worker import TranscriptionWorker
@@ -106,14 +106,15 @@ async def stream_file_events(
             yield ServerSentEvent(data=event, event="file_status")
 
 
-@router.get("", summary="List files in a project root or folder")
+@router.get("", summary="List or search files in a project root or folder")
 async def read_files(
     project_id: UUID,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     folder_id: UUID | None = None,
+    q: str | None = None,
 ) -> list[FileResponse]:
     try:
-        files = await list_files(session, project_id, folder_id=folder_id)
+        files = await list_files(session, project_id, folder_id=folder_id, q=q)
     except (ProjectNotFoundError, FolderNotFoundError) as exc:
         _raise_not_found(exc)
     return [FileResponse.model_validate(item) for item in files]
@@ -219,21 +220,23 @@ async def download_file_endpoint(
     )
 
 
-@router.patch("/{file_id}", summary="Rename a file")
-async def rename_file_endpoint(
+@router.patch("/{file_id}", summary="Rename or move a file within a project")
+async def update_file_endpoint(
     project_id: UUID,
     file_id: UUID,
     payload: FileUpdateRequest,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> FileResponse:
     try:
-        updated = await rename_file(
+        updated = await update_file(
             session,
             project_id=project_id,
             file_id=file_id,
             name=payload.name,
+            folder_id=payload.folder_id,
+            update_folder="folder_id" in payload.model_fields_set,
         )
-    except (ProjectNotFoundError, FileNotFoundError) as exc:
+    except (ProjectNotFoundError, FolderNotFoundError, FileNotFoundError) as exc:
         _raise_not_found(exc)
     return FileResponse.model_validate(updated)
 

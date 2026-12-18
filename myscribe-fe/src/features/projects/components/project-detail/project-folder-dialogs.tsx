@@ -3,6 +3,7 @@ import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
 import { getFolderAncestors } from '../../utils/folder-tree'
 import { CreateFolderDialog } from '../create-folder-dialog'
 import { DeleteFolderDialog } from '../delete-folder-dialog'
+import { MoveFileDialog } from '../move-file-dialog'
 import { MoveFolderDialog } from '../move-folder-dialog/move-folder-dialog'
 import { RenameFolderDialog } from '../rename-folder-dialog'
 
@@ -24,10 +25,12 @@ export function ProjectFolderDialogs({
     createFolderParent,
     renameFolderTarget,
     folderToMove,
+    fileToMove,
     folderToDelete,
     setCreateFolderOpen,
     closeRenameFolder,
     closeMoveFolder,
+    closeMoveFile,
     closeDeleteFolder,
   } = useFolderActions()
   const { nodeById, ancestors: activeAncestors } = useProjectFolderTree(
@@ -76,6 +79,19 @@ export function ProjectFolderDialogs({
         }}
         onMoved={(movedFolder) => {
           expandParentAncestors(movedFolder.parent_id)
+        }}
+      />
+      <MoveFileDialog
+        projectId={projectId}
+        file={fileToMove}
+        open={fileToMove !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeMoveFile()
+          }
+        }}
+        onMoved={(movedFile) => {
+          expandParentAncestors(movedFile.folder_id)
         }}
       />
       <DeleteFolderDialog

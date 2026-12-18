@@ -692,3 +692,200 @@ async def test_deleting_folder_and_project_cleans_up_descendant_media_files_on_d
         assert not (storage_dir / root_file_id).exists()
         assert not (storage_dir / sibling_file_id).exists()
         assert (storage_dir / other_project_file_id).is_file()
+
+
+async def test_patch_file_moves_between_root_folder_and_nested_folder(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Interviews")
+    folder_a = await _create_folder(db_session, project.id, "Season 1")
+    folder_b = await _create_folder(db_session, project.id, "Raw", parent_id=folder_a.id)
+    folder_c = await _create_folder(db_session, project.id, "Day 1", parent_id=folder_b.id)
+
+    app = _build_files_app(database_settings, db_engine, storage_dir=tmp_path / "media")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("guest.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload.status_code == 201
+        file_id = upload.json()["id"]
+
+        # Move from Project root -> Folder A
+        move_to_a = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}",
+            json={"folder_id": str(folder_a.id)},
+        )
+        assert move_to_a.status_code == 200
+        assert move_to_a.json()["folder_id"] == str(folder_a.id)
+
+        root_list = await client.get(f"{PROJECTS_PATH}/{project.id}/files")
+        folder_a_list = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            params={"folder_id": str(folder_a.id)},
+        )
+        assert root_list.json() == []
+        assert [item["id"] for item in folder_a_list.json()] == [file_id]
+
+        # Move from Folder A -> deeply nested Folder C (depth 3)
+        move_to_c = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}",
+            json={"folder_id": str(folder_c.id)},
+        )
+        assert move_to_c.status_code == 200
+        assert move_to_c.json()["folder_id"] == str(folder_c.id)
+
+        folder_c_list = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            params={"folder_id": str(folder_c.id)},
+        )
+        assert [item["id"] for item in folder_c_list.json()] == [file_id]
+
+        # Move from nested Folder C -> Project root (folder_id: null)
+        move_to_root = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}",
+            json={"folder_id": None},
+        )
+        assert move_to_root.status_code == 200
+        assert move_to_root.json()["folder_id"] is None
+
+        root_list_after = await client.get(f"{PROJECTS_PATH}/{project.id}/files")
+        assert [item["id"] for item in root_list_after.json()] == [file_id]
+
+
+async def test_patch_file_rejects_cross_project_missing_target_and_empty_payload(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Project A")
+    other_project = await _create_project(db_session, "Project B")
+    foreign_folder = await _create_folder(db_session, other_project.id, "Foreign")
+    missing_id = UUID("00000000-0000-7000-8000-000000000000")
+
+    app = _build_files_app(database_settings, db_engine, storage_dir=tmp_path / "media")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("clip.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload.status_code == 201
+        file_id = upload.json()["id"]
+
+        cross_project = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}",
+            json={"folder_id": str(foreign_folder.id)},
+        )
+        missing_folder = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}",
+            json={"folder_id": str(missing_id)},
+        )
+        missing_file = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{missing_id}",
+            json={"folder_id": None},
+        )
+        missing_project = await client.patch(
+            f"{PROJECTS_PATH}/{missing_id}/files/{file_id}",
+            json={"folder_id": None},
+        )
+        empty_payload = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}",
+            json={},
+        )
+
+    assert cross_project.status_code == 404
+    assert cross_project.json()["detail"] == "Folder not found"
+    assert missing_folder.status_code == 404
+    assert missing_folder.json()["detail"] == "Folder not found"
+    assert missing_file.status_code == 404
+    assert missing_file.json()["detail"] == "File not found"
+    assert missing_project.status_code == 404
+    assert missing_project.json()["detail"] == "Project not found"
+    assert empty_payload.status_code == 422
+
+
+async def test_list_files_subtree_search_matches_case_insensitively_within_scope(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Research")
+    other_project = await _create_project(db_session, "Other")
+    folder_interviews = await _create_folder(db_session, project.id, "Interviews")
+    folder_raw = await _create_folder(db_session, project.id, "Raw", parent_id=folder_interviews.id)
+    folder_day1 = await _create_folder(db_session, project.id, "Day 1", parent_id=folder_raw.id)
+    folder_sibling = await _create_folder(db_session, project.id, "Notes")
+
+    app = _build_files_app(database_settings, db_engine, storage_dir=tmp_path / "media")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        uploads = [
+            (project.id, None, "Kickoff_Interview.mp3"),
+            (project.id, folder_interviews.id, "interview-part-1.wav"),
+            (project.id, folder_day1.id, "Deep_INTERVIEW_100%.mp3"),
+            (project.id, folder_sibling.id, "sibling-interview.mp3"),
+            (project.id, folder_raw.id, "music-bed.mp3"),
+            (other_project.id, None, "foreign-interview.mp3"),
+        ]
+        for proj_id, fld_id, filename in uploads:
+            data = {"language": "en", "model_name": "base"}
+            if fld_id is not None:
+                data["folder_id"] = str(fld_id)
+            resp = await client.post(
+                f"{PROJECTS_PATH}/{proj_id}/files",
+                data=data,
+                files={"file": (filename, b"audio-bytes", "audio/mpeg")},
+            )
+            assert resp.status_code == 201
+
+        # Root subtree search: matches across root and all descendant folders in project
+        root_search = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            params={"q": "InTeRvIeW"},
+        )
+        assert root_search.status_code == 200
+        assert {item["name"] for item in root_search.json()} == {
+            "Kickoff_Interview.mp3",
+            "interview-part-1.wav",
+            "Deep_INTERVIEW_100%.mp3",
+            "sibling-interview.mp3",
+        }
+
+        # Folder subtree search: only current folder and its descendants (excludes root & sibling)
+        folder_search = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            params={"folder_id": str(folder_interviews.id), "q": "interview"},
+        )
+        assert folder_search.status_code == 200
+        assert {item["name"] for item in folder_search.json()} == {
+            "interview-part-1.wav",
+            "Deep_INTERVIEW_100%.mp3",
+        }
+
+        # LIKE wildcards (%, _) are treated as literals
+        wildcard_search = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            params={"q": "100%"},
+        )
+        assert wildcard_search.status_code == 200
+        assert [item["name"] for item in wildcard_search.json()] == ["Deep_INTERVIEW_100%.mp3"]
+
+        # Whitespace-only query falls back to normal non-recursive listing
+        blank_search = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            params={"q": "   "},
+        )
+        assert blank_search.status_code == 200
+        assert [item["name"] for item in blank_search.json()] == ["Kickoff_Interview.mp3"]

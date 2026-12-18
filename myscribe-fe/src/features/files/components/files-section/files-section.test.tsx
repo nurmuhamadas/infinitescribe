@@ -981,4 +981,32 @@ describe('FilesSection', () => {
     expect(onFileDeleted).toHaveBeenCalledTimes(1)
     expect(await screen.findByText(/no files yet/i)).toBeInTheDocument()
   })
+
+  it('renders Move File in the row actions menu and invokes onMoveFile when clicked', async () => {
+    const file = createFileFixture({ name: 'session-01.mp3' })
+    const onMoveFile = vi.fn()
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue([file])
+
+    renderFilesSection({ onMoveFile })
+
+    const trigger = await screen.findByRole('button', {
+      name: 'Actions for session-01.mp3',
+    })
+    fireEvent.click(trigger)
+    fireEvent.click(await screen.findByRole('menuitem', { name: /move file/i }))
+
+    expect(onMoveFile).toHaveBeenCalledWith(file)
+  })
+
+  it('passes searchQuery to fetchFiles and renders matching files while searching', async () => {
+    const matchingFile = createFileFixture({ name: 'podcast-notes.mp3' })
+    const fetchSpy = vi
+      .spyOn(fetchFilesModule, 'fetchFiles')
+      .mockResolvedValueOnce([matchingFile])
+
+    renderFilesSection({ searchQuery: 'notes' })
+
+    expect(await screen.findByText('podcast-notes.mp3')).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledWith(PROJECT_ID, null, 'notes')
+  })
 })

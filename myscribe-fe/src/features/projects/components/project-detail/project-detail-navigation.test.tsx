@@ -751,7 +751,9 @@ describe('ProjectDetail — navigation, tree, and search', () => {
     // Non-matching query displays unified empty state
     fireEvent.change(searchInput, { target: { value: 'nonexistent' } })
     expect(
-      screen.getByRole('heading', { name: /no matching folders or files/i }),
+      await screen.findByRole('heading', {
+        name: /no matching folders or files/i,
+      }),
     ).toBeInTheDocument()
 
     // Clicking clear button restores normal folder listing

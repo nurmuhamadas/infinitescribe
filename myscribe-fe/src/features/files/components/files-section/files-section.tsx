@@ -29,6 +29,10 @@ export interface FilesSectionProps {
   searchQuery?: string | undefined
   onFileUploaded?: (() => Promise<void> | void) | undefined
   onFileDeleted?: (() => Promise<void> | void) | undefined
+  onMoveFile?: ((file: ProjectFile) => void) | undefined
+  isDraggable?: boolean | undefined
+  isDragDisabled?: boolean | undefined
+  getFileFolderPath?: ((folderId: string | null) => string | null) | undefined
 }
 
 export function FilesSection({
@@ -38,11 +42,17 @@ export function FilesSection({
   searchQuery = '',
   onFileUploaded,
   onFileDeleted,
+  onMoveFile,
+  isDraggable = false,
+  isDragDisabled = false,
+  getFileFolderPath,
 }: FilesSectionProps) {
   const [isUploadOpen, setIsUploadOpen] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
   const [renamingFile, setRenamingFile] = useState<ProjectFile | null>(null)
   const [deletingFile, setDeletingFile] = useState<ProjectFile | null>(null)
+  const trimmedQuery = searchQuery.trim()
+  const isSearching = trimmedQuery !== ''
   useFileEvents(projectId)
   const retryMutation = useRetryFile(projectId)
   const {
@@ -51,7 +61,7 @@ export function FilesSection({
     isError,
     isFetching,
     refetch,
-  } = useFiles(projectId, activeFolderId)
+  } = useFiles(projectId, activeFolderId, trimmedQuery)
 
   const handleRetryFile = (fileId: string) => {
     setRetryError(null)
@@ -70,7 +80,7 @@ export function FilesSection({
     })
   }
 
-  if (searchQuery.trim() !== '') {
+  if (isSearching && !isPending && !isError && files.length === 0) {
     return null
   }
 
@@ -160,6 +170,10 @@ export function FilesSection({
           onDelete={(file) => {
             setDeletingFile(file)
           }}
+          onMoveFile={onMoveFile}
+          isDraggable={isDraggable}
+          isDragDisabled={isDragDisabled}
+          getFileFolderPath={isSearching ? getFileFolderPath : undefined}
         />
       ) : (
         <AppState

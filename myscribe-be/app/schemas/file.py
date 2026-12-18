@@ -1,8 +1,9 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.system import TranscriptionModel
 
@@ -24,11 +25,22 @@ class FileStatus(StrEnum):
 
 
 class FileUpdateRequest(BaseModel):
-    """Payload to rename an existing File's display name."""
+    """Payload to rename or move an existing File."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    name: str = Field(min_length=1, max_length=255)
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    folder_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _validate_patch_fields(self) -> Self:
+        if not self.model_fields_set:
+            msg = "At least one field must be provided"
+            raise ValueError(msg)
+        if "name" in self.model_fields_set and self.name is None:
+            msg = "File name cannot be null"
+            raise ValueError(msg)
+        return self
 
 
 class FileResponse(BaseModel):
