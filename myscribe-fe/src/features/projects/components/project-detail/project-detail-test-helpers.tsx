@@ -10,6 +10,8 @@ import {
 } from 'react-router'
 import { expect, vi } from 'vitest'
 
+import { httpClient } from '@/lib/http-client'
+
 import * as fetchFoldersModule from '../../api/fetch-folders'
 import * as updateFolderModule from '../../api/update-folder'
 import type { Folder } from '../../types/folder'
@@ -115,6 +117,16 @@ export const renderProjectDetail = (
   projectId = '0195a1b2-c3d4-7000-8000-000000000001',
   initialEntry?: string,
 ) => {
+  if (Object.getOwnPropertyDescriptor(httpClient, 'get') === undefined) {
+    const originalGet = httpClient.get.bind(httpClient)
+    vi.spyOn(httpClient, 'get').mockImplementation((path, options) => {
+      if (/^\/projects\/[^/]+\/files$/.test(path)) {
+        return Promise.resolve([])
+      }
+      return originalGet(path, options)
+    })
+  }
+
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {

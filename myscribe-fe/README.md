@@ -47,6 +47,7 @@ src/
 │   └── ui/          # shadcn/ui primitives
 ├── config/          # app configuration and environment values
 ├── features/        # domain modules
+│   ├── files/       # file upload, list, capabilities hooks, and upload dialog
 │   ├── health/      # backend liveness request, query hook, and status
 │   └── projects/    # project and folder requests, hooks, dialogs, cards, tree, and states
 ├── hooks/           # global custom hooks

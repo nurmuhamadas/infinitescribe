@@ -6,17 +6,19 @@ import {
   MagnifyingGlassIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 
 import { AppState } from '@/components/common/app-state'
 import { SearchInput } from '@/components/common/search-input'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { FilesSection } from '@/features/files'
 
 import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
+import { projectsQueryKey } from '../../hooks/use-projects'
 import { getFolderPath, searchFoldersInSubtree } from '../../utils/folder-tree'
 import { FolderActionsMenu } from '../folder-actions-menu'
-import { FilesSection } from './files-section'
 import { FolderBreadcrumb } from './folder-breadcrumb'
 import { FoldersSection } from './folders-section'
 
@@ -31,6 +33,7 @@ export function ProjectContentsPanel({
   projectName,
   activeFolderId,
 }: ProjectContentsPanelProps) {
+  const queryClient = useQueryClient()
   const {
     activeFolder,
     ancestors,
@@ -204,8 +207,13 @@ export function ProjectContentsPanel({
           ) : null}
 
           <FilesSection
-            activeFolder={activeFolder}
+            projectId={projectId}
+            activeFolderId={activeFolder?.id ?? null}
+            activeFolderName={activeFolder?.name ?? null}
             searchQuery={trimmedQuery}
+            onFileUploaded={() =>
+              queryClient.invalidateQueries({ queryKey: projectsQueryKey })
+            }
           />
         </>
       )}
