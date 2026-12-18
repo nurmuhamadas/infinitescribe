@@ -1,0 +1,593 @@
+import asyncio
+import threading
+from collections.abc import Callable
+from pathlib import Path
+from uuid import UUID
+
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+
+from app.core.config import Settings
+from app.dependencies import get_media_probe, get_model_cache_inspector
+from app.main import create_app
+from app.models.file import File
+from app.models.project import Project
+from app.models.segment import Segment
+from app.schemas.file import FileLanguage, FileStatus
+from app.schemas.system import TranscriptionModel
+from app.services.transcription import (
+    TranscribedSegment,
+    TranscribedWord,
+    TranscriptionCancelledError,
+)
+from tests.test_files import StubMediaProbe, StubModelCacheInspector
+
+pytestmark = pytest.mark.database
+
+PROJECTS_PATH = "/api/v1/projects"
+
+
+class FakeTranscriptionRunner:
+    """Deterministic TranscriptionRunner for worker integration tests."""
+
+    def __init__(self, segments: list[TranscribedSegment] | None = None) -> None:
+        self._segments = segments if segments is not None else []
+        self.calls: list[tuple[Path, FileLanguage, TranscriptionModel]] = []
+
+    def transcribe(
+        self,
+        audio_path: Path,
+        *,
+        language: FileLanguage,
+        model_name: TranscriptionModel,
+        on_segment: Callable[[TranscribedSegment], None] | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
+    ) -> list[TranscribedSegment]:
+        self.calls.append((audio_path, language, model_name))
+        results: list[TranscribedSegment] = []
+        for segment in self._segments:
+            if is_cancelled is not None and is_cancelled():
+                break
+            results.append(segment)
+            if on_segment is not None:
+                on_segment(segment)
+        return results
+
+
+def _build_worker_app(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    *,
+    storage_dir: Path,
+    runner: FakeTranscriptionRunner,
+    duration_seconds: float = 10.0,
+) -> FastAPI:
+    settings = Settings(db_name=database_settings.db_name, storage_dir=storage_dir)
+    app = create_app(settings, transcription_runner=runner)
+    app.state.session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
+    app.dependency_overrides[get_media_probe] = lambda: StubMediaProbe(
+        duration_seconds=duration_seconds
+    )
+    app.dependency_overrides[get_model_cache_inspector] = lambda: StubModelCacheInspector()
+    return app
+
+
+async def _create_project(session: AsyncSession, name: str = "Interview") -> Project:
+    project = Project(name=name)
+    session.add(project)
+    await session.commit()
+    await session.refresh(project)
+    return project
+
+
+async def _wait_for_file_status(
+    client: AsyncClient,
+    project_id: UUID,
+    file_id: str,
+    expected_statuses: set[str],
+    *,
+    timeout_seconds: float = 5.0,
+) -> dict[str, object]:
+    deadline = asyncio.get_running_loop().time() + timeout_seconds
+    while asyncio.get_running_loop().time() < deadline:
+        response = await client.get(f"{PROJECTS_PATH}/{project_id}/files")
+        assert response.status_code == 200
+        for item in response.json():
+            if item["id"] == file_id and item["status"] in expected_statuses:
+                return dict(item)
+        await asyncio.sleep(0.02)
+    msg = f"Timed out waiting for file {file_id} to reach {expected_statuses}"
+    raise TimeoutError(msg)
+
+
+async def test_worker_processes_queued_file_and_persists_segments_and_words(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    segments = [
+        TranscribedSegment(
+            position=0,
+            start_seconds=0.0,
+            end_seconds=4.0,
+            text="Hello world.",
+            words=[
+                TranscribedWord(word="Hello", start=0.0, end=1.5),
+                TranscribedWord(word=" world.", start=1.6, end=4.0),
+            ],
+        ),
+        TranscribedSegment(
+            position=1,
+            start_seconds=4.5,
+            end_seconds=10.0,
+            text="Testing one two.",
+            words=[
+                TranscribedWord(word="Testing", start=4.5, end=6.0),
+                TranscribedWord(word=" one", start=6.1, end=7.5),
+                TranscribedWord(word=" two.", start=7.6, end=10.0),
+            ],
+        ),
+    ]
+    runner = FakeTranscriptionRunner(segments=segments)
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        runner=runner,
+        duration_seconds=10.0,
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("clip.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload.status_code == 201
+        file_id = upload.json()["id"]
+
+        completed = await _wait_for_file_status(client, project.id, file_id, {"completed"})
+        assert completed["progress_percent"] == 100
+        assert completed["error_message"] is None
+
+    stored_segments = list(
+        await db_session.scalars(
+            select(Segment).where(Segment.file_id == UUID(file_id)).order_by(Segment.position.asc())
+        )
+    )
+    assert len(stored_segments) == 2
+    assert stored_segments[0].position == 0
+    assert stored_segments[0].start_seconds == 0.0
+    assert stored_segments[0].end_seconds == 4.0
+    assert stored_segments[0].text == "Hello world."
+    assert stored_segments[0].is_edited is False
+    assert stored_segments[0].words == [
+        {"word": "Hello", "start": 0.0, "end": 1.5},
+        {"word": " world.", "start": 1.6, "end": 4.0},
+    ]
+    assert stored_segments[1].position == 1
+    assert stored_segments[1].text == "Testing one two."
+
+
+async def test_worker_runs_jobs_sequentially_and_updates_progress_in_flight(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    first_mid_segment_emitted = threading.Event()
+    release_first_job = threading.Event()
+    active_jobs = 0
+    max_concurrent_jobs = 0
+    lock = threading.Lock()
+
+    class SequentialCheckingRunner:
+        def transcribe(
+            self,
+            audio_path: Path,
+            *,
+            language: FileLanguage,  # noqa: ARG002
+            model_name: TranscriptionModel,  # noqa: ARG002
+            on_segment: Callable[[TranscribedSegment], None] | None = None,
+            is_cancelled: Callable[[], bool] | None = None,  # noqa: ARG002
+        ) -> list[TranscribedSegment]:
+            nonlocal active_jobs, max_concurrent_jobs
+            with lock:
+                active_jobs += 1
+                max_concurrent_jobs = max(max_concurrent_jobs, active_jobs)
+            try:
+                seg1 = TranscribedSegment(
+                    position=0,
+                    start_seconds=0.0,
+                    end_seconds=5.0,
+                    text=f"First half of {audio_path.name}",
+                    words=[TranscribedWord(word="First", start=0.0, end=5.0)],
+                )
+                if on_segment is not None:
+                    on_segment(seg1)
+                if not first_mid_segment_emitted.is_set():
+                    first_mid_segment_emitted.set()
+                    assert release_first_job.wait(timeout=5.0)
+                seg2 = TranscribedSegment(
+                    position=1,
+                    start_seconds=5.0,
+                    end_seconds=10.0,
+                    text="Second half",
+                    words=[TranscribedWord(word="Second", start=5.0, end=10.0)],
+                )
+                if on_segment is not None:
+                    on_segment(seg2)
+                return [seg1, seg2]
+            finally:
+                with lock:
+                    active_jobs -= 1
+
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        runner=SequentialCheckingRunner(),  # type: ignore[arg-type]
+        duration_seconds=10.0,
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        first = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("first.mp3", b"audio-1", "audio/mpeg")},
+        )
+        second = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("second.mp3", b"audio-2", "audio/mpeg")},
+        )
+        assert first.status_code == 201
+        assert second.status_code == 201
+        first_id = first.json()["id"]
+        second_id = second.json()["id"]
+
+        assert await asyncio.to_thread(first_mid_segment_emitted.wait, 5.0)
+        mid_list = await client.get(f"{PROJECTS_PATH}/{project.id}/files")
+        by_id = {item["id"]: item for item in mid_list.json()}
+        assert by_id[first_id]["status"] == "processing"
+        assert by_id[first_id]["progress_percent"] == 50
+        assert by_id[second_id]["status"] == "queued"
+
+        release_first_job.set()
+        await _wait_for_file_status(client, project.id, first_id, {"completed"})
+        await _wait_for_file_status(client, project.id, second_id, {"completed"})
+
+    assert max_concurrent_jobs == 1
+
+
+async def test_worker_marks_file_failed_with_error_message_on_runner_error(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+
+    class FailingRunner:
+        def transcribe(
+            self,
+            audio_path: Path,  # noqa: ARG002
+            *,
+            language: FileLanguage,  # noqa: ARG002
+            model_name: TranscriptionModel,  # noqa: ARG002
+            on_segment: Callable[[TranscribedSegment], None] | None = None,  # noqa: ARG002
+            is_cancelled: Callable[[], bool] | None = None,  # noqa: ARG002
+        ) -> list[TranscribedSegment]:
+            msg = "Model decode failed"
+            raise RuntimeError(msg)
+
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        runner=FailingRunner(),  # type: ignore[arg-type]
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("broken.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload.status_code == 201
+        file_id = upload.json()["id"]
+
+        failed = await _wait_for_file_status(client, project.id, file_id, {"failed"})
+        assert failed["error_message"] == "Model decode failed"
+
+    segments = list(
+        await db_session.scalars(select(Segment).where(Segment.file_id == UUID(file_id)))
+    )
+    assert segments == []
+
+
+async def test_worker_cancellation_hook_stops_inflight_job_without_completing(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    started = threading.Event()
+    observed_cancel = threading.Event()
+
+    class CancellableRunner:
+        def transcribe(
+            self,
+            audio_path: Path,  # noqa: ARG002
+            *,
+            language: FileLanguage,  # noqa: ARG002
+            model_name: TranscriptionModel,  # noqa: ARG002
+            on_segment: Callable[[TranscribedSegment], None] | None = None,  # noqa: ARG002
+            is_cancelled: Callable[[], bool] | None = None,
+        ) -> list[TranscribedSegment]:
+            started.set()
+            for _ in range(250):
+                if is_cancelled is not None and is_cancelled():
+                    observed_cancel.set()
+                    raise TranscriptionCancelledError
+                threading.Event().wait(0.02)
+            return []
+
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        runner=CancellableRunner(),  # type: ignore[arg-type]
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("cancel.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload.status_code == 201
+        file_id = UUID(upload.json()["id"])
+
+        assert await asyncio.to_thread(started.wait, 5.0)
+        assert app.state.transcription_worker.cancel(file_id) is True
+        assert await asyncio.to_thread(observed_cancel.wait, 5.0)
+
+    segments = list(await db_session.scalars(select(Segment).where(Segment.file_id == file_id)))
+    assert segments == []
+
+
+async def test_startup_recovery_fails_processing_and_resumes_queued_files(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    storage_dir = tmp_path / "media"
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    (storage_dir / "queued-key").write_bytes(b"queued-audio")
+    (storage_dir / "processing-key").write_bytes(b"processing-audio")
+
+    processing_file = File(
+        project_id=project.id,
+        name="interrupted.mp3",
+        original_filename="interrupted.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=16,
+        duration_seconds=10.0,
+        language=FileLanguage.EN.value,
+        model_name=TranscriptionModel.BASE.value,
+        status=FileStatus.PROCESSING.value,
+        progress_percent=40,
+        storage_key="processing-key",
+    )
+    queued_file = File(
+        project_id=project.id,
+        name="pending.mp3",
+        original_filename="pending.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=12,
+        duration_seconds=10.0,
+        language=FileLanguage.ID.value,
+        model_name=TranscriptionModel.BASE.value,
+        status=FileStatus.QUEUED.value,
+        progress_percent=0,
+        storage_key="queued-key",
+    )
+    db_session.add_all([processing_file, queued_file])
+    await db_session.commit()
+
+    runner = FakeTranscriptionRunner(
+        segments=[
+            TranscribedSegment(
+                position=0,
+                start_seconds=0.0,
+                end_seconds=10.0,
+                text="Halo dunia",
+                words=[
+                    TranscribedWord(word="Halo", start=0.0, end=4.0),
+                    TranscribedWord(word=" dunia", start=4.1, end=10.0),
+                ],
+            )
+        ]
+    )
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        runner=runner,
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        completed = await _wait_for_file_status(
+            client, project.id, str(queued_file.id), {"completed"}
+        )
+        assert completed["progress_percent"] == 100
+
+        list_response = await client.get(f"{PROJECTS_PATH}/{project.id}/files")
+        by_id = {item["id"]: item for item in list_response.json()}
+        assert by_id[str(processing_file.id)]["status"] == "failed"
+        assert by_id[str(processing_file.id)]["error_message"] == "Interrupted by server restart"
+
+
+async def test_retry_failed_file_resets_state_clears_partial_segments_and_requeues(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    storage_dir = tmp_path / "media"
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    (storage_dir / "retry-key").write_bytes(b"retry-audio")
+
+    failed_file = File(
+        project_id=project.id,
+        name="retry.mp3",
+        original_filename="retry.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=11,
+        duration_seconds=10.0,
+        language=FileLanguage.EN.value,
+        model_name=TranscriptionModel.BASE.value,
+        status=FileStatus.FAILED.value,
+        progress_percent=55,
+        error_message="Transient failure",
+        storage_key="retry-key",
+    )
+    db_session.add(failed_file)
+    await db_session.flush()
+    db_session.add(
+        Segment(
+            file_id=failed_file.id,
+            position=0,
+            start_seconds=0.0,
+            end_seconds=2.0,
+            text="Partial leftover",
+            is_edited=False,
+            words=[{"word": "Partial", "start": 0.0, "end": 2.0}],
+        )
+    )
+    await db_session.commit()
+
+    runner = FakeTranscriptionRunner(
+        segments=[
+            TranscribedSegment(
+                position=0,
+                start_seconds=0.0,
+                end_seconds=10.0,
+                text="Fresh transcript",
+                words=[
+                    TranscribedWord(word="Fresh", start=0.0, end=4.0),
+                    TranscribedWord(word=" transcript", start=4.1, end=10.0),
+                ],
+            )
+        ]
+    )
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        runner=runner,
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        retry_response = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/{failed_file.id}/retry"
+        )
+        assert retry_response.status_code == 200
+        retried = retry_response.json()
+        assert retried["status"] == "queued"
+        assert retried["progress_percent"] == 0
+        assert retried["error_message"] is None
+
+        completed = await _wait_for_file_status(
+            client, project.id, str(failed_file.id), {"completed"}
+        )
+        assert completed["progress_percent"] == 100
+
+    segments = list(
+        await db_session.scalars(
+            select(Segment)
+            .where(Segment.file_id == failed_file.id)
+            .order_by(Segment.position.asc())
+        )
+    )
+    assert len(segments) == 1
+    assert segments[0].text == "Fresh transcript"
+
+
+async def test_retry_rejects_non_failed_file_and_missing_resources(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    completed_file = File(
+        project_id=project.id,
+        name="done.mp3",
+        original_filename="done.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=10,
+        duration_seconds=5.0,
+        language=FileLanguage.EN.value,
+        model_name=TranscriptionModel.BASE.value,
+        status=FileStatus.COMPLETED.value,
+        progress_percent=100,
+        storage_key="done-key",
+    )
+    db_session.add(completed_file)
+    await db_session.commit()
+
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        runner=FakeTranscriptionRunner(),
+    )
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        conflict = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/{completed_file.id}/retry"
+        )
+        assert conflict.status_code == 409
+        assert "failed" in conflict.json()["detail"].lower()
+
+        missing_file = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/00000000-0000-0000-0000-000000000000/retry"
+        )
+        assert missing_file.status_code == 404
+
+        missing_project = await client.post(
+            f"{PROJECTS_PATH}/00000000-0000-0000-0000-000000000000/files/{completed_file.id}/retry"
+        )
+        assert missing_project.status_code == 404

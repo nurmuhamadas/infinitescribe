@@ -1,7 +1,7 @@
 from typing import Annotated, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -15,6 +15,8 @@ from app.schemas.file import FileLanguage, FileResponse
 from app.schemas.system import TranscriptionModel
 from app.services.files import (
     FfmpegUnavailableError,
+    FileNotFailedError,
+    FileNotFoundError,
     FileTooLargeError,
     FolderNotFoundError,
     ModelUnavailableError,
@@ -22,15 +24,30 @@ from app.services.files import (
     UnsupportedMediaFormatError,
     create_file,
     list_files,
+    retry_file,
 )
 from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspector
 
 router = APIRouter(prefix="/projects/{project_id}/files", tags=["files"])
 
 
-def _raise_not_found(exc: ProjectNotFoundError | FolderNotFoundError) -> NoReturn:
-    detail = "Project not found" if isinstance(exc, ProjectNotFoundError) else "Folder not found"
+def _raise_not_found(
+    exc: ProjectNotFoundError | FolderNotFoundError | FileNotFoundError,
+) -> NoReturn:
+    if isinstance(exc, ProjectNotFoundError):
+        detail = "Project not found"
+    elif isinstance(exc, FolderNotFoundError):
+        detail = "Folder not found"
+    else:
+        detail = "File not found"
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail) from exc
+
+
+async def _commit_and_enqueue(request: Request, session: AsyncSession, file_id: UUID) -> None:
+    worker = getattr(request.app.state, "transcription_worker", None)
+    if worker is not None:
+        await session.commit()
+        worker.enqueue(file_id)
 
 
 @router.get("", summary="List files in a project root or folder")
@@ -49,6 +66,7 @@ async def read_files(
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Upload a file to a project")
 async def upload_file_endpoint(
     project_id: UUID,
+    request: Request,
     file: UploadFile,
     language: Annotated[FileLanguage, Form()],
     model_name: Annotated[TranscriptionModel, Form()],
@@ -88,4 +106,28 @@ async def upload_file_endpoint(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
+
+    await _commit_and_enqueue(request, session, created.id)
+
     return FileResponse.model_validate(created)
+
+
+@router.post("/{file_id}/retry", summary="Retry a failed file transcription")
+async def retry_file_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> FileResponse:
+    try:
+        retried = await retry_file(session, project_id=project_id, file_id=file_id)
+    except (ProjectNotFoundError, FileNotFoundError) as exc:
+        _raise_not_found(exc)
+    except FileNotFailedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+    await _commit_and_enqueue(request, session, retried.id)
+    return FileResponse.model_validate(retried)
