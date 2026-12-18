@@ -7,10 +7,14 @@ import {
 } from '@phosphor-icons/react'
 
 import { AppState } from '@/components/common/app-state'
+import { InlineAlert } from '@/components/common/inline-alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
 
+import { useFileEvents } from '../../hooks/use-file-events'
 import { useFiles } from '../../hooks/use-files'
+import { useRetryFile } from '../../hooks/use-retry-file'
 import { UploadFileDialog } from '../upload-file-dialog/upload-file-dialog'
 import { FilesList } from './files-list'
 
@@ -30,6 +34,9 @@ export function FilesSection({
   onFileUploaded,
 }: FilesSectionProps) {
   const [isUploadOpen, setIsUploadOpen] = useState(false)
+  const [retryError, setRetryError] = useState<string | null>(null)
+  useFileEvents(projectId)
+  const retryMutation = useRetryFile(projectId)
   const {
     data: files,
     isPending,
@@ -37,6 +44,23 @@ export function FilesSection({
     isFetching,
     refetch,
   } = useFiles(projectId, activeFolderId)
+
+  const handleRetryFile = (fileId: string) => {
+    setRetryError(null)
+    retryMutation.mutate(fileId, {
+      onError: (error) => {
+        setRetryError(
+          mapApiMutationError(
+            error,
+            (apiError) =>
+              extractApiDetail(apiError.body) ??
+              'Could not retry transcription. Please try again.',
+            { preferServerDetail: true },
+          ),
+        )
+      },
+    })
+  }
 
   if (searchQuery.trim() !== '') {
     return null
@@ -76,6 +100,10 @@ export function FilesSection({
         </Button>
       </div>
 
+      {retryError !== null ? (
+        <InlineAlert variant="destructive" title={retryError} />
+      ) : null}
+
       {isPending ? (
         <div
           role="status"
@@ -109,7 +137,13 @@ export function FilesSection({
           className="border-dashed bg-muted/25 py-10"
         />
       ) : files.length > 0 ? (
-        <FilesList files={files} />
+        <FilesList
+          files={files}
+          retryingFileId={
+            retryMutation.isPending ? retryMutation.variables : null
+          }
+          onRetryFile={handleRetryFile}
+        />
       ) : (
         <AppState
           icon={<WaveformIcon weight="duotone" />}

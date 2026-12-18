@@ -1,8 +1,10 @@
+from collections.abc import AsyncIterable
 from typing import Annotated, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.dependencies import (
@@ -11,8 +13,11 @@ from app.dependencies import (
     get_media_probe,
     get_model_cache_inspector,
 )
-from app.schemas.file import FileLanguage, FileResponse
+from app.models.file import File
+from app.models.project import Project
+from app.schemas.file import FileLanguage, FileResponse, FileStatus, FileStatusEvent
 from app.schemas.system import TranscriptionModel
+from app.services.file_events import FileEventBroker
 from app.services.files import (
     FfmpegUnavailableError,
     FileNotFailedError,
@@ -43,11 +48,61 @@ def _raise_not_found(
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail) from exc
 
 
-def _enqueue_after_commit(request: Request, session: AsyncSession, file_id: UUID) -> None:
+def _publish_and_enqueue_after_commit(
+    request: Request,
+    session: AsyncSession,
+    file_record: File,
+) -> None:
+    broker: FileEventBroker | None = getattr(request.app.state, "file_event_broker", None)
     worker = getattr(request.app.state, "transcription_worker", None)
-    if worker is not None:
-        callbacks = session.info.setdefault("post_commit", [])
-        callbacks.append(lambda: worker.enqueue(file_id))
+    event = FileStatusEvent(
+        file_id=file_record.id,
+        project_id=file_record.project_id,
+        folder_id=file_record.folder_id,
+        status=FileStatus(file_record.status),
+        progress_percent=file_record.progress_percent,
+        error_message=file_record.error_message,
+    )
+    file_id = file_record.id
+    callbacks = session.info.setdefault("post_commit", [])
+
+    def _on_commit() -> None:
+        if broker is not None:
+            broker.publish(event)
+        if worker is not None:
+            worker.enqueue(file_id)
+
+    callbacks.append(_on_commit)
+
+
+async def _ensure_project_exists(project_id: UUID, request: Request) -> None:
+    session_factory: async_sessionmaker[AsyncSession] = request.app.state.session_factory
+    async with session_factory() as session:
+        if await session.get(Project, project_id) is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Project not found",
+            )
+
+
+@router.get(
+    "/events",
+    response_class=EventSourceResponse,
+    dependencies=[Depends(_ensure_project_exists)],
+    summary="Stream live File status and progress events for a Project",
+)
+async def stream_file_events(
+    project_id: UUID,
+    request: Request,
+) -> AsyncIterable[ServerSentEvent]:
+    broker: FileEventBroker = request.app.state.file_event_broker
+    async with broker.subscribe(project_id) as queue:
+        yield ServerSentEvent(comment="connected")
+        while True:
+            event = await queue.get()
+            if event is None:
+                break
+            yield ServerSentEvent(data=event, event="file_status")
 
 
 @router.get("", summary="List files in a project root or folder")
@@ -107,7 +162,7 @@ async def upload_file_endpoint(
             detail=str(exc),
         ) from exc
 
-    _enqueue_after_commit(request, session, created.id)
+    _publish_and_enqueue_after_commit(request, session, created)
 
     return FileResponse.model_validate(created)
 
@@ -129,5 +184,5 @@ async def retry_file_endpoint(
             detail=str(exc),
         ) from exc
 
-    _enqueue_after_commit(request, session, retried.id)
+    _publish_and_enqueue_after_commit(request, session, retried)
     return FileResponse.model_validate(retried)

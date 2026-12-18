@@ -1,5 +1,10 @@
-import { WaveformIcon } from '@phosphor-icons/react'
+import {
+  ArrowClockwiseIcon,
+  WarningCircleIcon,
+  WaveformIcon,
+} from '@phosphor-icons/react'
 
+import { ActionsMenu } from '@/components/common/actions-menu'
 import {
   Table,
   TableBody,
@@ -20,6 +25,8 @@ import {
 
 interface FilesListProps {
   files: ProjectFile[]
+  retryingFileId?: string | null | undefined
+  onRetryFile?: ((fileId: string) => void) | undefined
 }
 
 const STATUS_BADGE_CLASSES: Record<FileStatus, string> = {
@@ -30,7 +37,89 @@ const STATUS_BADGE_CLASSES: Record<FileStatus, string> = {
   failed: 'border-destructive/25 bg-destructive/10 text-destructive',
 }
 
-export function FilesList({ files }: FilesListProps) {
+const clampProgress = (percent: number): number => {
+  if (!Number.isFinite(percent)) {
+    return 0
+  }
+  return Math.max(0, Math.min(100, Math.round(percent)))
+}
+
+function FileStatusCell({ file }: { file: ProjectFile }) {
+  if (file.status === 'processing') {
+    const progress = clampProgress(file.progress_percent)
+    return (
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+              STATUS_BADGE_CLASSES.processing,
+            )}
+          >
+            {getStatusLabel(file.status)}
+          </span>
+          <span className="text-xs font-medium text-primary tabular-nums">
+            {progress}%
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label={`Transcription progress for ${file.name}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          className="h-1.5 w-28 overflow-hidden rounded-full bg-primary/15"
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-300"
+            style={{ width: `${String(progress)}%` }}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  if (file.status === 'failed') {
+    return (
+      <div className="flex flex-col gap-1">
+        <span
+          className={cn(
+            'inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+            STATUS_BADGE_CLASSES.failed,
+          )}
+        >
+          <WarningCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          {getStatusLabel(file.status)}
+        </span>
+        {file.error_message ? (
+          <span
+            className="max-w-56 truncate text-xs text-destructive"
+            title={file.error_message}
+          >
+            {file.error_message}
+          </span>
+        ) : null}
+      </div>
+    )
+  }
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+        STATUS_BADGE_CLASSES[file.status],
+      )}
+    >
+      {getStatusLabel(file.status)}
+    </span>
+  )
+}
+
+export function FilesList({
+  files,
+  retryingFileId = null,
+  onRetryFile,
+}: FilesListProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <Table>
@@ -53,6 +142,9 @@ export function FilesList({ files }: FilesListProps) {
             </TableHead>
             <TableHead className="px-4 text-xs text-muted-foreground">
               Status
+            </TableHead>
+            <TableHead className="w-12 px-2">
+              <span className="sr-only">Actions</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -87,14 +179,24 @@ export function FilesList({ files }: FilesListProps) {
                 </span>
               </TableCell>
               <TableCell className="px-4 py-3">
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-                    STATUS_BADGE_CLASSES[file.status],
-                  )}
-                >
-                  {getStatusLabel(file.status)}
-                </span>
+                <FileStatusCell file={file} />
+              </TableCell>
+              <TableCell className="px-2 py-3 text-right">
+                {file.status === 'failed' && onRetryFile !== undefined ? (
+                  <ActionsMenu
+                    ariaLabel={`Actions for ${file.name}`}
+                    items={[
+                      {
+                        label: 'Retry',
+                        icon: <ArrowClockwiseIcon aria-hidden="true" />,
+                        disabled: retryingFileId === file.id,
+                        onSelect: () => {
+                          onRetryFile(file.id)
+                        },
+                      },
+                    ]}
+                  />
+                ) : null}
               </TableCell>
             </TableRow>
           ))}
