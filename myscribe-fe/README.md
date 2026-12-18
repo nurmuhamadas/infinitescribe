@@ -55,9 +55,9 @@ src/
 ├── providers/       # global React context providers
 ├── routes/          # the single browser router and its route tree
 ├── store/           # global client state
-├── test/            # shared Vitest setup for jsdom and Testing Library
+├── test/            # shared Vitest setup and helpers (selectOption for Base UI Select)
 ├── types/           # global TypeScript types
-├── utils/           # pure helpers
+├── utils/           # shared pure helpers (api-error, route-error)
 └── views/           # thin page compositions used by routes
 ```
 
@@ -89,10 +89,12 @@ from `src/types/pagination.ts`.
 
 `pnpm test` runs Vitest once in a jsdom environment via `vite.config.ts`. Test
 files sit beside the module they cover with a `.test.ts` suffix, and
-`src/test/setup.ts` registers Testing Library's DOM matchers. The command is
-part of `pnpm check`. The first test covers the existing route-error helper. The
-query-state hook and form schema tests named by the parent Projects spec arrive
-with the tickets that add those modules.
+`src/test/setup.ts` registers Testing Library's DOM matchers, and
+`src/test/select-option.ts` provides `selectOption(trigger, optionName)` for
+Base UI `Select` interactions in jsdom (`pointerDown` → `mouseUp` → `click`).
+The command is part of `pnpm check`. The first test covers the existing
+route-error helper. The query-state hook and form schema tests named by the
+parent Projects spec arrive with the tickets that add those modules.
 
 ## API configuration
 

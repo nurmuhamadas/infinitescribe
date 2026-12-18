@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/lib/http-client'
+import { selectOption } from '@/test/select-option'
 
 import * as fetchFilesModule from '../../api/fetch-files'
 import * as fetchCapabilitiesModule from '../../api/fetch-system-capabilities'
@@ -377,21 +378,14 @@ describe('FilesSection', () => {
     expect(within(dialog).getByText('demo-talk.mp3')).toBeInTheDocument()
 
     // Choose Indonesian and small model
-    fireEvent.click(within(dialog).getByRole('combobox', { name: /language/i }))
-    const indonesianOption = await screen.findByRole('option', {
-      name: 'Indonesian',
-    })
-    fireEvent.pointerDown(indonesianOption)
-    fireEvent.mouseUp(indonesianOption)
-    fireEvent.click(indonesianOption)
-
-    fireEvent.click(
-      within(dialog).getByRole('combobox', { name: /transcription model/i }),
+    await selectOption(
+      within(dialog).getByRole('combobox', { name: /language/i }),
+      'Indonesian',
     )
-    const smallOption = await screen.findByRole('option', { name: /^small$/i })
-    fireEvent.pointerDown(smallOption)
-    fireEvent.mouseUp(smallOption)
-    fireEvent.click(smallOption)
+    await selectOption(
+      within(dialog).getByRole('combobox', { name: /transcription model/i }),
+      /^small$/i,
+    )
 
     // Submit
     const transcribeButton = within(dialog).getByRole('button', {
