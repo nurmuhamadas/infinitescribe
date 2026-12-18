@@ -17,6 +17,7 @@ import { ProjectDetail } from './project-detail'
 import {
   createFolderFixture,
   createProjectFixture,
+  mockEmptyProjectFiles,
   renderProjectDetail,
 } from './project-detail-test-helpers'
 
@@ -210,13 +211,7 @@ describe('ProjectDetail', () => {
     vi.spyOn(fetchProjectModule, 'fetchProject').mockResolvedValue(
       createProjectFixture(),
     )
-    const originalGet = httpClient.get.bind(httpClient)
-    vi.spyOn(httpClient, 'get').mockImplementation((path, options) => {
-      if (/^\/projects\/[^/]+\/files$/.test(path)) {
-        return Promise.resolve([])
-      }
-      return originalGet(path, options)
-    })
+    mockEmptyProjectFiles()
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(null, { status: 204 }))

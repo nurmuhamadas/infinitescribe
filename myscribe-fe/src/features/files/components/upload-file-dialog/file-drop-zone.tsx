@@ -10,12 +10,12 @@ import { UploadSimpleIcon, WaveformIcon, XIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import { formatFileSize } from '../../utils/file-format'
 import {
-  formatFileSize,
   SUPPORTED_MEDIA_ACCEPT,
   SUPPORTED_MEDIA_EXTENSIONS,
   validateMediaFile,
-} from '../../utils/file-format'
+} from '../../utils/file-validation'
 
 interface FileDropZoneProps {
   selectedFile: File | null

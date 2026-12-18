@@ -113,10 +113,7 @@ export const openActiveFolderActionsMenu = (folderName: string) => {
   }
 }
 
-export const renderProjectDetail = (
-  projectId = '0195a1b2-c3d4-7000-8000-000000000001',
-  initialEntry?: string,
-) => {
+export const mockEmptyProjectFiles = () => {
   if (Object.getOwnPropertyDescriptor(httpClient, 'get') === undefined) {
     const originalGet = httpClient.get.bind(httpClient)
     vi.spyOn(httpClient, 'get').mockImplementation((path, options) => {
@@ -126,6 +123,13 @@ export const renderProjectDetail = (
       return originalGet(path, options)
     })
   }
+}
+
+export const renderProjectDetail = (
+  projectId = '0195a1b2-c3d4-7000-8000-000000000001',
+  initialEntry?: string,
+) => {
+  mockEmptyProjectFiles()
 
   const queryClient = new QueryClient({
     defaultOptions: {
