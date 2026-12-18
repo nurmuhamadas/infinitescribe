@@ -170,6 +170,36 @@ export function searchFoldersInSubtree(
 }
 
 /**
+ * Format the relative Folder path from `activeFolderId` (or Project root when
+ * `null`) to `targetFolderId`, returning `null` when the target is at the
+ * active location or cannot be resolved.
+ */
+export function getRelativeFolderPath(
+  targetFolderId: string | null,
+  activeFolderId: string | null,
+  nodeById: Map<string, FolderTreeNode>,
+): string | null {
+  if (targetFolderId === null || targetFolderId === activeFolderId) {
+    return null
+  }
+  const folderAncestors = getFolderAncestors(targetFolderId, nodeById)
+  if (folderAncestors.length === 0) {
+    return null
+  }
+  if (activeFolderId === null) {
+    return folderAncestors.map((folder) => folder.name).join(' / ')
+  }
+  const activeIndex = folderAncestors.findIndex(
+    (folder) => folder.id === activeFolderId,
+  )
+  const relative =
+    activeIndex >= 0 ? folderAncestors.slice(activeIndex + 1) : folderAncestors
+  return relative.length > 0
+    ? relative.map((folder) => folder.name).join(' / ')
+    : null
+}
+
+/**
  * Build a validator returning a human-readable reason if moving `sourceFolder`
  * to `(candidateParentId, candidateDepth)` is disallowed, or `null` if valid.
  */

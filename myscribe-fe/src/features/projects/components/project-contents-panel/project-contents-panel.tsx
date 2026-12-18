@@ -20,8 +20,8 @@ import { useFolderDrag } from '../../context/folder-drag-context'
 import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
 import { projectsQueryKey } from '../../hooks/use-projects'
 import {
-  getFolderAncestors,
   getFolderPath,
+  getRelativeFolderPath,
   searchFoldersInSubtree,
 } from '../../utils/folder-tree'
 import { FolderActionsMenu } from '../folder-actions-menu'
@@ -88,28 +88,8 @@ export function ProjectContentsPanel({
   const showEmptySearchState =
     isSearching && matchingFolders.length === 0 && !hasMatchingFiles
   const getFileFolderPath = useCallback(
-    (fileFolderId: string | null): string | null => {
-      if (fileFolderId === null || fileFolderId === resolvedActiveFolderId) {
-        return null
-      }
-      const folderAncestors = getFolderAncestors(fileFolderId, nodeById)
-      if (folderAncestors.length === 0) {
-        return null
-      }
-      if (resolvedActiveFolderId === null) {
-        return folderAncestors.map((folder) => folder.name).join(' / ')
-      }
-      const activeIndex = folderAncestors.findIndex(
-        (folder) => folder.id === resolvedActiveFolderId,
-      )
-      const relative =
-        activeIndex >= 0
-          ? folderAncestors.slice(activeIndex + 1)
-          : folderAncestors
-      return relative.length > 0
-        ? relative.map((folder) => folder.name).join(' / ')
-        : null
-    },
+    (fileFolderId: string | null): string | null =>
+      getRelativeFolderPath(fileFolderId, resolvedActiveFolderId, nodeById),
     [nodeById, resolvedActiveFolderId],
   )
   const searchScopeName = activeFolder?.name ?? projectName

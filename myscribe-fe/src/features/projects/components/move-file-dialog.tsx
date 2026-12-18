@@ -2,9 +2,9 @@ import { useCallback, useState } from 'react'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { useMoveFile, type ProjectFile } from '@/features/files'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
 
 import { useProjectFolderTree } from '../hooks/use-project-folder-tree'
+import { getFileMoveErrorMessage } from '../utils/error-message'
 import { MoveDestinationList } from './move-destination-list/move-destination-list'
 
 export interface MoveFileDialogProps {
@@ -74,16 +74,7 @@ function MoveFileDialogForm({
       isPending={isPending}
       submitDisabled={selectedFolderId === undefined}
       errorTitle="Could not move file"
-      errorMessage={
-        isError
-          ? mapApiMutationError(
-              error,
-              (apiError) =>
-                extractApiDetail(apiError.body) ??
-                'Could not move this file. Please try again.',
-            )
-          : null
-      }
+      errorMessage={isError ? getFileMoveErrorMessage(error) : null}
       onSubmit={(event) => {
         event.preventDefault()
         handleSubmit()

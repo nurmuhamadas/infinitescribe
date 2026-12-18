@@ -23,3 +23,14 @@ export function getFolderMutationErrorMessage(
     return extractApiDetail(apiError.body) ?? fallbackClientMessage
   })
 }
+
+/** Map a file move mutation error into a user-facing message. */
+export function getFileMoveErrorMessage(
+  error: unknown,
+  fallbackClientMessage = 'Could not move this file. Please try again.',
+): string {
+  return mapApiMutationError(
+    error,
+    (apiError) => extractApiDetail(apiError.body) ?? fallbackClientMessage,
+  )
+}

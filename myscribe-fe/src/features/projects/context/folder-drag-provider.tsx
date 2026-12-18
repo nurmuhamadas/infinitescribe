@@ -2,12 +2,14 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
 import { useMoveFile, type ProjectFile } from '@/features/files'
 import { DndContext, type CanDropFn, type DragEndEvent } from '@/lib/dnd'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
 
 import { useProjectFolderTree } from '../hooks/use-project-folder-tree'
 import { useUpdateFolder } from '../hooks/use-update-folder'
 import type { Folder } from '../types/folder'
-import { getFolderMutationErrorMessage } from '../utils/error-message'
+import {
+  getFileMoveErrorMessage,
+  getFolderMutationErrorMessage,
+} from '../utils/error-message'
 import { createFolderMoveValidator } from '../utils/folder-tree'
 import {
   FolderDragContext,
@@ -71,14 +73,7 @@ export function FolderDragProvider({
               onFileMoved?.(movedFile)
             },
             onError: (error) => {
-              setDropError(
-                mapApiMutationError(
-                  error,
-                  (apiError) =>
-                    extractApiDetail(apiError.body) ??
-                    'Could not move this file. Please try again.',
-                ),
-              )
+              setDropError(getFileMoveErrorMessage(error))
             },
           },
         )
