@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react'
 import { PauseIcon, PlayIcon } from '@phosphor-icons/react'
 
 import {
@@ -21,7 +27,12 @@ const PLAYBACK_SPEED_OPTIONS: readonly SelectOption<PlaybackSpeed>[] = [
   { value: '2', label: '2×' },
 ]
 
+export interface FileAudioPlayerHandle {
+  seekAndPlay: (timeSeconds: number) => void
+}
+
 export interface FileAudioPlayerProps {
+  ref?: Ref<FileAudioPlayerHandle> | undefined
   audioUrl: string
   fileName: string
   durationSeconds: number
@@ -29,6 +40,7 @@ export interface FileAudioPlayerProps {
 }
 
 export function FileAudioPlayer({
+  ref,
   audioUrl,
   fileName,
   durationSeconds,
@@ -54,6 +66,16 @@ export function FileAudioPlayer({
     }
   }, [playbackSpeed, audioUrl])
 
+  const startPlayback = (audio: HTMLAudioElement) => {
+    const playResult = audio.play() as Promise<void> | undefined
+    setIsPlaying(true)
+    if (playResult !== undefined && typeof playResult.catch === 'function') {
+      void playResult.catch(() => {
+        setIsPlaying(false)
+      })
+    }
+  }
+
   const handleTogglePlay = () => {
     const audio = audioRef.current
     if (audio === null) {
@@ -64,17 +86,14 @@ export function FileAudioPlayer({
       setIsPlaying(false)
       return
     }
-    const playResult = audio.play() as Promise<void> | undefined
-    setIsPlaying(true)
-    if (playResult !== undefined && typeof playResult.catch === 'function') {
-      void playResult.catch(() => {
-        setIsPlaying(false)
-      })
-    }
+    startPlayback(audio)
   }
 
   const handleSeek = (nextTime: number) => {
-    const clamped = Math.max(0, Math.min(effectiveDuration, nextTime))
+    const clamped =
+      effectiveDuration > 0
+        ? Math.max(0, Math.min(effectiveDuration, nextTime))
+        : Math.max(0, nextTime)
     const audio = audioRef.current
     if (audio !== null) {
       audio.currentTime = clamped
@@ -82,6 +101,16 @@ export function FileAudioPlayer({
     setCurrentTime(clamped)
     onTimeChange(clamped)
   }
+
+  useImperativeHandle(ref, () => ({
+    seekAndPlay: (timeSeconds: number) => {
+      handleSeek(timeSeconds)
+      const audio = audioRef.current
+      if (audio !== null) {
+        startPlayback(audio)
+      }
+    },
+  }))
 
   const syncDurationFromMedia = () => {
     const audio = audioRef.current

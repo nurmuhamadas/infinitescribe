@@ -48,6 +48,10 @@ class FileNotFoundError(LookupError):
     """Raised when the target File does not exist in the Project."""
 
 
+class SegmentNotFoundError(LookupError):
+    """Raised when the target Segment does not exist in the File."""
+
+
 class FileNotFailedError(ValueError):
     """Raised when retrying a File whose status is not 'failed'."""
 
@@ -294,6 +298,29 @@ async def get_file_with_segments(
         )
     )
     return file_record, segments
+
+
+async def update_segment(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    file_id: UUID,
+    segment_id: UUID,
+    text: str,
+) -> Segment:
+    """Update a Segment's text, mark it edited, and return the refreshed row."""
+    file_record = await get_file(session, project_id=project_id, file_id=file_id)
+    segment = await session.scalar(
+        select(Segment).where(Segment.id == segment_id, Segment.file_id == file_record.id)
+    )
+    if segment is None:
+        raise SegmentNotFoundError
+
+    segment.text = text
+    segment.is_edited = True
+    await session.flush()
+    await session.refresh(segment)
+    return segment
 
 
 async def delete_file(

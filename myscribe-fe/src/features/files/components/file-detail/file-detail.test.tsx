@@ -11,6 +11,7 @@ import * as downloadFileModule from '../../api/download-file'
 import * as fetchFileDetailModule from '../../api/fetch-file-detail'
 import * as renameFileModule from '../../api/rename-file'
 import * as retryFileModule from '../../api/retry-file'
+import * as updateSegmentModule from '../../api/update-segment'
 import type { FileDetail as FileDetailType } from '../../types/file'
 import { formatUploadedAt } from '../../utils/file-format'
 import { FileDetail, type FileDetailProps } from './file-detail'
@@ -477,5 +478,178 @@ describe('FileDetail', () => {
     expect(
       await screen.findByRole('heading', { name: /file not found/i }),
     ).toBeInTheDocument()
+  })
+
+  it('seeks the audio player to segment.start_seconds and starts playback when a segment play button is clicked', async () => {
+    const file = createFileDetailFixture()
+    vi.spyOn(fetchFileDetailModule, 'fetchFileDetail').mockResolvedValue(file)
+
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined)
+
+    const { container } = renderFileDetail()
+
+    await screen.findByRole('heading', { name: 'keynote-recording.mp4' })
+
+    const audio = container.querySelector('audio')
+    expect(audio).not.toBeNull()
+
+    const segments = screen.getAllByRole('listitem')
+    const secondSegment = segments[1]
+    if (secondSegment === undefined) {
+      throw new Error('Expected second segment item')
+    }
+    expect(segments[0]).toHaveAttribute('data-active', 'true')
+    expect(secondSegment).toHaveAttribute('data-active', 'false')
+
+    const playSegmentButton = within(secondSegment).getByRole('button', {
+      name: /play segment from 00:04/i,
+    })
+    fireEvent.click(playSegmentButton)
+
+    expect(audio?.currentTime).toBe(4.5)
+    expect(playSpy).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('audio-current-time')).toHaveTextContent('00:04')
+    expect(screen.getByRole('button', { name: /^pause$/i })).toBeInTheDocument()
+    expect(segments[0]).toHaveAttribute('data-active', 'false')
+    expect(secondSegment).toHaveAttribute('data-active', 'true')
+  })
+
+  it('supports inline segment editing with cancel, validation, and persisted save', async () => {
+    const file = createFileDetailFixture()
+    const firstFixtureSegment = file.segments[0]
+    if (firstFixtureSegment === undefined) {
+      throw new Error('Expected first fixture segment')
+    }
+    vi.spyOn(fetchFileDetailModule, 'fetchFileDetail').mockResolvedValue(file)
+    const updateSegmentSpy = vi
+      .spyOn(updateSegmentModule, 'updateSegment')
+      .mockResolvedValue({
+        ...firstFixtureSegment,
+        text: 'Welcome to the Q4 quarterly review.',
+        is_edited: true,
+        updated_at: '2026-12-18T10:00:00Z',
+      })
+
+    renderFileDetail()
+
+    await screen.findByRole('heading', { name: 'keynote-recording.mp4' })
+
+    const firstSegment = screen.getAllByRole('listitem')[0]
+    if (firstSegment === undefined) {
+      throw new Error('Expected first segment item')
+    }
+    expect(within(firstSegment).queryByText('Edited')).not.toBeInTheDocument()
+
+    // Open inline editor and cancel without saving
+    fireEvent.click(
+      within(firstSegment).getByRole('button', {
+        name: /edit segment at 00:00/i,
+      }),
+    )
+    const editor = within(firstSegment).getByRole('textbox', {
+      name: /segment text/i,
+    })
+    expect(editor).toHaveValue('Welcome to the quarterly review.')
+    fireEvent.change(editor, {
+      target: { value: 'Draft that will be discarded' },
+    })
+    fireEvent.click(
+      within(firstSegment).getByRole('button', { name: /^cancel$/i }),
+    )
+
+    expect(
+      within(firstSegment).queryByRole('textbox', { name: /segment text/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(firstSegment).getByText('Welcome to the quarterly review.'),
+    ).toBeInTheDocument()
+    expect(updateSegmentSpy).not.toHaveBeenCalled()
+
+    // Re-open editor, verify empty text validation, then save trimmed text
+    fireEvent.click(
+      within(firstSegment).getByRole('button', {
+        name: /edit segment at 00:00/i,
+      }),
+    )
+    const reopenedEditor = within(firstSegment).getByRole('textbox', {
+      name: /segment text/i,
+    })
+    fireEvent.change(reopenedEditor, { target: { value: '   ' } })
+    fireEvent.click(
+      within(firstSegment).getByRole('button', { name: /^save$/i }),
+    )
+
+    expect(
+      await within(firstSegment).findByText(/segment text cannot be empty/i),
+    ).toBeInTheDocument()
+    expect(updateSegmentSpy).not.toHaveBeenCalled()
+
+    fireEvent.change(reopenedEditor, {
+      target: { value: '  Welcome to the Q4 quarterly review.  ' },
+    })
+    fireEvent.click(
+      within(firstSegment).getByRole('button', { name: /^save$/i }),
+    )
+
+    await vi.waitFor(() => {
+      expect(updateSegmentSpy).toHaveBeenCalledWith(
+        PROJECT_ID,
+        FILE_ID,
+        'seg-1',
+        'Welcome to the Q4 quarterly review.',
+      )
+    })
+
+    expect(
+      await within(firstSegment).findByText(
+        'Welcome to the Q4 quarterly review.',
+      ),
+    ).toBeInTheDocument()
+    expect(within(firstSegment).getByText('Edited')).toBeInTheDocument()
+    expect(
+      within(firstSegment).queryByRole('textbox', { name: /segment text/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows clear error feedback and keeps draft open when saving a segment edit fails', async () => {
+    const file = createFileDetailFixture()
+    vi.spyOn(fetchFileDetailModule, 'fetchFileDetail').mockResolvedValue(file)
+    vi.spyOn(updateSegmentModule, 'updateSegment').mockRejectedValue(
+      new ApiError(new Response(null, { status: 500 }), {
+        detail: 'Database write failed',
+      }),
+    )
+
+    renderFileDetail()
+
+    await screen.findByRole('heading', { name: 'keynote-recording.mp4' })
+
+    const firstSegment = screen.getAllByRole('listitem')[0]
+    if (firstSegment === undefined) {
+      throw new Error('Expected first segment item')
+    }
+    fireEvent.click(
+      within(firstSegment).getByRole('button', {
+        name: /edit segment at 00:00/i,
+      }),
+    )
+    const editor = within(firstSegment).getByRole('textbox', {
+      name: /segment text/i,
+    })
+    fireEvent.change(editor, {
+      target: { value: 'Unsaved edited text' },
+    })
+    fireEvent.click(
+      within(firstSegment).getByRole('button', { name: /^save$/i }),
+    )
+
+    const alert = await within(firstSegment).findByRole('alert')
+    expect(alert).toHaveTextContent(/could not save segment/i)
+    expect(alert).toHaveTextContent(/something went wrong on our end/i)
+    expect(
+      within(firstSegment).getByRole('textbox', { name: /segment text/i }),
+    ).toHaveValue('Unsaved edited text')
   })
 })

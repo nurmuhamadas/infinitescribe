@@ -1050,3 +1050,128 @@ async def test_stream_file_audio_supports_http_range_and_404_handling(
         (storage_dir / file_id).unlink()
         missing_disk = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{file_id}/audio")
         assert missing_disk.status_code == 404
+
+
+async def test_patch_segment_updates_text_marks_edited_validates_and_checks_ownership(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Interviews")
+    other_project = await _create_project(db_session, "Other")
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+    missing_id = UUID("01950000-0000-7000-8000-000000000099")
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload_a = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("episode-1.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        upload_b = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("episode-2.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload_a.status_code == 201
+        assert upload_b.status_code == 201
+        file_a_id = UUID(upload_a.json()["id"])
+        file_b_id = UUID(upload_b.json()["id"])
+
+        db_file_a = await db_session.get(File, file_a_id)
+        db_file_b = await db_session.get(File, file_b_id)
+        assert db_file_a is not None
+        assert db_file_b is not None
+        db_file_a.status = "completed"
+        db_file_a.progress_percent = 100
+        db_file_b.status = "completed"
+        db_file_b.progress_percent = 100
+
+        seg_a = Segment(
+            file_id=file_a_id,
+            position=0,
+            start_seconds=0.0,
+            end_seconds=3.5,
+            text="Original transcript text.",
+            is_edited=False,
+            words=[],
+        )
+        seg_b = Segment(
+            file_id=file_b_id,
+            position=0,
+            start_seconds=0.0,
+            end_seconds=2.0,
+            text="Other file segment.",
+            is_edited=False,
+            words=[],
+        )
+        db_session.add_all([seg_a, seg_b])
+        await db_session.commit()
+        await db_session.refresh(seg_a)
+        await db_session.refresh(seg_b)
+
+        # Valid PATCH trims whitespace, updates text, and sets is_edited = True
+        patch_resp = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_a_id}/segments/{seg_a.id}",
+            json={"text": "  Corrected transcript text.  "},
+        )
+        assert patch_resp.status_code == 200
+        patch_body = patch_resp.json()
+        assert patch_body["id"] == str(seg_a.id)
+        assert patch_body["position"] == 0
+        assert patch_body["start_seconds"] == 0.0
+        assert patch_body["end_seconds"] == 3.5
+        assert patch_body["text"] == "Corrected transcript text."
+        assert patch_body["is_edited"] is True
+
+        # Change persists across subsequent detail reads
+        detail_resp = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{file_a_id}")
+        assert detail_resp.status_code == 200
+        segments = detail_resp.json()["segments"]
+        assert len(segments) == 1
+        assert segments[0]["text"] == "Corrected transcript text."
+        assert segments[0]["is_edited"] is True
+
+        # Empty or whitespace-only text fails validation with 422
+        empty_resp = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_a_id}/segments/{seg_a.id}",
+            json={"text": ""},
+        )
+        whitespace_resp = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_a_id}/segments/{seg_a.id}",
+            json={"text": "   \t\n  "},
+        )
+        assert empty_resp.status_code == 422
+        assert whitespace_resp.status_code == 422
+
+        # 404 when project, file, or segment is missing or mismatched
+        wrong_project = await client.patch(
+            f"{PROJECTS_PATH}/{other_project.id}/files/{file_a_id}/segments/{seg_a.id}",
+            json={"text": "Nope"},
+        )
+        missing_project = await client.patch(
+            f"{PROJECTS_PATH}/{missing_id}/files/{file_a_id}/segments/{seg_a.id}",
+            json={"text": "Nope"},
+        )
+        missing_file = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{missing_id}/segments/{seg_a.id}",
+            json={"text": "Nope"},
+        )
+        wrong_file_segment = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_a_id}/segments/{seg_b.id}",
+            json={"text": "Nope"},
+        )
+        missing_segment = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_a_id}/segments/{missing_id}",
+            json={"text": "Nope"},
+        )
+
+    assert wrong_project.status_code == 404
+    assert missing_project.status_code == 404
+    assert missing_file.status_code == 404
+    assert wrong_file_segment.status_code == 404
+    assert missing_segment.status_code == 404
