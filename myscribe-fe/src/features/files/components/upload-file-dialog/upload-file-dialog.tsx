@@ -1,9 +1,11 @@
-import { useId, useState, type SubmitEventHandler } from 'react'
+import { useEffect, useId, useMemo } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import {
   ArrowClockwiseIcon,
   LockSimpleIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
+import { Controller, useForm } from 'react-hook-form'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -23,9 +25,13 @@ import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
 import { useSystemCapabilities } from '../../hooks/use-system-capabilities'
 import { useUploadFile } from '../../hooks/use-upload-file'
 import {
+  uploadFileSchema,
+  type UploadFileFormValues,
+  type UploadFileValidatedValues,
+} from '../../schemas/upload-file'
+import {
   FILE_LANGUAGE_OPTIONS,
   TRANSCRIPTION_MODELS,
-  type FileLanguage,
   type ModelCapability,
   type TranscriptionModel,
 } from '../../types/file'
@@ -39,6 +45,12 @@ export interface UploadFileDialogProps {
   activeFolderId: string | null
   activeFolderName: string | null
   onFileUploaded?: (() => Promise<void> | void) | undefined
+}
+
+const defaultValues: UploadFileFormValues = {
+  file: null,
+  language: 'en',
+  modelName: null,
 }
 
 const getPrerequisiteMessage = (
@@ -68,11 +80,18 @@ export function UploadFileDialog({
   const languageId = useId()
   const modelId = useId()
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [fileError, setFileError] = useState<string | null>(null)
-  const [language, setLanguage] = useState<FileLanguage>('en')
-  const [selectedModelName, setSelectedModelName] =
-    useState<TranscriptionModel | null>(null)
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    getValues,
+    formState: { isValid },
+  } = useForm<UploadFileFormValues, unknown, UploadFileValidatedValues>({
+    resolver: zodResolver(uploadFileSchema),
+    mode: 'onChange',
+    defaultValues,
+  })
 
   const {
     data: capabilities,
@@ -87,25 +106,50 @@ export function UploadFileDialog({
     activeFolderId,
     onFileUploaded,
   )
+  const { reset: resetUploadMutation } = uploadMutation
 
-  const availabilityByModel = new Map<TranscriptionModel, boolean>(
-    capabilities?.models.map((item) => [item.name, item.available]) ?? [],
-  )
-  const orderedModels: ModelCapability[] = TRANSCRIPTION_MODELS.map((name) => ({
-    name,
-    available: availabilityByModel.get(name) ?? false,
-  }))
+  const orderedModels: ModelCapability[] = useMemo(() => {
+    const availabilityByModel = new Map<TranscriptionModel, boolean>(
+      capabilities?.models.map((item) => [item.name, item.available]) ?? [],
+    )
+    return TRANSCRIPTION_MODELS.map((name) => ({
+      name,
+      available: availabilityByModel.get(name) ?? false,
+    }))
+  }, [capabilities])
 
   const firstAvailableModel =
     orderedModels.find((item) => item.available)?.name ?? null
-  const isSelectedModelAvailable =
-    selectedModelName !== null &&
-    orderedModels.some(
-      (item) => item.name === selectedModelName && item.available,
-    )
-  const effectiveModelName = isSelectedModelAvailable
-    ? selectedModelName
-    : firstAvailableModel
+
+  useEffect(() => {
+    if (!open) {
+      reset(defaultValues)
+      resetUploadMutation()
+      return
+    }
+
+    if (capabilities === undefined) {
+      return
+    }
+
+    const currentModel = getValues('modelName')
+    const isCurrentAvailable =
+      currentModel !== null &&
+      orderedModels.some((item) => item.name === currentModel && item.available)
+
+    if (!isCurrentAvailable) {
+      setValue('modelName', firstAvailableModel, { shouldValidate: true })
+    }
+  }, [
+    open,
+    capabilities,
+    orderedModels,
+    firstAvailableModel,
+    reset,
+    resetUploadMutation,
+    getValues,
+    setValue,
+  ])
 
   const hasAvailableModels = firstAvailableModel !== null
   const ffmpegAvailable = capabilities?.ffmpeg_available ?? false
@@ -117,45 +161,18 @@ export function UploadFileDialog({
   const isPrerequisitesBlocked =
     isCapabilitiesPending || isCapabilitiesError || prerequisiteWarning !== null
 
-  const isSubmitDisabled =
-    isPrerequisitesBlocked ||
-    selectedFile === null ||
-    fileError !== null ||
-    effectiveModelName === null
+  const isSubmitDisabled = isPrerequisitesBlocked || !isValid
 
-  const resetForm = () => {
-    setSelectedFile(null)
-    setFileError(null)
-    setLanguage('en')
-    setSelectedModelName(null)
-    uploadMutation.reset()
-  }
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      resetForm()
-    }
-    onOpenChange(nextOpen)
-  }
-
-  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
-    event.preventDefault()
-    if (isSubmitDisabled) {
+  const onSubmit = (values: UploadFileValidatedValues) => {
+    if (isPrerequisitesBlocked) {
       return
     }
 
-    uploadMutation.mutate(
-      {
-        file: selectedFile,
-        language,
-        modelName: effectiveModelName,
+    uploadMutation.mutate(values, {
+      onSuccess: () => {
+        onOpenChange(false)
       },
-      {
-        onSuccess: () => {
-          handleOpenChange(false)
-        },
-      },
-    )
+    })
   }
 
   const locationDescription =
@@ -203,7 +220,7 @@ export function UploadFileDialog({
   return (
     <FormDialog
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={onOpenChange}
       title="Upload File"
       description={locationDescription}
       beforeForm={beforeForm}
@@ -223,101 +240,122 @@ export function UploadFileDialog({
             )
           : null
       }
-      onSubmit={handleSubmit}
+      onSubmit={(event) => {
+        void handleSubmit(onSubmit)(event)
+      }}
     >
-      <FileDropZone
-        selectedFile={selectedFile}
-        validationError={fileError}
-        disabled={uploadMutation.isPending}
-        onFileSelected={(file, error) => {
-          setSelectedFile(file)
-          setFileError(error)
-          if (uploadMutation.isError) {
-            uploadMutation.reset()
-          }
-        }}
+      <Controller
+        control={control}
+        name="file"
+        render={({ field, fieldState }) => (
+          <FileDropZone
+            selectedFile={field.value}
+            validationError={fieldState.error?.message ?? null}
+            disabled={uploadMutation.isPending}
+            onFileChange={(file) => {
+              field.onChange(file)
+              if (uploadMutation.isError) {
+                resetUploadMutation()
+              }
+            }}
+          />
+        )}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={languageId}>Language</Label>
-          <Select
-            value={language}
-            disabled={uploadMutation.isPending}
-            onValueChange={(value) => {
-              if (value !== null) {
-                setLanguage(value)
-              }
-            }}
-          >
-            <SelectTrigger
-              id={languageId}
-              aria-label="Language"
-              className="w-full"
-            >
-              <SelectValue>{getLanguageLabel(language)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {FILE_LANGUAGE_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          <Controller
+            control={control}
+            name="language"
+            render={({ field }) => (
+              <Select
+                value={field.value}
+                disabled={uploadMutation.isPending}
+                onValueChange={(value) => {
+                  if (value !== null) {
+                    field.onChange(value)
+                  }
+                }}
+              >
+                <SelectTrigger
+                  id={languageId}
+                  aria-label="Language"
+                  className="w-full"
+                >
+                  <SelectValue>{getLanguageLabel(field.value)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {FILE_LANGUAGE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            )}
+          />
         </div>
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={modelId}>Transcription Model</Label>
-          <Select
-            value={effectiveModelName ?? ''}
-            disabled={
-              uploadMutation.isPending ||
-              isCapabilitiesPending ||
-              isCapabilitiesError
-            }
-            onValueChange={(value) => {
-              if (value !== null && value !== '') {
-                setSelectedModelName(value as TranscriptionModel)
-              }
-            }}
-          >
-            <SelectTrigger
-              id={modelId}
-              aria-label="Transcription Model"
-              className="w-full"
-            >
-              <SelectValue placeholder="No models available">
-                {effectiveModelName ?? 'No models available'}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {orderedModels.map((model) => (
-                  <SelectItem
-                    key={model.name}
-                    value={model.name}
-                    disabled={!model.available}
-                  >
-                    <span className="flex flex-1 items-center justify-between gap-2">
-                      <span className="font-mono text-xs">{model.name}</span>
-                      {!model.available ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                          <LockSimpleIcon
-                            className="size-3.5"
-                            aria-hidden="true"
-                          />
-                          <span>Unavailable</span>
+          <Controller
+            control={control}
+            name="modelName"
+            render={({ field }) => (
+              <Select
+                value={field.value ?? ''}
+                disabled={
+                  uploadMutation.isPending ||
+                  isCapabilitiesPending ||
+                  isCapabilitiesError
+                }
+                onValueChange={(value) => {
+                  if (value !== null && value !== '') {
+                    field.onChange(value)
+                  }
+                }}
+              >
+                <SelectTrigger
+                  id={modelId}
+                  aria-label="Transcription Model"
+                  className="w-full"
+                >
+                  <SelectValue placeholder="No models available">
+                    {field.value ?? 'No models available'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {orderedModels.map((model) => (
+                      <SelectItem
+                        key={model.name}
+                        value={model.name}
+                        disabled={!model.available}
+                      >
+                        <span className="flex flex-1 items-center justify-between gap-2">
+                          <span className="font-mono text-xs">
+                            {model.name}
+                          </span>
+                          {!model.available ? (
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                              <LockSimpleIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>Unavailable</span>
+                            </span>
+                          ) : null}
                         </span>
-                      ) : null}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            )}
+          />
         </div>
       </div>
     </FormDialog>

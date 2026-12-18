@@ -14,21 +14,20 @@ import { formatFileSize } from '../../utils/file-format'
 import {
   SUPPORTED_MEDIA_ACCEPT,
   SUPPORTED_MEDIA_EXTENSIONS,
-  validateMediaFile,
 } from '../../utils/file-validation'
 
 interface FileDropZoneProps {
   selectedFile: File | null
   validationError: string | null
   disabled?: boolean
-  onFileSelected: (file: File | null, error: string | null) => void
+  onFileChange: (file: File | null) => void
 }
 
 export function FileDropZone({
   selectedFile,
   validationError,
   disabled = false,
-  onFileSelected,
+  onFileChange,
 }: FileDropZoneProps) {
   const inputId = useId()
   const errorId = useId()
@@ -39,12 +38,7 @@ export function FileDropZone({
     if (candidate === undefined) {
       return
     }
-    const error = validateMediaFile(candidate)
-    if (error !== null) {
-      onFileSelected(null, error)
-      return
-    }
-    onFileSelected(candidate, null)
+    onFileChange(candidate)
   }
 
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -73,6 +67,8 @@ export function FileDropZone({
     handleCandidateFile(event.dataTransfer.files[0])
   }
 
+  const hasValidFile = selectedFile !== null && validationError === null
+
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="text-sm font-medium text-foreground">
@@ -85,12 +81,13 @@ export function FileDropZone({
         type="file"
         accept={SUPPORTED_MEDIA_ACCEPT}
         disabled={disabled}
+        aria-invalid={validationError !== null}
         aria-describedby={validationError !== null ? errorId : undefined}
         onChange={handleInputChange}
         className="sr-only"
       />
 
-      {selectedFile !== null ? (
+      {hasValidFile ? (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
@@ -118,7 +115,7 @@ export function FileDropZone({
             disabled={disabled}
             aria-label="Remove selected file"
             onClick={() => {
-              onFileSelected(null, null)
+              onFileChange(null)
             }}
           >
             <XIcon aria-hidden="true" />
