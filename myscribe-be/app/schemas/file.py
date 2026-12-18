@@ -65,6 +65,27 @@ class FileResponse(BaseModel):
     updated_at: datetime
 
 
+class SegmentResponse(BaseModel):
+    """A timestamped Segment within a File's Transcript."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    position: int
+    start_seconds: float
+    end_seconds: float
+    text: str
+    is_edited: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class FileDetailResponse(FileResponse):
+    """A File with its ordered Transcript Segments."""
+
+    segments: list[SegmentResponse] = Field(default_factory=list)
+
+
 class FileStatusEvent(BaseModel):
     """Server-Sent Event payload for a File status or progress update."""
 

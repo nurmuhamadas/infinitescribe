@@ -19,7 +19,13 @@ from app.dependencies import (
 )
 from app.models.file import File
 from app.models.project import Project
-from app.schemas.file import FileLanguage, FileResponse, FileUpdateRequest
+from app.schemas.file import (
+    FileDetailResponse,
+    FileLanguage,
+    FileResponse,
+    FileUpdateRequest,
+    SegmentResponse,
+)
 from app.schemas.system import TranscriptionModel
 from app.services.file_events import FileEventBroker, build_file_status_event
 from app.services.files import (
@@ -34,6 +40,7 @@ from app.services.files import (
     create_file,
     delete_file,
     get_file,
+    get_file_with_segments,
     list_files,
     retry_file,
     schedule_deleted_files_cleanup,
@@ -170,6 +177,26 @@ async def upload_file_endpoint(
     return FileResponse.model_validate(created)
 
 
+@router.get("/{file_id}", summary="Get a single file and its ordered transcript segments")
+async def read_file_detail(
+    project_id: UUID,
+    file_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> FileDetailResponse:
+    try:
+        file_record, segments = await get_file_with_segments(
+            session, project_id=project_id, file_id=file_id
+        )
+    except (ProjectNotFoundError, FileNotFoundError) as exc:
+        _raise_not_found(exc)
+
+    base = FileResponse.model_validate(file_record)
+    return FileDetailResponse(
+        **base.model_dump(),
+        segments=[SegmentResponse.model_validate(seg) for seg in segments],
+    )
+
+
 @router.post("/{file_id}/retry", summary="Retry a failed file transcription")
 async def retry_file_endpoint(
     project_id: UUID,
@@ -190,6 +217,32 @@ async def retry_file_endpoint(
 
     _publish_and_enqueue_after_commit(request, worker, session, retried)
     return FileResponse.model_validate(retried)
+
+
+@router.get("/{file_id}/audio", summary="Stream the stored media file with HTTP Range support")
+async def stream_file_audio_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> FastAPIFileResponse:
+    try:
+        file_record = await get_file(session, project_id=project_id, file_id=file_id)
+    except (ProjectNotFoundError, FileNotFoundError) as exc:
+        _raise_not_found(exc)
+
+    storage_path = settings.storage_dir / file_record.storage_key
+    if not await asyncio.to_thread(storage_path.is_file):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Stored media file not found",
+        )
+
+    return FastAPIFileResponse(
+        path=storage_path,
+        media_type=file_record.mime_type,
+        headers={"Accept-Ranges": "bytes"},
+    )
 
 
 @router.get("/{file_id}/download", summary="Download the original stored media file")

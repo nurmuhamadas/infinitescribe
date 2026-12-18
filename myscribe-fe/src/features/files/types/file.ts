@@ -58,6 +58,21 @@ export interface FileStatusEvent {
   error_message: string | null
 }
 
+export interface TranscriptSegment {
+  id: string
+  position: number
+  start_seconds: number
+  end_seconds: number
+  text: string
+  is_edited: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface FileDetail extends ProjectFile {
+  segments: TranscriptSegment[]
+}
+
 export interface FileDragData {
   type: 'file'
   file: ProjectFile

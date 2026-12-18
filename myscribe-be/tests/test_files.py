@@ -889,3 +889,164 @@ async def test_list_files_subtree_search_matches_case_insensitively_within_scope
         )
         assert blank_search.status_code == 200
         assert [item["name"] for item in blank_search.json()] == ["Kickoff_Interview.mp3"]
+
+
+async def test_get_file_detail_returns_metadata_ordered_segments_and_404_on_mismatch(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Interviews")
+    other_project = await _create_project(db_session, "Other")
+    folder = await _create_folder(db_session, project.id, "Day 1")
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"folder_id": str(folder.id), "language": "en", "model_name": "base"},
+            files={"file": ("episode-1.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload.status_code == 201
+        file_id = UUID(upload.json()["id"])
+
+        # Queued file returns full metadata and empty segments
+        queued_resp = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{file_id}")
+        assert queued_resp.status_code == 200
+        queued_body = queued_resp.json()
+        assert queued_body["id"] == str(file_id)
+        assert queued_body["project_id"] == str(project.id)
+        assert queued_body["folder_id"] == str(folder.id)
+        assert queued_body["name"] == "episode-1.mp3"
+        assert queued_body["status"] == "queued"
+        assert queued_body["segments"] == []
+
+        # Insert segments out of order and mark file completed
+        db_file = await db_session.get(File, file_id)
+        assert db_file is not None
+        db_file.status = "completed"
+        db_file.progress_percent = 100
+        db_session.add_all(
+            [
+                Segment(
+                    file_id=file_id,
+                    position=1,
+                    start_seconds=3.5,
+                    end_seconds=7.2,
+                    text="Second passage.",
+                    is_edited=True,
+                    words=[],
+                ),
+                Segment(
+                    file_id=file_id,
+                    position=0,
+                    start_seconds=0.0,
+                    end_seconds=3.4,
+                    text="First passage.",
+                    is_edited=False,
+                    words=[],
+                ),
+            ]
+        )
+        await db_session.commit()
+
+        completed_resp = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{file_id}")
+        assert completed_resp.status_code == 200
+        completed_body = completed_resp.json()
+        assert completed_body["status"] == "completed"
+        assert [seg["position"] for seg in completed_body["segments"]] == [0, 1]
+        assert [seg["text"] for seg in completed_body["segments"]] == [
+            "First passage.",
+            "Second passage.",
+        ]
+        assert completed_body["segments"][0]["start_seconds"] == 0.0
+        assert completed_body["segments"][0]["end_seconds"] == 3.4
+        assert completed_body["segments"][0]["is_edited"] is False
+        assert completed_body["segments"][1]["is_edited"] is True
+
+        # 404 when mismatched project_id, missing file_id, or missing project_id
+        wrong_project = await client.get(f"{PROJECTS_PATH}/{other_project.id}/files/{file_id}")
+        missing_file = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files/01950000-0000-7000-8000-000000000099"
+        )
+        missing_project = await client.get(
+            f"{PROJECTS_PATH}/01950000-0000-7000-8000-000000000098/files/{file_id}"
+        )
+
+    assert wrong_project.status_code == 404
+    assert missing_file.status_code == 404
+    assert missing_project.status_code == 404
+
+
+async def test_stream_file_audio_supports_http_range_and_404_handling(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Streaming")
+    other_project = await _create_project(db_session, "Foreign")
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+    payload = b"0123456789abcdefghijklmnopqrstuvwxyz"
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("clip.mp4", payload, "video/mp4")},
+        )
+        assert upload.status_code == 201
+        file_id = upload.json()["id"]
+
+        # Full response advertises byte range support and streams inline
+        full_resp = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{file_id}/audio")
+        assert full_resp.status_code == 200
+        assert full_resp.content == payload
+        assert full_resp.headers["accept-ranges"] == "bytes"
+        assert full_resp.headers["content-type"].startswith("video/mp4")
+        assert "attachment" not in full_resp.headers.get("content-disposition", "")
+
+        # Partial Range request returns 206 Partial Content with Content-Range
+        range_resp = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}/audio",
+            headers={"Range": "bytes=4-13"},
+        )
+        assert range_resp.status_code == 206
+        assert range_resp.content == payload[4:14]
+        assert range_resp.headers["accept-ranges"] == "bytes"
+        assert range_resp.headers["content-range"] == f"bytes 4-13/{len(payload)}"
+        assert range_resp.headers["content-length"] == "10"
+
+        # Open-ended Range request returns tail bytes
+        tail_resp = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}/audio",
+            headers={"Range": "bytes=30-"},
+        )
+        assert tail_resp.status_code == 206
+        assert tail_resp.content == payload[30:]
+        assert tail_resp.headers["content-range"] == f"bytes 30-{len(payload) - 1}/{len(payload)}"
+
+        # Out-of-bounds Range returns 416
+        invalid_range = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files/{file_id}/audio",
+            headers={"Range": "bytes=999-1000"},
+        )
+        assert invalid_range.status_code == 416
+
+        # Mismatched project returns 404
+        wrong_project = await client.get(
+            f"{PROJECTS_PATH}/{other_project.id}/files/{file_id}/audio"
+        )
+        assert wrong_project.status_code == 404
+
+        # Missing stored media on disk returns 404
+        (storage_dir / file_id).unlink()
+        missing_disk = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{file_id}/audio")
+        assert missing_disk.status_code == 404

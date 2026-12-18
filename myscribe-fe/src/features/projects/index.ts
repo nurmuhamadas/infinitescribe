@@ -1,2 +1,6 @@
 export { ProjectDetail } from './components/project-detail/project-detail'
 export { ProjectsSection } from './components/projects-section'
+export { useProject } from './hooks/use-project'
+export { useProjectFolderTree } from './hooks/use-project-folder-tree'
+export { projectsQueryKey } from './hooks/use-projects'
+export { getFolderPath } from './utils/folder-tree'
