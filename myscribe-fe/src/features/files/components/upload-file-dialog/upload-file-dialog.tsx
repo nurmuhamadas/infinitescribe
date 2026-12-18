@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
 
 import { useSystemCapabilities } from '../../hooks/use-system-capabilities'
 import { useUploadFile } from '../../hooks/use-upload-file'
@@ -28,10 +29,7 @@ import {
   type ModelCapability,
   type TranscriptionModel,
 } from '../../types/file'
-import {
-  getLanguageLabel,
-  getUploadErrorMessage,
-} from '../../utils/file-format'
+import { getLanguageLabel } from '../../utils/file-format'
 import { FileDropZone } from './file-drop-zone'
 
 export interface UploadFileDialogProps {
@@ -216,7 +214,13 @@ export function UploadFileDialog({
       errorTitle="Upload failed"
       errorMessage={
         uploadMutation.isError
-          ? getUploadErrorMessage(uploadMutation.error)
+          ? mapApiMutationError(
+              uploadMutation.error,
+              (apiError) =>
+                extractApiDetail(apiError.body) ??
+                'Could not upload this file. Check the file and try again.',
+              { preferServerDetail: true },
+            )
           : null
       }
       onSubmit={handleSubmit}
