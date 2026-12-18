@@ -1,24 +1,16 @@
 import { useEffect, useId, useMemo } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  ArrowClockwiseIcon,
-  LockSimpleIcon,
-  WarningCircleIcon,
-} from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, LockSimpleIcon } from '@phosphor-icons/react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import { FormDialog } from '@/components/common/form-dialog'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { InlineAlert } from '@/components/common/inline-alert'
+import {
+  SelectInput,
+  type SelectOption,
+} from '@/components/common/select-input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
 
@@ -35,7 +27,6 @@ import {
   type ModelCapability,
   type TranscriptionModel,
 } from '../../types/file'
-import { getLanguageLabel } from '../../utils/file-format'
 import { FileDropZone } from './file-drop-zone'
 import { useVoiceRecorder } from './use-voice-recorder'
 
@@ -217,19 +208,38 @@ export function UploadFileDialog({
       ? `Upload an audio or video recording into ${activeFolderName} to queue it for transcription.`
       : 'Upload an audio or video recording into this project to queue it for transcription.'
 
+  const modelOptions: SelectOption<TranscriptionModel>[] = useMemo(
+    () =>
+      orderedModels.map((model) => ({
+        value: model.name,
+        selectedLabel: model.name,
+        disabled: !model.available,
+        label: (
+          <span className="flex flex-1 items-center justify-between gap-2">
+            <span className="font-mono text-xs">{model.name}</span>
+            {!model.available ? (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                <LockSimpleIcon className="size-3.5" aria-hidden="true" />
+                <span>Unavailable</span>
+              </span>
+            ) : null}
+          </span>
+        ),
+      })),
+    [orderedModels],
+  )
+
   const beforeForm = isCapabilitiesPending ? (
     <div role="status" className="flex flex-col gap-2">
       <span className="sr-only">Checking local transcription setup…</span>
       <Skeleton className="h-14 w-full rounded-lg" aria-hidden="true" />
     </div>
   ) : isCapabilitiesError ? (
-    <Alert variant="destructive">
-      <WarningCircleIcon />
-      <AlertTitle>Could not check transcription setup</AlertTitle>
-      <AlertDescription className="flex items-center justify-between gap-3">
-        <span>
-          Unable to verify local ffmpeg and Transcription Model availability.
-        </span>
+    <InlineAlert
+      variant="destructive"
+      title="Could not check transcription setup"
+      description="Unable to verify local ffmpeg and Transcription Model availability."
+      action={
         <Button
           type="button"
           variant="outline"
@@ -242,16 +252,14 @@ export function UploadFileDialog({
           <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
           Retry
         </Button>
-      </AlertDescription>
-    </Alert>
+      }
+    />
   ) : prerequisiteWarning !== null ? (
-    <Alert className="border-amber-500/40 bg-amber-500/10 text-amber-950 dark:text-amber-100 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400">
-      <WarningCircleIcon />
-      <AlertTitle>Transcription setup incomplete</AlertTitle>
-      <AlertDescription className="text-amber-900/90 dark:text-amber-100/90">
-        {prerequisiteWarning}
-      </AlertDescription>
-    </Alert>
+    <InlineAlert
+      variant="warning"
+      title="Transcription setup incomplete"
+      description={prerequisiteWarning}
+    />
   ) : null
 
   return (
@@ -314,32 +322,15 @@ export function UploadFileDialog({
             control={control}
             name="language"
             render={({ field }) => (
-              <Select
+              <SelectInput
+                id={languageId}
+                ariaLabel="Language"
                 value={field.value}
+                options={FILE_LANGUAGE_OPTIONS}
                 disabled={uploadMutation.isPending}
-                onValueChange={(value) => {
-                  if (value !== null) {
-                    field.onChange(value)
-                  }
-                }}
-              >
-                <SelectTrigger
-                  id={languageId}
-                  aria-label="Language"
-                  className="w-full"
-                >
-                  <SelectValue>{getLanguageLabel(field.value)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {FILE_LANGUAGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+                onValueChange={field.onChange}
+                triggerClassName="w-full"
+              />
             )}
           />
         </div>
@@ -350,55 +341,22 @@ export function UploadFileDialog({
             control={control}
             name="modelName"
             render={({ field }) => (
-              <Select
+              <SelectInput
+                id={modelId}
+                ariaLabel="Transcription Model"
                 value={field.value ?? ''}
+                placeholder="No models available"
+                options={modelOptions}
                 disabled={
                   uploadMutation.isPending ||
                   isCapabilitiesPending ||
                   isCapabilitiesError
                 }
                 onValueChange={(value) => {
-                  if (value !== null && value !== '') {
-                    field.onChange(value)
-                  }
+                  field.onChange(value)
                 }}
-              >
-                <SelectTrigger
-                  id={modelId}
-                  aria-label="Transcription Model"
-                  className="w-full"
-                >
-                  <SelectValue placeholder="No models available">
-                    {field.value ?? 'No models available'}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {orderedModels.map((model) => (
-                      <SelectItem
-                        key={model.name}
-                        value={model.name}
-                        disabled={!model.available}
-                      >
-                        <span className="flex flex-1 items-center justify-between gap-2">
-                          <span className="font-mono text-xs">
-                            {model.name}
-                          </span>
-                          {!model.available ? (
-                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                              <LockSimpleIcon
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                              <span>Unavailable</span>
-                            </span>
-                          ) : null}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+                triggerClassName="w-full"
+              />
             )}
           />
         </div>

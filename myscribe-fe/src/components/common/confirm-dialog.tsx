@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { WarningCircleIcon } from '@phosphor-icons/react'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { InlineAlert } from '@/components/common/inline-alert'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,11 +59,11 @@ export function ConfirmDialog({
         </AlertDialogHeader>
 
         {errorMessage !== undefined && errorMessage !== null ? (
-          <Alert variant="destructive">
-            <WarningCircleIcon />
-            <AlertTitle>{errorTitle}</AlertTitle>
-            <AlertDescription>{errorMessage}</AlertDescription>
-          </Alert>
+          <InlineAlert
+            variant="destructive"
+            title={errorTitle}
+            description={errorMessage}
+          />
         ) : null}
 
         <AlertDialogFooter>

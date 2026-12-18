@@ -1,7 +1,6 @@
 import type { ReactNode, SubmitEventHandler } from 'react'
-import { WarningCircleIcon } from '@phosphor-icons/react'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { InlineAlert } from '@/components/common/inline-alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -65,11 +64,11 @@ export function FormDialog({
 
         <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
           {errorMessage !== undefined && errorMessage !== null ? (
-            <Alert variant="destructive">
-              <WarningCircleIcon />
-              <AlertTitle>{errorTitle}</AlertTitle>
-              <AlertDescription>{errorMessage}</AlertDescription>
-            </Alert>
+            <InlineAlert
+              variant="destructive"
+              title={errorTitle}
+              description={errorMessage}
+            />
           ) : null}
 
           {children}

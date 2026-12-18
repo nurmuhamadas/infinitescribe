@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { SearchInput } from '@/components/common/search-input'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { SelectInput } from '@/components/common/select-input'
 
 import type { ProjectSort } from '../types/project'
 
@@ -61,9 +54,6 @@ export function ProjectsToolbar({
     }
   }, [inputValue, q])
 
-  const selectedSortLabel =
-    SORT_LABELS.find((option) => option.value === sort)?.label ?? 'Name (A–Z)'
-
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <SearchInput
@@ -77,30 +67,14 @@ export function ProjectsToolbar({
         <span className="text-xs font-medium text-muted-foreground">
           Sort by
         </span>
-        <Select
+        <SelectInput
+          ariaLabel="Sort projects"
           value={sort}
-          onValueChange={(value) => {
-            if (value !== null) {
-              onSortChange(value)
-            }
-          }}
-        >
-          <SelectTrigger
-            aria-label="Sort projects"
-            className="w-40 bg-card text-sm"
-          >
-            <SelectValue>{selectedSortLabel}</SelectValue>
-          </SelectTrigger>
-          <SelectContent align="end">
-            <SelectGroup>
-              {SORT_LABELS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+          options={SORT_LABELS}
+          onValueChange={onSortChange}
+          align="end"
+          triggerClassName="w-40 bg-card text-sm"
+        />
       </div>
     </div>
   )

@@ -77,11 +77,11 @@ export function getDropTargetClassName(state: DropVisualState): string {
     case 'valid':
       return 'ring-1 ring-primary/30'
     case 'valid-over':
-      return 'ring-2 ring-primary bg-primary/[0.09]'
+      return 'ring-2 ring-primary bg-primary/9'
     case 'invalid':
       return 'opacity-60'
     case 'invalid-over':
-      return 'opacity-60 ring-1 ring-destructive/45 bg-destructive/[0.05] cursor-not-allowed'
+      return 'opacity-60 ring-1 ring-destructive/45 bg-destructive/5 cursor-not-allowed'
     case 'idle':
       return ''
   }
