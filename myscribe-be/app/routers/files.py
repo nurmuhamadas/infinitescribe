@@ -14,6 +14,8 @@ from app.dependencies import (
     get_db_session,
     get_media_probe,
     get_model_cache_inspector,
+    get_transcription_worker,
+    register_post_commit,
 )
 from app.models.file import File
 from app.models.project import Project
@@ -38,6 +40,7 @@ from app.services.files import (
     schedule_deleted_files_cleanup,
 )
 from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspector
+from app.services.worker import TranscriptionWorker
 
 router = APIRouter(prefix="/projects/{project_id}/files", tags=["files"])
 
@@ -56,14 +59,13 @@ def _raise_not_found(
 
 def _publish_and_enqueue_after_commit(
     request: Request,
+    worker: TranscriptionWorker | None,
     session: AsyncSession,
     file_record: File,
 ) -> None:
     broker: FileEventBroker | None = getattr(request.app.state, "file_event_broker", None)
-    worker = getattr(request.app.state, "transcription_worker", None)
     event = build_file_status_event(file_record)
     file_id = file_record.id
-    callbacks = session.info.setdefault("post_commit", [])
 
     def _on_commit() -> None:
         if broker is not None:
@@ -71,7 +73,7 @@ def _publish_and_enqueue_after_commit(
         if worker is not None:
             worker.enqueue(file_id)
 
-    callbacks.append(_on_commit)
+    register_post_commit(session, _on_commit)
 
 
 async def _ensure_project_exists(project_id: UUID, request: Request) -> None:
@@ -128,6 +130,7 @@ async def upload_file_endpoint(
     settings: Annotated[Settings, Depends(get_app_settings)],
     media_probe: Annotated[MediaProbe, Depends(get_media_probe)],
     model_inspector: Annotated[ModelCacheInspector, Depends(get_model_cache_inspector)],
+    worker: Annotated[TranscriptionWorker | None, Depends(get_transcription_worker)],
     folder_id: Annotated[UUID | None, Form()] = None,
 ) -> FileResponse:
     try:
@@ -161,7 +164,7 @@ async def upload_file_endpoint(
             detail=str(exc),
         ) from exc
 
-    _publish_and_enqueue_after_commit(request, session, created)
+    _publish_and_enqueue_after_commit(request, worker, session, created)
 
     return FileResponse.model_validate(created)
 
@@ -172,6 +175,7 @@ async def retry_file_endpoint(
     file_id: UUID,
     request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    worker: Annotated[TranscriptionWorker | None, Depends(get_transcription_worker)],
 ) -> FileResponse:
     try:
         retried = await retry_file(session, project_id=project_id, file_id=file_id)
@@ -183,7 +187,7 @@ async def retry_file_endpoint(
             detail=str(exc),
         ) from exc
 
-    _publish_and_enqueue_after_commit(request, session, retried)
+    _publish_and_enqueue_after_commit(request, worker, session, retried)
     return FileResponse.model_validate(retried)
 
 
@@ -242,12 +246,12 @@ async def rename_file_endpoint(
 async def delete_file_endpoint(
     project_id: UUID,
     file_id: UUID,
-    request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     settings: Annotated[Settings, Depends(get_app_settings)],
+    worker: Annotated[TranscriptionWorker | None, Depends(get_transcription_worker)],
 ) -> None:
     try:
         deleted_ref = await delete_file(session, project_id=project_id, file_id=file_id)
     except (ProjectNotFoundError, FileNotFoundError) as exc:
         _raise_not_found(exc)
-    schedule_deleted_files_cleanup(request, session, settings.storage_dir, [deleted_ref])
+    schedule_deleted_files_cleanup(session, settings.storage_dir, [deleted_ref], worker=worker)

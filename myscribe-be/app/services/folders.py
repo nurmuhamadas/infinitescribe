@@ -143,6 +143,23 @@ def _compute_destination_depth(
     return depth
 
 
+async def _load_folder_tree(
+    session: AsyncSession,
+    project_id: UUID,
+) -> tuple[dict[UUID, UUID | None], dict[UUID | None, list[UUID]]]:
+    rows = (
+        await session.execute(
+            select(Folder.id, Folder.parent_id).where(Folder.project_id == project_id)
+        )
+    ).all()
+    parent_by_id: dict[UUID, UUID | None] = {}
+    children_by_parent: dict[UUID | None, list[UUID]] = {}
+    for row_id, row_parent_id in rows:
+        parent_by_id[row_id] = row_parent_id
+        children_by_parent.setdefault(row_parent_id, []).append(row_id)
+    return parent_by_id, children_by_parent
+
+
 async def update_folder(
     session: AsyncSession,
     project_id: UUID,
@@ -163,16 +180,7 @@ async def update_folder(
         if parent_id == folder.id:
             raise FolderCycleError
 
-        rows = (
-            await session.execute(
-                select(Folder.id, Folder.parent_id).where(Folder.project_id == project_id)
-            )
-        ).all()
-        parent_by_id: dict[UUID, UUID | None] = {}
-        children_by_parent: dict[UUID | None, list[UUID]] = {}
-        for row_id, row_parent_id in rows:
-            parent_by_id[row_id] = row_parent_id
-            children_by_parent.setdefault(row_parent_id, []).append(row_id)
+        parent_by_id, children_by_parent = await _load_folder_tree(session, project_id)
 
         if parent_id is not None and parent_id not in parent_by_id:
             raise ParentFolderNotFoundError
@@ -218,14 +226,7 @@ async def delete_folder(
     if folder is None:
         raise FolderNotFoundError
 
-    folder_rows = (
-        await session.execute(
-            select(Folder.id, Folder.parent_id).where(Folder.project_id == project_id)
-        )
-    ).all()
-    children_by_parent: dict[UUID | None, list[UUID]] = {}
-    for row_id, row_parent_id in folder_rows:
-        children_by_parent.setdefault(row_parent_id, []).append(row_id)
+    _, children_by_parent = await _load_folder_tree(session, project_id)
 
     descendants, _ = _compute_subtree_height(folder.id, children_by_parent)
     affected_folder_ids = descendants | {folder.id}

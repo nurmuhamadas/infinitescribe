@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import Request, UploadFile
+from fastapi import UploadFile
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dependencies import register_post_commit
 from app.models.file import File
 from app.models.folder import Folder
 from app.models.project import Project
@@ -301,18 +302,20 @@ def cleanup_deleted_files(
 
 
 def schedule_deleted_files_cleanup(
-    request: Request,
     session: AsyncSession,
     storage_dir: Path,
     deleted_files: Iterable[DeletedFileRef],
+    *,
+    worker: object | None = None,
 ) -> None:
     """Register a post-commit hook to cancel jobs and delete media files from disk."""
     refs = list(deleted_files)
     if not refs:
         return
-    worker = getattr(request.app.state, "transcription_worker", None)
-    callbacks = session.info.setdefault("post_commit", [])
-    callbacks.append(lambda: cleanup_deleted_files(storage_dir, refs, worker=worker))
+    register_post_commit(
+        session,
+        lambda: cleanup_deleted_files(storage_dir, refs, worker=worker),
+    )
 
 
 async def retry_file(
