@@ -5,12 +5,13 @@ from pathlib import Path
 from uuid import UUID
 
 from fastapi import UploadFile
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.file import File
 from app.models.folder import Folder
 from app.models.project import Project
+from app.models.segment import Segment
 from app.schemas.file import FileLanguage, FileStatus
 from app.schemas.system import TranscriptionModel
 from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspector
@@ -27,6 +28,14 @@ class ProjectNotFoundError(LookupError):
 
 class FolderNotFoundError(LookupError):
     """Raised when the target Folder does not exist in the Project."""
+
+
+class FileNotFoundError(LookupError):
+    """Raised when the target File does not exist in the Project."""
+
+
+class FileNotFailedError(ValueError):
+    """Raised when retrying a File whose status is not 'failed'."""
 
 
 class UnsupportedMediaFormatError(ValueError):
@@ -211,3 +220,32 @@ async def list_files(
 
     statement = statement.order_by(File.created_at.desc(), File.id.desc())
     return list(await session.scalars(statement))
+
+
+async def retry_file(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    file_id: UUID,
+) -> File:
+    """Reset a failed File to queued and remove any partial Segments."""
+    if await session.get(Project, project_id) is None:
+        raise ProjectNotFoundError
+
+    file_record = await session.scalar(
+        select(File).where(File.id == file_id, File.project_id == project_id)
+    )
+    if file_record is None:
+        raise FileNotFoundError
+
+    if file_record.status != FileStatus.FAILED.value:
+        msg = f"Only failed files can be retried (current status: {file_record.status})"
+        raise FileNotFailedError(msg)
+
+    await session.execute(delete(Segment).where(Segment.file_id == file_id))
+    file_record.status = FileStatus.QUEUED.value
+    file_record.progress_percent = 0
+    file_record.error_message = None
+    await session.flush()
+    await session.refresh(file_record)
+    return file_record

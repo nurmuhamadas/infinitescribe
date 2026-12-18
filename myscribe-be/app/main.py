@@ -9,23 +9,42 @@ from app.core.config import Settings, get_settings
 from app.db.session import create_database_engine
 from app.routers.health import router as health_router
 from app.routers.v1 import create_v1_router
+from app.services.transcription import FasterWhisperTranscriptionRunner, TranscriptionRunner
+from app.services.worker import TranscriptionWorker
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    transcription_runner: TranscriptionRunner | None = None,
+) -> FastAPI:
     """Build the FastAPI application from the supplied or environment settings."""
     resolved_settings = settings or get_settings()
     engine = create_database_engine(resolved_settings)
+    resolved_runner = transcription_runner or FasterWhisperTranscriptionRunner(
+        cache_dir=resolved_settings.whisper_cache_dir
+    )
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        worker = TranscriptionWorker(
+            session_factory=app.state.session_factory,
+            storage_dir=resolved_settings.storage_dir,
+            runner=app.state.transcription_runner,
+        )
+        app.state.transcription_worker = worker
+        await worker.start()
         try:
             yield
         finally:
+            await worker.stop()
             await engine.dispose()
 
     application = FastAPI(title=resolved_settings.app_name, lifespan=lifespan)
     application.state.settings = resolved_settings
     application.state.session_factory = async_sessionmaker(engine)
+    application.state.transcription_runner = resolved_runner
+    application.state.transcription_worker = None
 
     application.add_middleware(
         CORSMiddleware,
