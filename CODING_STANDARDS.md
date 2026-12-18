@@ -76,6 +76,18 @@ bars with `SearchInput` from `src/components/common/` instead of duplicating
 `Dialog`/`AlertDialog` shells, pending close-blocking, inline error alerts,
 overflow menu triggers, or search input clear-button markup.
 
+### Use `react-hook-form` + `zod` for forms
+
+Handle form state and validation with `react-hook-form` (`zodResolver`) and a
+co-located Zod schema under the feature's `schemas/` directory rather than
+manual `useState` field validation.
+
+### Compose shadcn/ui primitives before hand-rolling UI markup
+
+Use `src/components/ui/` primitives (for example `Table`, `Badge`, `Tabs`,
+`Select`, `Alert`) for standard UI elements instead of raw HTML markup; install
+missing primitives with `npx shadcn@latest add <name>`.
+
 ## Review
 
 - A rule that reduces to a fixed syntactic pattern belongs in the linter, not

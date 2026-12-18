@@ -6,7 +6,7 @@ Issues live in `nurmuhamadas/myscribe` GitHub Issues. Always run `gh` with `Bypa
 
 ### Sandbox & search
 
-- **Needs `BypassSandbox: true`**: `gh`, `docker compose`, `uv run pytest` (connects to PostgreSQL on `127.0.0.1:5432`), `git` writes, `pnpm install`/`add`/`remove` (uses the global store; sandboxed runs create a local `.pnpm-store/`), and `run_command` calls targeting sibling worktrees (`../MyScribe-*`).
+- **Needs `BypassSandbox: true`**: `gh`, `docker compose`, `uv run pytest` (connects to PostgreSQL on `127.0.0.1:5432`), `git` writes, `pnpm install`/`add`/`remove` (uses the global store; sandboxed runs create a local `.pnpm-store/`), `npx`, and `run_command` calls targeting sibling worktrees (`../MyScribe-*`).
 - **Search**: Use `graphify` first for codebase/symbol lookups (`.agents/rules/graphify.md`); use `rg` only for raw text when `graphify` does not cover it.
 
 ### Triage labels
