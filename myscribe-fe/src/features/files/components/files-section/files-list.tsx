@@ -1,5 +1,13 @@
 import { WaveformIcon } from '@phosphor-icons/react'
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 
 import type { FileStatus, ProjectFile } from '../../types/file'
@@ -24,34 +32,34 @@ const STATUS_BADGE_CLASSES: Record<FileStatus, string> = {
 
 export function FilesList({ files }: FilesListProps) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-border/80 bg-muted/35 text-xs font-medium text-muted-foreground">
-            <th scope="col" className="px-4 py-2.5 font-medium">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/35 hover:bg-muted/35">
+            <TableHead className="px-4 text-xs text-muted-foreground">
               Name
-            </th>
-            <th scope="col" className="px-4 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="px-4 text-xs text-muted-foreground">
               Uploaded at
-            </th>
-            <th scope="col" className="px-4 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="px-4 text-xs text-muted-foreground">
               Duration
-            </th>
-            <th scope="col" className="px-4 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="px-4 text-xs text-muted-foreground">
               Language
-            </th>
-            <th scope="col" className="px-4 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="px-4 text-xs text-muted-foreground">
               Model
-            </th>
-            <th scope="col" className="px-4 py-2.5 font-medium">
+            </TableHead>
+            <TableHead className="px-4 text-xs text-muted-foreground">
               Status
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/70">
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {files.map((file) => (
-            <tr key={file.id} className="transition-colors hover:bg-muted/25">
-              <td className="max-w-xs px-4 py-3 font-medium text-foreground">
+            <TableRow key={file.id}>
+              <TableCell className="max-w-xs px-4 py-3 font-medium text-foreground">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span
                     className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
@@ -63,22 +71,22 @@ export function FilesList({ files }: FilesListProps) {
                     {file.name}
                   </span>
                 </div>
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums">
+              </TableCell>
+              <TableCell className="px-4 py-3 text-muted-foreground tabular-nums">
                 {formatUploadedAt(file.created_at)}
-              </td>
-              <td className="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+              </TableCell>
+              <TableCell className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
                 {formatDuration(file.duration_seconds)}
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+              </TableCell>
+              <TableCell className="px-4 py-3 text-muted-foreground">
                 {getLanguageLabel(file.language)}
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap">
+              </TableCell>
+              <TableCell className="px-4 py-3">
                 <span className="inline-flex items-center rounded-md border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-xs text-foreground">
                   {file.model_name}
                 </span>
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap">
+              </TableCell>
+              <TableCell className="px-4 py-3">
                 <span
                   className={cn(
                     'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
@@ -87,11 +95,11 @@ export function FilesList({ files }: FilesListProps) {
                 >
                   {getStatusLabel(file.status)}
                 </span>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

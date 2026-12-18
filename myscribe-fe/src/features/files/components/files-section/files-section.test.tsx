@@ -354,7 +354,7 @@ describe('FilesSection', () => {
     const badFile = new File(['hello'], 'notes.txt', { type: 'text/plain' })
     fireEvent.change(fileInput, { target: { files: [badFile] } })
     expect(
-      within(dialog).getByText(/unsupported file format/i),
+      await within(dialog).findByText(/unsupported file format/i),
     ).toBeInTheDocument()
     expect(
       within(dialog).getByRole('button', { name: /^transcribe$/i }),
@@ -365,7 +365,7 @@ describe('FilesSection', () => {
     const hugeFile = new File(['x'], 'huge-video.mp4', { type: 'video/mp4' })
     Object.defineProperty(hugeFile, 'size', { value: 600 * 1024 * 1024 })
     fireEvent.drop(dropZone, { dataTransfer: { files: [hugeFile] } })
-    expect(within(dialog).getByText(/too large/i)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/too large/i)).toBeInTheDocument()
     expect(
       within(dialog).getByRole('button', { name: /^transcribe$/i }),
     ).toBeDisabled()
@@ -375,7 +375,7 @@ describe('FilesSection', () => {
       type: 'audio/mpeg',
     })
     fireEvent.drop(dropZone, { dataTransfer: { files: [validFile] } })
-    expect(within(dialog).getByText('demo-talk.mp3')).toBeInTheDocument()
+    expect(await within(dialog).findByText('demo-talk.mp3')).toBeInTheDocument()
 
     // Choose Indonesian and small model
     await selectOption(
