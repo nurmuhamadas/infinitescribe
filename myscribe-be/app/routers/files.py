@@ -26,6 +26,7 @@ from app.schemas.file import (
     FileResponse,
     FileUpdateRequest,
     SegmentResponse,
+    SegmentUpdateRequest,
 )
 from app.schemas.system import TranscriptionModel
 from app.services.file_events import FileEventBroker, build_file_status_event
@@ -37,6 +38,7 @@ from app.services.files import (
     FolderNotFoundError,
     ModelUnavailableError,
     ProjectNotFoundError,
+    SegmentNotFoundError,
     UnsupportedMediaFormatError,
     create_file,
     delete_file,
@@ -46,6 +48,7 @@ from app.services.files import (
     retry_file,
     schedule_deleted_files_cleanup,
     update_file,
+    update_segment,
 )
 from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspector
 from app.services.worker import TranscriptionWorker
@@ -54,12 +57,14 @@ router = APIRouter(prefix="/projects/{project_id}/files", tags=["files"])
 
 
 def _raise_not_found(
-    exc: ProjectNotFoundError | FolderNotFoundError | FileNotFoundError,
+    exc: ProjectNotFoundError | FolderNotFoundError | FileNotFoundError | SegmentNotFoundError,
 ) -> NoReturn:
     if isinstance(exc, ProjectNotFoundError):
         detail = "Project not found"
     elif isinstance(exc, FolderNotFoundError):
         detail = "Folder not found"
+    elif isinstance(exc, SegmentNotFoundError):
+        detail = "Segment not found"
     else:
         detail = "File not found"
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail) from exc
@@ -296,6 +301,27 @@ async def update_file_endpoint(
     except (ProjectNotFoundError, FolderNotFoundError, FileNotFoundError) as exc:
         _raise_not_found(exc)
     return FileResponse.model_validate(updated)
+
+
+@router.patch("/{file_id}/segments/{segment_id}", summary="Update a transcript segment's text")
+async def update_segment_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    segment_id: UUID,
+    payload: SegmentUpdateRequest,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> SegmentResponse:
+    try:
+        updated = await update_segment(
+            session,
+            project_id=project_id,
+            file_id=file_id,
+            segment_id=segment_id,
+            text=payload.text,
+        )
+    except (ProjectNotFoundError, FileNotFoundError, SegmentNotFoundError) as exc:
+        _raise_not_found(exc)
+    return SegmentResponse.model_validate(updated)
 
 
 @router.delete(

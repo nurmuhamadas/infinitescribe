@@ -7,19 +7,19 @@ import {
 } from '@phosphor-icons/react'
 
 import { AppState } from '@/components/common/app-state'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { cn } from '@/lib/utils'
 
 import type { FileDetail } from '../../types/file'
-import { clampProgress, formatTimestamp } from '../../utils/file-format'
+import { clampProgress } from '../../utils/file-format'
+import { TranscriptSegmentItem } from './transcript-segment-item'
 
 export interface FileTranscriptPanelProps {
   file: FileDetail
   activeSegmentId: string | null
   isRetrying: boolean
   onRetry: () => void
+  onSeekSegment: (startSeconds: number) => void
 }
 
 export function FileTranscriptPanel({
@@ -27,6 +27,7 @@ export function FileTranscriptPanel({
   activeSegmentId,
   isRetrying,
   onRetry,
+  onSeekSegment,
 }: FileTranscriptPanelProps) {
   if (file.status === 'queued') {
     return (
@@ -121,48 +122,16 @@ export function FileTranscriptPanel({
       </div>
 
       <ol className="flex flex-col gap-2">
-        {file.segments.map((segment) => {
-          const isActive = segment.id === activeSegmentId
-          return (
-            <li
-              key={segment.id}
-              data-segment-id={segment.id}
-              data-active={isActive ? 'true' : 'false'}
-              aria-current={isActive ? 'true' : undefined}
-              className={cn(
-                'flex flex-col gap-1.5 rounded-xl border px-4 py-3 transition-colors sm:flex-row sm:items-baseline sm:gap-4',
-                isActive
-                  ? 'border-primary/40 bg-primary/6 ring-1 ring-primary/20'
-                  : 'border-border bg-card',
-              )}
-            >
-              <span
-                className={cn(
-                  'shrink-0 font-mono text-xs tabular-nums',
-                  isActive
-                    ? 'font-medium text-primary'
-                    : 'text-muted-foreground',
-                )}
-              >
-                {formatTimestamp(segment.start_seconds)} –{' '}
-                {formatTimestamp(segment.end_seconds)}
-              </span>
-              <div className="flex min-w-0 flex-1 items-baseline justify-between gap-2">
-                <p className="text-sm leading-relaxed text-foreground">
-                  {segment.text}
-                </p>
-                {segment.is_edited ? (
-                  <Badge
-                    variant="outline"
-                    className="shrink-0 text-[10px] text-muted-foreground"
-                  >
-                    Edited
-                  </Badge>
-                ) : null}
-              </div>
-            </li>
-          )
-        })}
+        {file.segments.map((segment) => (
+          <TranscriptSegmentItem
+            key={segment.id}
+            projectId={file.project_id}
+            fileId={file.id}
+            segment={segment}
+            isActive={segment.id === activeSegmentId}
+            onSeek={onSeekSegment}
+          />
+        ))}
       </ol>
     </section>
   )

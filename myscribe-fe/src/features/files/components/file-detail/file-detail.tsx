@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ArrowClockwiseIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router'
 
@@ -17,7 +17,10 @@ import { useRetryFile } from '../../hooks/use-retry-file'
 import { findActiveSegmentId } from '../../utils/segment-sync'
 import { DeleteFileDialog } from '../delete-file-dialog'
 import { RenameFileDialog } from '../rename-file-dialog'
-import { FileAudioPlayer } from './file-audio-player'
+import {
+  FileAudioPlayer,
+  type FileAudioPlayerHandle,
+} from './file-audio-player'
 import {
   FileDetailBreadcrumb,
   type FileDetailBreadcrumbItem,
@@ -50,6 +53,7 @@ export function FileDetail({
   onFileDeleted,
 }: FileDetailProps) {
   const navigate = useNavigate()
+  const audioPlayerRef = useRef<FileAudioPlayerHandle>(null)
   const [isRenameOpen, setIsRenameOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [currentTimeSeconds, setCurrentTimeSeconds] = useState(0)
@@ -162,9 +166,13 @@ export function FileDetail({
         activeSegmentId={activeSegmentId}
         isRetrying={retryMutation.isPending}
         onRetry={handleRetry}
+        onSeekSegment={(startSeconds) => {
+          audioPlayerRef.current?.seekAndPlay(startSeconds)
+        }}
       />
 
       <FileAudioPlayer
+        ref={audioPlayerRef}
         key={file.id}
         audioUrl={getFileAudioUrl(projectId, file.id)}
         fileName={file.name}

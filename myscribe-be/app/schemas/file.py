@@ -65,6 +65,14 @@ class FileResponse(BaseModel):
     updated_at: datetime
 
 
+class SegmentUpdateRequest(BaseModel):
+    """Payload to update a Segment's text."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    text: str = Field(min_length=1)
+
+
 class SegmentResponse(BaseModel):
     """A timestamped Segment within a File's Transcript."""
 
