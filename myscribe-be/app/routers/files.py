@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterable
+from pathlib import Path
 from typing import Annotated, NoReturn
 from uuid import UUID
 
@@ -219,13 +220,13 @@ async def retry_file_endpoint(
     return FileResponse.model_validate(retried)
 
 
-@router.get("/{file_id}/audio", summary="Stream the stored media file with HTTP Range support")
-async def stream_file_audio_endpoint(
+async def _resolve_stored_file(
+    session: AsyncSession,
+    settings: Settings,
+    *,
     project_id: UUID,
     file_id: UUID,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
-    settings: Annotated[Settings, Depends(get_app_settings)],
-) -> FastAPIFileResponse:
+) -> tuple[File, Path]:
     try:
         file_record = await get_file(session, project_id=project_id, file_id=file_id)
     except (ProjectNotFoundError, FileNotFoundError) as exc:
@@ -237,7 +238,19 @@ async def stream_file_audio_endpoint(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Stored media file not found",
         )
+    return file_record, storage_path
 
+
+@router.get("/{file_id}/audio", summary="Stream the stored media file with HTTP Range support")
+async def stream_file_audio_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> FastAPIFileResponse:
+    file_record, storage_path = await _resolve_stored_file(
+        session, settings, project_id=project_id, file_id=file_id
+    )
     return FastAPIFileResponse(
         path=storage_path,
         media_type=file_record.mime_type,
@@ -252,18 +265,9 @@ async def download_file_endpoint(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> FastAPIFileResponse:
-    try:
-        file_record = await get_file(session, project_id=project_id, file_id=file_id)
-    except (ProjectNotFoundError, FileNotFoundError) as exc:
-        _raise_not_found(exc)
-
-    storage_path = settings.storage_dir / file_record.storage_key
-    if not await asyncio.to_thread(storage_path.is_file):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Stored media file not found",
-        )
-
+    file_record, storage_path = await _resolve_stored_file(
+        session, settings, project_id=project_id, file_id=file_id
+    )
     download_filename = file_record.name.replace("\r", " ").replace("\n", " ")
     return FastAPIFileResponse(
         path=storage_path,

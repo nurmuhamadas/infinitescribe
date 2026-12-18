@@ -7,30 +7,20 @@ import {
   PencilSimpleIcon,
   TrashIcon,
   TranslateIcon,
-  WarningCircleIcon,
 } from '@phosphor-icons/react'
 
 import {
   ActionsMenu,
   type ActionMenuItem,
 } from '@/components/common/actions-menu'
-import { Badge } from '@/components/ui/badge'
 
-import type { FileDetail, FileStatus } from '../../types/file'
+import type { FileDetail } from '../../types/file'
 import {
   formatDuration,
   formatUploadedAt,
   getLanguageLabel,
-  getStatusLabel,
 } from '../../utils/file-format'
-
-const STATUS_BADGE_CLASSES: Record<FileStatus, string> = {
-  queued: 'border-border bg-muted/70 text-muted-foreground',
-  processing: 'border-primary/25 bg-primary/10 text-primary',
-  completed:
-    'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  failed: 'border-destructive/25 bg-destructive/10 text-destructive',
-}
+import { FileStatusBadge } from '../file-status-badge'
 
 export interface FileDetailHeaderProps {
   file: FileDetail
@@ -89,15 +79,7 @@ export function FileDetailHeader({
             <div className="inline-flex items-center gap-1.5">
               <dt className="sr-only">Status</dt>
               <dd>
-                <Badge
-                  variant="outline"
-                  className={STATUS_BADGE_CLASSES[file.status]}
-                >
-                  {file.status === 'failed' ? (
-                    <WarningCircleIcon aria-hidden="true" />
-                  ) : null}
-                  {getStatusLabel(file.status)}
-                </Badge>
+                <FileStatusBadge status={file.status} />
               </dd>
             </div>
 

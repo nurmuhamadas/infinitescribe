@@ -6,6 +6,7 @@ import {
   type SelectOption,
 } from '@/components/common/select-input'
 import { Button } from '@/components/ui/button'
+import { Slider } from '@/components/ui/slider'
 
 import { formatTimestamp } from '../../utils/file-format'
 
@@ -149,22 +150,28 @@ export function FileAudioPlayer({
           {formatTimestamp(currentTime)}
         </span>
 
-        <input
-          type="range"
+        <Slider
           min={0}
           max={effectiveDuration > 0 ? effectiveDuration : 1}
           step={0.1}
-          value={Math.min(
-            currentTime,
-            effectiveDuration > 0 ? effectiveDuration : 1,
-          )}
+          thumbAlignment="center"
+          value={[
+            Math.min(
+              currentTime,
+              effectiveDuration > 0 ? effectiveDuration : 1,
+            ),
+          ]}
           aria-label="Audio timeline"
           aria-valuetext={`${formatTimestamp(currentTime)} of ${formatTimestamp(effectiveDuration)}`}
           disabled={effectiveDuration <= 0}
-          onChange={(event) => {
-            handleSeek(Number(event.target.value))
+          onValueChange={(nextValue) => {
+            const nextTime =
+              typeof nextValue === 'number' ? nextValue : nextValue[0]
+            if (typeof nextTime === 'number') {
+              handleSeek(nextTime)
+            }
           }}
-          className="h-1.5 flex-1 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex-1"
         />
 
         <span
