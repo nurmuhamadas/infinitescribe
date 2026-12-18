@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import TypedDict
 
 from sqlalchemy import (
     Boolean,
@@ -18,6 +19,14 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+
+
+class WordTimestamp(TypedDict):
+    """JSONB shape for word-level timestamps stored on Segment.words."""
+
+    word: str
+    start: float
+    end: float
 
 
 class Segment(Base):
@@ -50,7 +59,7 @@ class Segment(Base):
         nullable=False,
         server_default=sql_text("false"),
     )
-    words: Mapped[list[dict[str, object]]] = mapped_column(
+    words: Mapped[list[WordTimestamp]] = mapped_column(
         JSONB,
         nullable=False,
         server_default=sql_text("'[]'::jsonb"),
