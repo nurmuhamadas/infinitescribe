@@ -1,0 +1,141 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowsLeftRightIcon,
+  DownloadSimpleIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  WaveformIcon,
+} from '@phosphor-icons/react'
+
+import {
+  ActionsMenu,
+  type ActionMenuItem,
+} from '@/components/common/actions-menu'
+import { TableCell } from '@/components/ui/table'
+
+import type { ProjectFile } from '../../types/file'
+import {
+  formatDuration,
+  formatUploadedAt,
+  getLanguageLabel,
+} from '../../utils/file-format'
+import { FileStatusCell } from './file-status-cell'
+
+export interface FileRowCellsProps {
+  file: ProjectFile
+  relativePath: string | null
+  retryingFileId: string | null
+  onRetryFile?: ((fileId: string) => void) | undefined
+  onDownload: (file: ProjectFile) => void
+  onRename: (file: ProjectFile) => void
+  onMoveFile?: ((file: ProjectFile) => void) | undefined
+  onDelete: (file: ProjectFile) => void
+}
+
+export function FileRowCells({
+  file,
+  relativePath,
+  retryingFileId,
+  onRetryFile,
+  onDownload,
+  onRename,
+  onMoveFile,
+  onDelete,
+}: FileRowCellsProps) {
+  return (
+    <>
+      <TableCell className="max-w-xs px-4 py-3 font-medium text-foreground">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+            aria-hidden="true"
+          >
+            <WaveformIcon className="size-4" />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate" title={file.name}>
+              {file.name}
+            </span>
+            {relativePath !== null ? (
+              <span
+                className="truncate text-xs font-normal text-muted-foreground"
+                title={relativePath}
+              >
+                {relativePath}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </TableCell>
+      <TableCell className="px-4 py-3 text-muted-foreground tabular-nums">
+        {formatUploadedAt(file.created_at)}
+      </TableCell>
+      <TableCell className="px-4 py-3 font-mono text-xs text-muted-foreground tabular-nums">
+        {formatDuration(file.duration_seconds)}
+      </TableCell>
+      <TableCell className="px-4 py-3 text-muted-foreground">
+        {getLanguageLabel(file.language)}
+      </TableCell>
+      <TableCell className="px-4 py-3">
+        <span className="inline-flex items-center rounded-md border border-border/80 bg-muted/40 px-2 py-0.5 font-mono text-xs text-foreground">
+          {file.model_name}
+        </span>
+      </TableCell>
+      <TableCell className="px-4 py-3">
+        <FileStatusCell file={file} />
+      </TableCell>
+      <TableCell className="px-4 py-3 text-right">
+        <ActionsMenu
+          ariaLabel={`Actions for ${file.name}`}
+          items={[
+            ...(file.status === 'failed' && onRetryFile !== undefined
+              ? [
+                  {
+                    label: 'Retry',
+                    icon: <ArrowClockwiseIcon aria-hidden="true" />,
+                    disabled: retryingFileId === file.id,
+                    onSelect: () => {
+                      onRetryFile(file.id)
+                    },
+                  } satisfies ActionMenuItem,
+                ]
+              : []),
+            {
+              label: 'Download File',
+              icon: <DownloadSimpleIcon aria-hidden="true" />,
+              onSelect: () => {
+                onDownload(file)
+              },
+            },
+            {
+              label: 'Rename File',
+              icon: <PencilSimpleIcon aria-hidden="true" />,
+              onSelect: () => {
+                onRename(file)
+              },
+            },
+            ...(onMoveFile !== undefined
+              ? [
+                  {
+                    label: 'Move File',
+                    icon: <ArrowsLeftRightIcon aria-hidden="true" />,
+                    onSelect: () => {
+                      onMoveFile(file)
+                    },
+                  } satisfies ActionMenuItem,
+                ]
+              : []),
+            {
+              label: 'Delete File',
+              icon: <TrashIcon aria-hidden="true" />,
+              variant: 'destructive',
+              onSelect: () => {
+                onDelete(file)
+              },
+            },
+          ]}
+        />
+      </TableCell>
+    </>
+  )
+}
