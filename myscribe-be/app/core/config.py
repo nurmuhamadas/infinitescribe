@@ -1,8 +1,11 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
+
+DEFAULT_MAX_UPLOAD_SIZE_BYTES = 500 * 1024 * 1024  # 500 MB
 
 
 class Settings(BaseSettings):
@@ -24,6 +27,10 @@ class Settings(BaseSettings):
     db_name: str = "myscribe"
     db_user: str = "myscribe"
     db_password: str = "myscribe"  # noqa: S105 - local development default
+
+    storage_dir: Path = Path("storage")
+    max_upload_size_bytes: int = Field(default=DEFAULT_MAX_UPLOAD_SIZE_BYTES, gt=0)
+    whisper_cache_dir: Path | None = None
 
     @property
     def database_url(self) -> URL:

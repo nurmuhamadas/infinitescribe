@@ -24,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await engine.dispose()
 
     application = FastAPI(title=resolved_settings.app_name, lifespan=lifespan)
+    application.state.settings = resolved_settings
     application.state.session_factory = async_sessionmaker(engine)
 
     application.add_middleware(

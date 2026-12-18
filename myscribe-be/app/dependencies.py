@@ -3,6 +3,31 @@ from collections.abc import AsyncGenerator
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.config import Settings
+from app.services.media import (
+    FfprobeMediaProbe,
+    LocalModelCacheInspector,
+    MediaProbe,
+    ModelCacheInspector,
+)
+
+
+def get_app_settings(request: Request) -> Settings:
+    """Return the Settings bound to the active FastAPI application."""
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def get_media_probe() -> MediaProbe:
+    """Return the default ffprobe-backed MediaProbe."""
+    return FfprobeMediaProbe()
+
+
+def get_model_cache_inspector(request: Request) -> ModelCacheInspector:
+    """Return the local cache inspector configured for the active application."""
+    settings = get_app_settings(request)
+    return LocalModelCacheInspector(cache_dir=settings.whisper_cache_dir)
+
 
 async def get_db_session(request: Request) -> AsyncGenerator[AsyncSession, None]:
     """Yield the request-scoped database session.

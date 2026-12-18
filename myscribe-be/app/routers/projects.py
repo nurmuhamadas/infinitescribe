@@ -32,6 +32,7 @@ def _to_project_response(item: ProjectWithCounts) -> ProjectResponse:
         name=project.name,
         description=project.description,
         folder_count=item.folder_count,
+        file_count=item.file_count,
         created_at=project.created_at,
         updated_at=project.updated_at,
     )
