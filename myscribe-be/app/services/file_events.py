@@ -3,9 +3,22 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from uuid import UUID
 
-from app.schemas.file import FileStatusEvent
+from app.models.file import File
+from app.schemas.file import FileStatus, FileStatusEvent
 
 _MAX_SUBSCRIBER_QUEUE_SIZE = 256
+
+
+def build_file_status_event(file_record: File) -> FileStatusEvent:
+    """Build a FileStatusEvent snapshot from a persisted File ORM model."""
+    return FileStatusEvent(
+        file_id=file_record.id,
+        project_id=file_record.project_id,
+        folder_id=file_record.folder_id,
+        status=FileStatus(file_record.status),
+        progress_percent=file_record.progress_percent,
+        error_message=file_record.error_message,
+    )
 
 
 def _enqueue_latest(

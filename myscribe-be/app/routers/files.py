@@ -15,9 +15,9 @@ from app.dependencies import (
 )
 from app.models.file import File
 from app.models.project import Project
-from app.schemas.file import FileLanguage, FileResponse, FileStatus, FileStatusEvent
+from app.schemas.file import FileLanguage, FileResponse
 from app.schemas.system import TranscriptionModel
-from app.services.file_events import FileEventBroker
+from app.services.file_events import FileEventBroker, build_file_status_event
 from app.services.files import (
     FfmpegUnavailableError,
     FileNotFailedError,
@@ -55,14 +55,7 @@ def _publish_and_enqueue_after_commit(
 ) -> None:
     broker: FileEventBroker | None = getattr(request.app.state, "file_event_broker", None)
     worker = getattr(request.app.state, "transcription_worker", None)
-    event = FileStatusEvent(
-        file_id=file_record.id,
-        project_id=file_record.project_id,
-        folder_id=file_record.folder_id,
-        status=FileStatus(file_record.status),
-        progress_percent=file_record.progress_percent,
-        error_message=file_record.error_message,
-    )
+    event = build_file_status_event(file_record)
     file_id = file_record.id
     callbacks = session.info.setdefault("post_commit", [])
 

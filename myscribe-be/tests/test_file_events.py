@@ -131,6 +131,24 @@ async def _open_sse_stream(app: FastAPI, path: str) -> AsyncIterator[AsgiSseStre
         await asyncio.wait_for(task, timeout=5.0)
 
 
+async def _collect_events_until_status(
+    stream: AsgiSseStream,
+    target_status: str,
+    *,
+    timeout: float = 5.0,
+) -> list[dict[str, Any]]:
+    events: list[dict[str, Any]] = []
+    while True:
+        frame = await stream.next_frame(timeout=timeout)
+        if frame.event is None:
+            continue
+        assert frame.event == "file_status"
+        assert isinstance(frame.data, dict)
+        events.append(frame.data)
+        if frame.data["status"] == target_status:
+            return events
+
+
 async def test_sse_events_endpoint_returns_404_for_missing_project_and_streams_for_existing_project(
     database_settings: Settings,
     db_engine: AsyncEngine,
@@ -218,16 +236,7 @@ async def test_sse_streams_status_and_progress_transitions_scoped_to_project(
         assert upload.status_code == 201
         file_id = upload.json()["id"]
 
-        received: list[dict[str, Any]] = []
-        while True:
-            frame = await stream.next_frame(timeout=5.0)
-            if frame.event is None:
-                continue
-            assert frame.event == "file_status"
-            assert isinstance(frame.data, dict)
-            received.append(frame.data)
-            if frame.data["status"] == "completed":
-                break
+        received = await _collect_events_until_status(stream, "completed")
 
         assert all(item["project_id"] == str(project.id) for item in received)
         assert all(item["file_id"] == file_id for item in received)
@@ -299,15 +308,7 @@ async def test_sse_streams_failed_with_error_message_and_retry_recovery(
         assert upload.status_code == 201
         file_id = upload.json()["id"]
 
-        failed_events: list[dict[str, Any]] = []
-        while True:
-            frame = await stream.next_frame(timeout=5.0)
-            if frame.event is None:
-                continue
-            assert isinstance(frame.data, dict)
-            failed_events.append(frame.data)
-            if frame.data["status"] == "failed":
-                break
+        failed_events = await _collect_events_until_status(stream, "failed")
 
         assert failed_events[-1]["file_id"] == file_id
         assert failed_events[-1]["status"] == "failed"
@@ -316,15 +317,7 @@ async def test_sse_streams_failed_with_error_message_and_retry_recovery(
         retry = await client.post(f"{PROJECTS_PATH}/{project.id}/files/{file_id}/retry")
         assert retry.status_code == 200
 
-        retry_events: list[dict[str, Any]] = []
-        while True:
-            frame = await stream.next_frame(timeout=5.0)
-            if frame.event is None:
-                continue
-            assert isinstance(frame.data, dict)
-            retry_events.append(frame.data)
-            if frame.data["status"] == "completed":
-                break
+        retry_events = await _collect_events_until_status(stream, "completed")
 
         assert retry_events[0]["status"] == "queued"
         assert retry_events[0]["progress_percent"] == 0
