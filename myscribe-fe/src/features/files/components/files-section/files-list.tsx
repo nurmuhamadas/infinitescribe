@@ -5,6 +5,8 @@ import {
 } from '@phosphor-icons/react'
 
 import { ActionsMenu } from '@/components/common/actions-menu'
+import { Badge } from '@/components/ui/badge'
+import { Progress } from '@/components/ui/progress'
 import {
   Table,
   TableBody,
@@ -13,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { cn } from '@/lib/utils'
 
 import type { FileStatus, ProjectFile } from '../../types/file'
 import {
@@ -45,36 +46,30 @@ const clampProgress = (percent: number): number => {
 }
 
 function FileStatusCell({ file }: { file: ProjectFile }) {
+  const statusBadge = (
+    <Badge variant="outline" className={STATUS_BADGE_CLASSES[file.status]}>
+      {file.status === 'failed' ? (
+        <WarningCircleIcon aria-hidden="true" />
+      ) : null}
+      {getStatusLabel(file.status)}
+    </Badge>
+  )
+
   if (file.status === 'processing') {
     const progress = clampProgress(file.progress_percent)
     return (
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-              STATUS_BADGE_CLASSES.processing,
-            )}
-          >
-            {getStatusLabel(file.status)}
-          </span>
+          {statusBadge}
           <span className="text-xs font-medium text-primary tabular-nums">
             {progress}%
           </span>
         </div>
-        <div
-          role="progressbar"
+        <Progress
+          value={progress}
           aria-label={`Transcription progress for ${file.name}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-          className="h-1.5 w-28 overflow-hidden rounded-full bg-primary/15"
-        >
-          <div
-            className="h-full rounded-full bg-primary transition-[width] duration-300"
-            style={{ width: `${String(progress)}%` }}
-          />
-        </div>
+          className="w-28"
+        />
       </div>
     )
   }
@@ -82,15 +77,7 @@ function FileStatusCell({ file }: { file: ProjectFile }) {
   if (file.status === 'failed') {
     return (
       <div className="flex flex-col gap-1">
-        <span
-          className={cn(
-            'inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium',
-            STATUS_BADGE_CLASSES.failed,
-          )}
-        >
-          <WarningCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          {getStatusLabel(file.status)}
-        </span>
+        {statusBadge}
         {file.error_message ? (
           <span
             className="max-w-56 truncate text-xs text-destructive"
@@ -103,16 +90,7 @@ function FileStatusCell({ file }: { file: ProjectFile }) {
     )
   }
 
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-        STATUS_BADGE_CLASSES[file.status],
-      )}
-    >
-      {getStatusLabel(file.status)}
-    </span>
-  )
+  return statusBadge
 }
 
 export function FilesList({

@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import logging
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
@@ -12,7 +13,7 @@ from app.models.file import File
 from app.models.segment import Segment
 from app.schemas.file import FileLanguage, FileStatus, FileStatusEvent
 from app.schemas.system import TranscriptionModel
-from app.services.file_events import FileEventBroker
+from app.services.file_events import FileEventBroker, build_file_status_event
 from app.services.transcription import (
     TranscribedSegment,
     TranscriptionCancelledError,
@@ -28,6 +29,13 @@ def _compute_progress_percent(end_seconds: float, duration_seconds: float) -> in
     if duration_seconds <= 0:
         return 0
     return max(0, min(100, int((end_seconds / duration_seconds) * 100)))
+
+
+@dataclass(frozen=True, slots=True)
+class _FileEventContext:
+    file_id: UUID
+    project_id: UUID
+    folder_id: UUID | None
 
 
 class TranscriptionWorker:
@@ -113,50 +121,30 @@ class TranscriptionWorker:
             finally:
                 self._queue.task_done()
 
-    def _publish_event(
-        self,
-        *,
-        file_id: UUID,
-        project_id: UUID,
-        folder_id: UUID | None,
-        status: FileStatus,
-        progress_percent: int,
-        error_message: str | None = None,
-    ) -> None:
-        if self._event_broker is None:
-            return
-        self._event_broker.publish(
-            FileStatusEvent(
-                file_id=file_id,
-                project_id=project_id,
-                folder_id=folder_id,
-                status=status,
-                progress_percent=progress_percent,
-                error_message=error_message,
-            )
-        )
+    def _publish_event(self, event: FileStatusEvent) -> None:
+        if self._event_broker is not None:
+            self._event_broker.publish(event)
 
     async def _update_progress(
         self,
-        file_id: UUID,
-        *,
-        project_id: UUID,
-        folder_id: UUID | None,
+        context: _FileEventContext,
         progress_percent: int,
     ) -> None:
         async with self._session_factory() as session:
             await session.execute(
                 update(File)
-                .where(File.id == file_id, File.status == FileStatus.PROCESSING.value)
+                .where(File.id == context.file_id, File.status == FileStatus.PROCESSING.value)
                 .values(progress_percent=progress_percent)
             )
             await session.commit()
         self._publish_event(
-            file_id=file_id,
-            project_id=project_id,
-            folder_id=folder_id,
-            status=FileStatus.PROCESSING,
-            progress_percent=progress_percent,
+            FileStatusEvent(
+                file_id=context.file_id,
+                project_id=context.project_id,
+                folder_id=context.folder_id,
+                status=FileStatus.PROCESSING,
+                progress_percent=progress_percent,
+            )
         )
 
     async def _mark_failed(self, file_id: UUID, error_message: str) -> None:
@@ -166,18 +154,9 @@ class TranscriptionWorker:
                 return
             file_record.status = FileStatus.FAILED.value
             file_record.error_message = error_message
-            project_id = file_record.project_id
-            folder_id = file_record.folder_id
-            progress_percent = file_record.progress_percent
+            event = build_file_status_event(file_record)
             await session.commit()
-        self._publish_event(
-            file_id=file_id,
-            project_id=project_id,
-            folder_id=folder_id,
-            status=FileStatus.FAILED,
-            progress_percent=progress_percent,
-            error_message=error_message,
-        )
+        self._publish_event(event)
 
     async def _persist_completion(
         self,
@@ -206,16 +185,9 @@ class TranscriptionWorker:
             file_record.status = FileStatus.COMPLETED.value
             file_record.progress_percent = 100
             file_record.error_message = None
-            project_id = file_record.project_id
-            folder_id = file_record.folder_id
+            event = build_file_status_event(file_record)
             await session.commit()
-        self._publish_event(
-            file_id=file_id,
-            project_id=project_id,
-            folder_id=folder_id,
-            status=FileStatus.COMPLETED,
-            progress_percent=100,
-        )
+        self._publish_event(event)
 
     async def _process_file(self, file_id: UUID) -> None:
         async with self._session_factory() as session:
@@ -225,22 +197,20 @@ class TranscriptionWorker:
             file_record.status = FileStatus.PROCESSING.value
             file_record.progress_percent = 0
             file_record.error_message = None
+            processing_event = build_file_status_event(file_record)
             await session.commit()
 
-            project_id = file_record.project_id
-            folder_id = file_record.folder_id
+            event_context = _FileEventContext(
+                file_id=file_id,
+                project_id=file_record.project_id,
+                folder_id=file_record.folder_id,
+            )
             audio_path = self._storage_dir / file_record.storage_key
             language = FileLanguage(file_record.language)
             model_name = TranscriptionModel(file_record.model_name)
             duration_seconds = file_record.duration_seconds
 
-        self._publish_event(
-            file_id=file_id,
-            project_id=project_id,
-            folder_id=folder_id,
-            status=FileStatus.PROCESSING,
-            progress_percent=0,
-        )
+        self._publish_event(processing_event)
 
         cancel_event = threading.Event()
         self._current_file_id = file_id
@@ -256,12 +226,7 @@ class TranscriptionWorker:
             if progress > last_progress:
                 last_progress = progress
                 future = asyncio.run_coroutine_threadsafe(
-                    self._update_progress(
-                        file_id,
-                        project_id=project_id,
-                        folder_id=folder_id,
-                        progress_percent=progress,
-                    ),
+                    self._update_progress(event_context, progress),
                     loop,
                 )
                 future.result()

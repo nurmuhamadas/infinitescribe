@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { getFileEventsUrl } from '../api/file-events'
-import type { FileStatusEvent, ProjectFile } from '../types/file'
+import type { FileStatusEvent } from '../types/file'
+import { patchProjectFileInCache } from './use-files'
 
 const VALID_FILE_STATUSES = new Set([
   'queued',
@@ -56,24 +57,16 @@ export function useFileEvents(projectId: string): void {
         return
       }
 
-      queryClient.setQueriesData<ProjectFile[]>(
-        { queryKey: ['files', projectId] },
-        (existing) => {
-          if (!existing?.some((file) => file.id === parsed.file_id)) {
-            return existing
-          }
-
-          return existing.map((file) =>
-            file.id === parsed.file_id
-              ? {
-                  ...file,
-                  status: parsed.status,
-                  progress_percent: parsed.progress_percent,
-                  error_message: parsed.error_message,
-                }
-              : file,
-          )
-        },
+      patchProjectFileInCache(
+        queryClient,
+        projectId,
+        parsed.file_id,
+        (file) => ({
+          ...file,
+          status: parsed.status,
+          progress_percent: parsed.progress_percent,
+          error_message: parsed.error_message ?? null,
+        }),
       )
     }
 
