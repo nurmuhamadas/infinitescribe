@@ -1,0 +1,458 @@
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from uuid import UUID
+
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+
+from app.core.config import Settings
+from app.dependencies import get_media_probe, get_model_cache_inspector
+from app.main import create_app
+from app.models.file import File
+from app.models.folder import Folder
+from app.models.project import Project
+from app.schemas.system import TranscriptionModel
+from app.services.media import InvalidMediaError
+
+pytestmark = pytest.mark.database
+
+PROJECTS_PATH = "/api/v1/projects"
+
+
+class StubMediaProbe:
+    """Injectable MediaProbe for file upload integration tests."""
+
+    def __init__(
+        self,
+        *,
+        ffmpeg_available: bool = True,
+        duration_seconds: float = 42.5,
+        invalid_media: bool = False,
+    ) -> None:
+        self._ffmpeg_available = ffmpeg_available
+        self._duration_seconds = duration_seconds
+        self._invalid_media = invalid_media
+        self.probed_paths: list[Path] = []
+
+    def is_ffmpeg_available(self) -> bool:
+        return self._ffmpeg_available
+
+    def probe_duration(self, path: Path) -> float:
+        self.probed_paths.append(path)
+        if self._invalid_media:
+            msg = "Uploaded file is not a valid audio or video recording"
+            raise InvalidMediaError(msg)
+        return self._duration_seconds
+
+
+class StubModelCacheInspector:
+    """Injectable ModelCacheInspector for file upload integration tests."""
+
+    def __init__(self, available: set[TranscriptionModel] | None = None) -> None:
+        self._available = (
+            available
+            if available is not None
+            else {TranscriptionModel.BASE, TranscriptionModel.TINY}
+        )
+
+    def available_models(self) -> dict[TranscriptionModel, bool]:
+        return {model: model in self._available for model in TranscriptionModel}
+
+
+def _build_files_app(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    *,
+    storage_dir: Path,
+    max_upload_size_bytes: int = 500 * 1024 * 1024,
+    media_probe: StubMediaProbe | None = None,
+    model_inspector: StubModelCacheInspector | None = None,
+) -> FastAPI:
+    settings = Settings(
+        db_name=database_settings.db_name,
+        storage_dir=storage_dir,
+        max_upload_size_bytes=max_upload_size_bytes,
+    )
+    app = create_app(settings)
+    app.state.session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
+    probe = media_probe or StubMediaProbe()
+    inspector = model_inspector or StubModelCacheInspector()
+    app.dependency_overrides[get_media_probe] = lambda: probe
+    app.dependency_overrides[get_model_cache_inspector] = lambda: inspector
+    return app
+
+
+async def _create_project(session: AsyncSession, name: str = "Podcast") -> Project:
+    project = Project(name=name)
+    session.add(project)
+    await session.commit()
+    await session.refresh(project)
+    return project
+
+
+async def test_upload_file_to_project_root_stores_on_disk_and_returns_queued_file(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    storage_dir = tmp_path / "media"
+    probe = StubMediaProbe(duration_seconds=123.4)
+    app = _build_files_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        media_probe=probe,
+    )
+
+    payload_bytes = b"fake-mp3-audio-bytes"
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        response = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("interview.mp3", payload_bytes, "audio/mpeg")},
+        )
+
+    assert response.status_code == 201
+    body = response.json()
+    file_id = UUID(body["id"])
+    assert file_id.version == 7
+    assert body["project_id"] == str(project.id)
+    assert body["folder_id"] is None
+    assert body["name"] == "interview.mp3"
+    assert body["original_filename"] == "interview.mp3"
+    assert body["mime_type"] == "audio/mpeg"
+    assert body["size_bytes"] == len(payload_bytes)
+    assert body["duration_seconds"] == pytest.approx(123.4)
+    assert body["language"] == "en"
+    assert body["model_name"] == "base"
+    assert body["status"] == "queued"
+    assert body["progress_percent"] == 0
+    assert body["error_message"] is None
+    assert "created_at" in body
+    assert "updated_at" in body
+
+    stored_path = storage_dir / str(file_id)
+    assert stored_path.is_file()
+    assert stored_path.read_bytes() == payload_bytes
+    assert probe.probed_paths == [stored_path]
+
+
+async def _create_folder(
+    session: AsyncSession,
+    project_id: UUID,
+    name: str,
+    parent_id: UUID | None = None,
+) -> Folder:
+    folder = Folder(project_id=project_id, name=name, parent_id=parent_id)
+    session.add(folder)
+    await session.commit()
+    await session.refresh(folder)
+    return folder
+
+
+async def test_upload_allows_duplicate_filenames_and_folder_scoping(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    folder = await _create_folder(db_session, project.id, "Episodes")
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        first = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "id", "model_name": "tiny"},
+            files={"file": ("clip.wav", b"audio-1", "audio/wav")},
+        )
+        second = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("clip.wav", b"audio-2", "audio/wav")},
+        )
+        in_folder = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"folder_id": str(folder.id), "language": "en", "model_name": "base"},
+            files={"file": ("clip.wav", b"audio-3", "audio/wav")},
+        )
+
+        root_list = await client.get(f"{PROJECTS_PATH}/{project.id}/files")
+        folder_list = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            params={"folder_id": str(folder.id)},
+        )
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert in_folder.status_code == 201
+    assert first.json()["id"] != second.json()["id"]
+
+    assert root_list.status_code == 200
+    root_ids = [item["id"] for item in root_list.json()]
+    assert root_ids == [second.json()["id"], first.json()["id"]]
+
+    assert folder_list.status_code == 200
+    folder_items = folder_list.json()
+    assert [item["id"] for item in folder_items] == [in_folder.json()["id"]]
+    assert folder_items[0]["folder_id"] == str(folder.id)
+
+
+async def test_list_files_orders_newest_first_with_id_tiebreak(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    base_time = datetime(2026, 12, 18, 8, 0, tzinfo=UTC)
+    older = File(
+        id=UUID("0195a1b2-c3d4-7000-8000-000000000001"),
+        project_id=project.id,
+        folder_id=None,
+        name="older.mp3",
+        original_filename="older.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=100,
+        duration_seconds=10.0,
+        language="en",
+        model_name="base",
+        status="queued",
+        progress_percent=0,
+        storage_key="0195a1b2-c3d4-7000-8000-000000000001",
+        created_at=base_time,
+        updated_at=base_time,
+    )
+    tie_low = File(
+        id=UUID("0195a1b2-c3d4-7000-8000-000000000002"),
+        project_id=project.id,
+        folder_id=None,
+        name="tie-low.mp3",
+        original_filename="tie-low.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=100,
+        duration_seconds=10.0,
+        language="en",
+        model_name="base",
+        status="queued",
+        progress_percent=0,
+        storage_key="0195a1b2-c3d4-7000-8000-000000000002",
+        created_at=base_time + timedelta(minutes=1),
+        updated_at=base_time + timedelta(minutes=1),
+    )
+    tie_high = File(
+        id=UUID("0195a1b2-c3d4-7000-8000-000000000003"),
+        project_id=project.id,
+        folder_id=None,
+        name="tie-high.mp3",
+        original_filename="tie-high.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=100,
+        duration_seconds=10.0,
+        language="en",
+        model_name="base",
+        status="queued",
+        progress_percent=0,
+        storage_key="0195a1b2-c3d4-7000-8000-000000000003",
+        created_at=base_time + timedelta(minutes=1),
+        updated_at=base_time + timedelta(minutes=1),
+    )
+    db_session.add_all([older, tie_low, tie_high])
+    await db_session.commit()
+
+    app = _build_files_app(database_settings, db_engine, storage_dir=tmp_path / "media")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        response = await client.get(f"{PROJECTS_PATH}/{project.id}/files")
+
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()] == [
+        "tie-high.mp3",
+        "tie-low.mp3",
+        "older.mp3",
+    ]
+
+
+async def test_upload_rejects_unsupported_format_oversized_invalid_media_and_unavailable_deps(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session)
+    storage_dir = tmp_path / "media"
+
+    # 1. Unsupported extension
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        unsupported = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("notes.txt", b"hello", "text/plain")},
+        )
+    assert unsupported.status_code == 422
+
+    # 2. Oversized upload
+    small_limit_app = _build_files_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        max_upload_size_bytes=10,
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app=small_limit_app),
+        base_url="http://testserver",
+    ) as client:
+        oversized = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("big.mp3", b"0123456789abcdef", "audio/mpeg")},
+        )
+    assert oversized.status_code == 413
+
+    # 3. Invalid media rejected by ffprobe (must clean up written file)
+    invalid_probe_app = _build_files_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        media_probe=StubMediaProbe(invalid_media=True),
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app=invalid_probe_app),
+        base_url="http://testserver",
+    ) as client:
+        invalid_media = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("corrupt.mp4", b"not-a-video", "video/mp4")},
+        )
+    assert invalid_media.status_code == 422
+
+    # 4. Unavailable model
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        unavailable_model = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "large-v3"},
+            files={"file": ("audio.flac", b"flac-bytes", "audio/flac")},
+        )
+    assert unavailable_model.status_code == 422
+
+    # 5. Missing ffmpeg
+    no_ffmpeg_app = _build_files_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        media_probe=StubMediaProbe(ffmpeg_available=False),
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app=no_ffmpeg_app),
+        base_url="http://testserver",
+    ) as client:
+        no_ffmpeg = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("audio.m4a", b"m4a-bytes", "audio/mp4")},
+        )
+    assert no_ffmpeg.status_code == 503
+
+    # Verify no stray files remain on disk
+    assert not storage_dir.exists() or list(storage_dir.iterdir()) == []
+
+
+async def test_upload_and_list_return_404_for_missing_project_or_foreign_folder(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Project A")
+    other_project = await _create_project(db_session, "Project B")
+    foreign_folder = await _create_folder(db_session, other_project.id, "Foreign")
+    missing_id = UUID("00000000-0000-7000-8000-000000000000")
+
+    app = _build_files_app(database_settings, db_engine, storage_dir=tmp_path / "media")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        missing_proj_get = await client.get(f"{PROJECTS_PATH}/{missing_id}/files")
+        missing_proj_post = await client.post(
+            f"{PROJECTS_PATH}/{missing_id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("a.mp3", b"bytes", "audio/mpeg")},
+        )
+        foreign_folder_get = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            params={"folder_id": str(foreign_folder.id)},
+        )
+        foreign_folder_post = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"folder_id": str(foreign_folder.id), "language": "en", "model_name": "base"},
+            files={"file": ("a.mp3", b"bytes", "audio/mpeg")},
+        )
+
+    assert missing_proj_get.status_code == 404
+    assert missing_proj_post.status_code == 404
+    assert foreign_folder_get.status_code == 404
+    assert foreign_folder_post.status_code == 404
+
+
+async def test_project_list_and_detail_return_real_file_count_across_root_and_nested_folders(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Alpha")
+    empty_project = await _create_project(db_session, "Beta")
+    parent_folder = await _create_folder(db_session, project.id, "Season 1")
+    nested_folder = await _create_folder(
+        db_session,
+        project.id,
+        "Raw Audio",
+        parent_id=parent_folder.id,
+    )
+
+    app = _build_files_app(database_settings, db_engine, storage_dir=tmp_path / "media")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        for folder_id, filename in [
+            (None, "root.mp3"),
+            (parent_folder.id, "parent.wav"),
+            (nested_folder.id, "nested.mkv"),
+        ]:
+            data = {"language": "en", "model_name": "base"}
+            if folder_id is not None:
+                data["folder_id"] = str(folder_id)
+            resp = await client.post(
+                f"{PROJECTS_PATH}/{project.id}/files",
+                data=data,
+                files={"file": (filename, b"media-bytes", "application/octet-stream")},
+            )
+            assert resp.status_code == 201
+
+        list_resp = await client.get(PROJECTS_PATH)
+        detail_resp = await client.get(f"{PROJECTS_PATH}/{project.id}")
+
+    assert list_resp.status_code == 200
+    items_by_id = {item["id"]: item for item in list_resp.json()["items"]}
+    assert items_by_id[str(project.id)]["file_count"] == 3
+    assert items_by_id[str(empty_project.id)]["file_count"] == 0
+
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["file_count"] == 3
+    assert detail_resp.json()["folder_count"] == 2

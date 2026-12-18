@@ -1,0 +1,209 @@
+import asyncio
+import os
+import time
+from pathlib import Path
+from uuid import UUID
+
+from fastapi import UploadFile
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.file import File
+from app.models.folder import Folder
+from app.models.project import Project
+from app.schemas.file import FileLanguage, FileStatus
+from app.schemas.system import TranscriptionModel
+from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspector
+
+SUPPORTED_MEDIA_EXTENSIONS = frozenset(
+    {"mp3", "wav", "m4a", "ogg", "flac", "aac", "webm", "mp4", "mov", "mkv"}
+)
+_UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1 MB
+
+
+class ProjectNotFoundError(LookupError):
+    """Raised when the target Project does not exist."""
+
+
+class FolderNotFoundError(LookupError):
+    """Raised when the target Folder does not exist in the Project."""
+
+
+class UnsupportedMediaFormatError(ValueError):
+    """Raised when the uploaded filename is missing or has an unsupported extension."""
+
+
+class FileTooLargeError(ValueError):
+    """Raised when the uploaded media exceeds the configured size limit."""
+
+
+class FfmpegUnavailableError(RuntimeError):
+    """Raised when ffmpeg/ffprobe is not available on the host."""
+
+
+class ModelUnavailableError(ValueError):
+    """Raised when the requested Transcription Model is not locally cached."""
+
+
+def generate_uuidv7() -> UUID:
+    """Generate an RFC 9562 UUIDv7."""
+    timestamp_ms = time.time_ns() // 1_000_000
+    rand_bytes = os.urandom(10)
+    value = (timestamp_ms & 0xFFFFFFFFFFFF) << 80
+    value |= 0x7 << 76
+    value |= (int.from_bytes(rand_bytes[:2], "big") & 0x0FFF) << 64
+    value |= 0x2 << 62
+    value |= int.from_bytes(rand_bytes[2:], "big") & 0x3FFFFFFFFFFFFFFF
+    return UUID(int=value)
+
+
+def _normalize_filename(raw_filename: str | None) -> str:
+    if not raw_filename:
+        msg = "A media filename is required"
+        raise UnsupportedMediaFormatError(msg)
+    basename = Path(raw_filename).name.strip()
+    if not basename:
+        msg = "A media filename is required"
+        raise UnsupportedMediaFormatError(msg)
+    extension = Path(basename).suffix.lower().lstrip(".")
+    if extension not in SUPPORTED_MEDIA_EXTENSIONS:
+        msg = f"Unsupported media format: .{extension}" if extension else "Unsupported media format"
+        raise UnsupportedMediaFormatError(msg)
+    return basename[:255]
+
+
+async def _ensure_project_and_folder(
+    session: AsyncSession,
+    project_id: UUID,
+    folder_id: UUID | None,
+) -> None:
+    if await session.get(Project, project_id) is None:
+        raise ProjectNotFoundError
+    if folder_id is not None:
+        folder = await session.scalar(
+            select(Folder).where(Folder.id == folder_id, Folder.project_id == project_id)
+        )
+        if folder is None:
+            raise FolderNotFoundError
+
+
+async def _write_upload_chunks(
+    upload: UploadFile,
+    target_path: Path,
+    *,
+    max_size_bytes: int,
+) -> int:
+    total_bytes = 0
+    with target_path.open("wb") as out_file:
+        while chunk := await upload.read(_UPLOAD_CHUNK_SIZE):
+            total_bytes += len(chunk)
+            if total_bytes > max_size_bytes:
+                msg = f"File exceeds maximum allowed size of {max_size_bytes} bytes"
+                raise FileTooLargeError(msg)
+            out_file.write(chunk)
+    return total_bytes
+
+
+async def _stream_upload_to_path(
+    upload: UploadFile,
+    target_path: Path,
+    *,
+    max_size_bytes: int,
+) -> int:
+    try:
+        total_bytes = await _write_upload_chunks(
+            upload,
+            target_path,
+            max_size_bytes=max_size_bytes,
+        )
+    except Exception:
+        target_path.unlink(missing_ok=True)
+        raise
+
+    if total_bytes == 0:
+        target_path.unlink(missing_ok=True)
+        msg = "Uploaded file is empty"
+        raise InvalidMediaError(msg)
+    return total_bytes
+
+
+async def create_file(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    folder_id: UUID | None,
+    upload: UploadFile,
+    language: FileLanguage,
+    model_name: TranscriptionModel,
+    storage_dir: Path,
+    max_upload_size_bytes: int,
+    media_probe: MediaProbe,
+    model_inspector: ModelCacheInspector,
+) -> File:
+    """Validate, probe, store on disk, and persist a new queued File."""
+    await _ensure_project_and_folder(session, project_id, folder_id)
+    filename = _normalize_filename(upload.filename)
+
+    if not media_probe.is_ffmpeg_available():
+        msg = "ffmpeg is required to process media uploads"
+        raise FfmpegUnavailableError(msg)
+
+    if not model_inspector.available_models().get(model_name, False):
+        msg = f"Transcription model '{model_name.value}' is not available locally"
+        raise ModelUnavailableError(msg)
+
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    file_id = generate_uuidv7()
+    storage_key = str(file_id)
+    target_path = storage_dir / storage_key
+
+    size_bytes = await _stream_upload_to_path(
+        upload,
+        target_path,
+        max_size_bytes=max_upload_size_bytes,
+    )
+
+    try:
+        duration_seconds = await asyncio.to_thread(media_probe.probe_duration, target_path)
+        file_record = File(
+            id=file_id,
+            project_id=project_id,
+            folder_id=folder_id,
+            name=filename,
+            original_filename=filename,
+            mime_type=(upload.content_type or "application/octet-stream")[:255],
+            size_bytes=size_bytes,
+            duration_seconds=duration_seconds,
+            language=language.value,
+            model_name=model_name.value,
+            status=FileStatus.QUEUED.value,
+            progress_percent=0,
+            storage_key=storage_key,
+        )
+        session.add(file_record)
+        await session.flush()
+        await session.refresh(file_record)
+    except Exception:
+        target_path.unlink(missing_ok=True)
+        raise
+
+    return file_record
+
+
+async def list_files(
+    session: AsyncSession,
+    project_id: UUID,
+    *,
+    folder_id: UUID | None = None,
+) -> list[File]:
+    """List Files in a Project root or specified Folder, ordered newest-first."""
+    await _ensure_project_and_folder(session, project_id, folder_id)
+
+    statement = select(File).where(File.project_id == project_id)
+    if folder_id is None:
+        statement = statement.where(File.folder_id.is_(None))
+    else:
+        statement = statement.where(File.folder_id == folder_id)
+
+    statement = statement.order_by(File.created_at.desc(), File.id.desc())
+    return list(await session.scalars(statement))

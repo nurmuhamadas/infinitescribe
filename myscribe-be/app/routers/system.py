@@ -1,0 +1,24 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from app.dependencies import get_media_probe, get_model_cache_inspector
+from app.schemas.system import ModelCapability, SystemCapabilitiesResponse, TranscriptionModel
+from app.services.media import MediaProbe, ModelCacheInspector
+
+router = APIRouter(prefix="/system", tags=["system"])
+
+
+@router.get("/capabilities", summary="Get local media and model capabilities")
+async def read_system_capabilities(
+    media_probe: Annotated[MediaProbe, Depends(get_media_probe)],
+    model_inspector: Annotated[ModelCacheInspector, Depends(get_model_cache_inspector)],
+) -> SystemCapabilitiesResponse:
+    availability = model_inspector.available_models()
+    return SystemCapabilitiesResponse(
+        ffmpeg_available=media_probe.is_ffmpeg_available(),
+        models=[
+            ModelCapability(name=model, available=availability.get(model, False))
+            for model in TranscriptionModel
+        ],
+    )

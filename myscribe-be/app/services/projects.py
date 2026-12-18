@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, Select, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
+from app.models.file import File
 from app.models.folder import Folder
 from app.models.project import Project
 from app.schemas.project import ProjectSort
@@ -29,6 +30,7 @@ class ProjectWithCounts:
 
     project: Project
     folder_count: int = 0
+    file_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,25 +135,28 @@ async def _has_adjacent(
     return (await session.scalar(probe)) is not None
 
 
-async def _count_folders_by_project(
+async def _count_by_project(
     session: AsyncSession,
+    model: type[Folder] | type[File],
     project_ids: list[UUID],
 ) -> dict[UUID, int]:
     if not project_ids:
         return {}
     statement = (
-        select(Folder.project_id, func.count(Folder.id))
-        .where(Folder.project_id.in_(project_ids))
-        .group_by(Folder.project_id)
+        select(model.project_id, func.count(model.id))
+        .where(model.project_id.in_(project_ids))
+        .group_by(model.project_id)
     )
     rows = (await session.execute(statement)).all()
     return {project_id: int(count) for project_id, count in rows}
 
 
-async def _count_project_folders(session: AsyncSession, project_id: UUID) -> int:
-    count = await session.scalar(
-        select(func.count(Folder.id)).where(Folder.project_id == project_id)
-    )
+async def _count_project_children(
+    session: AsyncSession,
+    model: type[Folder] | type[File],
+    project_id: UUID,
+) -> int:
+    count = await session.scalar(select(func.count(model.id)).where(model.project_id == project_id))
     return int(count or 0)
 
 
@@ -209,9 +214,15 @@ async def list_projects(
     has_next = has_other_side if is_prev else has_more
     has_prev = has_more if is_prev else has_other_side
 
-    folder_counts = await _count_folders_by_project(session, [project.id for project in items])
+    project_ids = [project.id for project in items]
+    folder_counts = await _count_by_project(session, Folder, project_ids)
+    file_counts = await _count_by_project(session, File, project_ids)
     counted_items = [
-        ProjectWithCounts(project=project, folder_count=folder_counts.get(project.id, 0))
+        ProjectWithCounts(
+            project=project,
+            folder_count=folder_counts.get(project.id, 0),
+            file_count=file_counts.get(project.id, 0),
+        )
         for project in items
     ]
 
@@ -237,12 +248,13 @@ async def create_project(
 
 
 async def get_project(session: AsyncSession, project_id: UUID) -> ProjectWithCounts | None:
-    """Return a single project with its folder count, or None when it does not exist."""
+    """Return a single project with its folder and file counts, or None when it does not exist."""
     project = await session.get(Project, project_id)
     if project is None:
         return None
-    folder_count = await _count_project_folders(session, project_id)
-    return ProjectWithCounts(project=project, folder_count=folder_count)
+    folder_count = await _count_project_children(session, Folder, project_id)
+    file_count = await _count_project_children(session, File, project_id)
+    return ProjectWithCounts(project=project, folder_count=folder_count, file_count=file_count)
 
 
 async def update_project(
@@ -259,8 +271,9 @@ async def update_project(
         setattr(project, field, value)
     await session.flush()
     await session.refresh(project)
-    folder_count = await _count_project_folders(session, project_id)
-    return ProjectWithCounts(project=project, folder_count=folder_count)
+    folder_count = await _count_project_children(session, Folder, project_id)
+    file_count = await _count_project_children(session, File, project_id)
+    return ProjectWithCounts(project=project, folder_count=folder_count, file_count=file_count)
 
 
 async def delete_project(session: AsyncSession, project_id: UUID) -> bool:

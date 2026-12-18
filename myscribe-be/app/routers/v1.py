@@ -1,7 +1,9 @@
 from fastapi import APIRouter
 
+from app.routers.files import router as files_router
 from app.routers.folders import router as folders_router
 from app.routers.projects import router as projects_router
+from app.routers.system import router as system_router
 from app.schemas.api import ApiRootResponse
 
 
@@ -15,5 +17,7 @@ def create_v1_router(prefix: str) -> APIRouter:
 
     router.include_router(projects_router)
     router.include_router(folders_router)
+    router.include_router(files_router)
+    router.include_router(system_router)
 
     return router
