@@ -1,8 +1,10 @@
+import asyncio
 from collections.abc import AsyncIterable
 from typing import Annotated, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
+from fastapi.responses import FileResponse as FastAPIFileResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -15,7 +17,7 @@ from app.dependencies import (
 )
 from app.models.file import File
 from app.models.project import Project
-from app.schemas.file import FileLanguage, FileResponse
+from app.schemas.file import FileLanguage, FileResponse, FileUpdateRequest
 from app.schemas.system import TranscriptionModel
 from app.services.file_events import FileEventBroker, build_file_status_event
 from app.services.files import (
@@ -28,8 +30,12 @@ from app.services.files import (
     ProjectNotFoundError,
     UnsupportedMediaFormatError,
     create_file,
+    delete_file,
+    get_file,
     list_files,
+    rename_file,
     retry_file,
+    schedule_deleted_files_cleanup,
 )
 from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspector
 
@@ -179,3 +185,69 @@ async def retry_file_endpoint(
 
     _publish_and_enqueue_after_commit(request, session, retried)
     return FileResponse.model_validate(retried)
+
+
+@router.get("/{file_id}/download", summary="Download the original stored media file")
+async def download_file_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> FastAPIFileResponse:
+    try:
+        file_record = await get_file(session, project_id=project_id, file_id=file_id)
+    except (ProjectNotFoundError, FileNotFoundError) as exc:
+        _raise_not_found(exc)
+
+    storage_path = settings.storage_dir / file_record.storage_key
+    if not await asyncio.to_thread(storage_path.is_file):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Stored media file not found",
+        )
+
+    download_filename = file_record.name.replace("\r", " ").replace("\n", " ")
+    return FastAPIFileResponse(
+        path=storage_path,
+        media_type=file_record.mime_type,
+        filename=download_filename,
+        content_disposition_type="attachment",
+    )
+
+
+@router.patch("/{file_id}", summary="Rename a file")
+async def rename_file_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    payload: FileUpdateRequest,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> FileResponse:
+    try:
+        updated = await rename_file(
+            session,
+            project_id=project_id,
+            file_id=file_id,
+            name=payload.name,
+        )
+    except (ProjectNotFoundError, FileNotFoundError) as exc:
+        _raise_not_found(exc)
+    return FileResponse.model_validate(updated)
+
+
+@router.delete(
+    "/{file_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a file",
+)
+async def delete_file_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
+) -> None:
+    try:
+        deleted_ref = await delete_file(session, project_id=project_id, file_id=file_id)
+    except (ProjectNotFoundError, FileNotFoundError) as exc:
+        _raise_not_found(exc)
+    schedule_deleted_files_cleanup(request, session, settings.storage_dir, [deleted_ref])

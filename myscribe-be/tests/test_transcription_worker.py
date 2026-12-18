@@ -591,3 +591,72 @@ async def test_retry_rejects_non_failed_file_and_missing_resources(
             f"{PROJECTS_PATH}/00000000-0000-0000-0000-000000000000/files/{completed_file.id}/retry"
         )
         assert missing_project.status_code == 404
+
+
+async def test_delete_processing_file_cancels_in_flight_job_and_removes_disk_file(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "In-Flight Delete")
+    storage_dir = tmp_path / "media"
+    started = threading.Event()
+    cancelled = threading.Event()
+
+    class BlockingRunner(FakeTranscriptionRunner):
+        def transcribe(
+            self,
+            audio_path: Path,
+            *,
+            language: FileLanguage,
+            model_name: TranscriptionModel,
+            on_segment: Callable[[TranscribedSegment], None] | None = None,
+            is_cancelled: Callable[[], bool] | None = None,
+        ) -> list[TranscribedSegment]:
+            del on_segment
+            self.calls.append((audio_path, language, model_name))
+            started.set()
+            while is_cancelled is not None and not is_cancelled():
+                threading.Event().wait(0.01)
+            cancelled.set()
+            raise TranscriptionCancelledError
+
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        runner=BlockingRunner(),
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("live.mp3", b"audio-data", "audio/mpeg")},
+        )
+        assert upload.status_code == 201
+        file_id = upload.json()["id"]
+
+        assert await asyncio.to_thread(started.wait, 5.0)
+        processing = await _wait_for_file_status(client, project.id, file_id, {"processing"})
+        assert processing["status"] == "processing"
+
+        delete_resp = await client.delete(f"{PROJECTS_PATH}/{project.id}/files/{file_id}")
+        assert delete_resp.status_code == 204
+        assert await asyncio.to_thread(cancelled.wait, 5.0)
+
+        project_detail = await client.get(f"{PROJECTS_PATH}/{project.id}")
+        assert project_detail.status_code == 200
+        assert project_detail.json()["file_count"] == 0
+
+    assert not (storage_dir / file_id).exists()
+    db_session.expire_all()
+    assert await db_session.get(File, UUID(file_id)) is None
+    remaining_segments = list(
+        await db_session.scalars(select(Segment).where(Segment.file_id == UUID(file_id)))
+    )
+    assert remaining_segments == []

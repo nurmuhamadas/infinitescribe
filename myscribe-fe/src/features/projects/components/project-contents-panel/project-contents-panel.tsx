@@ -214,6 +214,9 @@ export function ProjectContentsPanel({
             onFileUploaded={() =>
               queryClient.invalidateQueries({ queryKey: projectsQueryKey })
             }
+            onFileDeleted={() =>
+              queryClient.invalidateQueries({ queryKey: projectsQueryKey })
+            }
           />
         </>
       )}

@@ -4,8 +4,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.file import File
 from app.models.folder import Folder
 from app.models.project import Project
+from app.services.files import DeletedFileRef
 
 MAX_FOLDER_DEPTH = 3
 _PG_UNIQUE_VIOLATION = "23505"
@@ -204,8 +206,8 @@ async def delete_folder(
     session: AsyncSession,
     project_id: UUID,
     folder_id: UUID,
-) -> None:
-    """Delete a Folder in a Project, cascading to any descendant Folders."""
+) -> list[DeletedFileRef]:
+    """Delete a Folder in a Project, returning descendant File refs for disk cleanup."""
     project_exists = await session.scalar(select(Project.id).where(Project.id == project_id))
     if project_exists is None:
         raise ProjectNotFoundError
@@ -216,5 +218,30 @@ async def delete_folder(
     if folder is None:
         raise FolderNotFoundError
 
+    folder_rows = (
+        await session.execute(
+            select(Folder.id, Folder.parent_id).where(Folder.project_id == project_id)
+        )
+    ).all()
+    children_by_parent: dict[UUID | None, list[UUID]] = {}
+    for row_id, row_parent_id in folder_rows:
+        children_by_parent.setdefault(row_parent_id, []).append(row_id)
+
+    descendants, _ = _compute_subtree_height(folder.id, children_by_parent)
+    affected_folder_ids = descendants | {folder.id}
+
+    file_rows = (
+        await session.execute(
+            select(File.id, File.storage_key).where(
+                File.project_id == project_id,
+                File.folder_id.in_(affected_folder_ids),
+            )
+        )
+    ).all()
+    deleted_files = [
+        DeletedFileRef(id=file_id, storage_key=storage_key) for file_id, storage_key in file_rows
+    ]
+
     await session.delete(folder)
     await session.flush()
+    return deleted_files

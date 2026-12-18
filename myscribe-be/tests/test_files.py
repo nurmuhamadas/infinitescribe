@@ -5,6 +5,7 @@ from uuid import UUID
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
@@ -13,6 +14,7 @@ from app.main import create_app
 from app.models.file import File
 from app.models.folder import Folder
 from app.models.project import Project
+from app.models.segment import Segment
 from app.schemas.system import TranscriptionModel
 from app.services.media import InvalidMediaError
 
@@ -456,3 +458,237 @@ async def test_project_list_and_detail_return_real_file_count_across_root_and_ne
     assert detail_resp.status_code == 200
     assert detail_resp.json()["file_count"] == 3
     assert detail_resp.json()["folder_count"] == 2
+
+
+async def test_download_file_streams_original_bytes_with_attachment_header(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Podcast")
+    other_project = await _create_project(db_session, "Other")
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+
+    raw_bytes = b"RIFF\x24\x00\x00\x00WAVEfmt-original-audio-payload"
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("episode 1.wav", raw_bytes, "audio/wav")},
+        )
+        assert upload.status_code == 201
+        file_id = upload.json()["id"]
+
+        download = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{file_id}/download")
+        wrong_project = await client.get(
+            f"{PROJECTS_PATH}/{other_project.id}/files/{file_id}/download"
+        )
+        missing_file = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files/01950000-0000-7000-8000-000000000099/download"
+        )
+
+        # If the stored media file is removed externally, download returns 404
+        (storage_dir / file_id).unlink()
+        missing_on_disk = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{file_id}/download")
+
+    assert download.status_code == 200
+    assert download.content == raw_bytes
+    assert download.headers["content-type"].startswith("audio/wav")
+    assert download.headers["content-disposition"].startswith("attachment;")
+    assert "episode%201.wav" in download.headers["content-disposition"]
+    assert wrong_project.status_code == 404
+    assert missing_file.status_code == 404
+    assert missing_on_disk.status_code == 404
+
+
+async def test_rename_file_updates_display_name_only_and_allows_duplicates(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Interviews")
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        first = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("take-1.mp3", b"audio-1", "audio/mpeg")},
+        )
+        second = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("take-2.mp3", b"audio-2", "audio/mpeg")},
+        )
+        assert first.status_code == 201
+        assert second.status_code == 201
+        first_id = first.json()["id"]
+        second_id = second.json()["id"]
+
+        renamed = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{first_id}",
+            json={"name": "  Final Cut.mp3  "},
+        )
+        duplicate = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{second_id}",
+            json={"name": "Final Cut.mp3"},
+        )
+        download_renamed = await client.get(
+            f"{PROJECTS_PATH}/{project.id}/files/{first_id}/download"
+        )
+        empty_name = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{first_id}",
+            json={"name": "   "},
+        )
+        too_long = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/{first_id}",
+            json={"name": "a" * 256},
+        )
+        missing = await client.patch(
+            f"{PROJECTS_PATH}/{project.id}/files/01950000-0000-7000-8000-000000000099",
+            json={"name": "valid.mp3"},
+        )
+
+    assert renamed.status_code == 200
+    assert renamed.json()["name"] == "Final Cut.mp3"
+    assert renamed.json()["original_filename"] == "take-1.mp3"
+
+    assert duplicate.status_code == 200
+    assert duplicate.json()["name"] == "Final Cut.mp3"
+
+    # Stored disk key and bytes remain unchanged, while download uses new display name
+    db_file = await db_session.get(File, UUID(first_id))
+    assert db_file is not None
+    assert db_file.storage_key == first_id
+    assert (storage_dir / first_id).read_bytes() == b"audio-1"
+    assert download_renamed.status_code == 200
+    assert download_renamed.content == b"audio-1"
+    assert "Final%20Cut.mp3" in download_renamed.headers["content-disposition"]
+
+    assert empty_name.status_code == 422
+    assert too_long.status_code == 422
+    assert missing.status_code == 404
+
+
+async def test_delete_file_removes_row_segments_disk_file_and_updates_project_file_count(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Cleanup")
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("clip.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload.status_code == 201
+        file_id = UUID(upload.json()["id"])
+
+        # Attach a Segment to verify cascade delete
+        db_session.add(
+            Segment(
+                file_id=file_id,
+                position=0,
+                start_seconds=0.0,
+                end_seconds=2.5,
+                text="Hello world",
+                is_edited=False,
+                words=[],
+            )
+        )
+        await db_session.commit()
+
+        assert (storage_dir / str(file_id)).is_file()
+
+        delete_resp = await client.delete(f"{PROJECTS_PATH}/{project.id}/files/{file_id}")
+        delete_again = await client.delete(f"{PROJECTS_PATH}/{project.id}/files/{file_id}")
+        project_detail = await client.get(f"{PROJECTS_PATH}/{project.id}")
+
+    assert delete_resp.status_code == 204
+    assert delete_again.status_code == 404
+    assert not (storage_dir / str(file_id)).exists()
+    assert project_detail.status_code == 200
+    assert project_detail.json()["file_count"] == 0
+
+    db_session.expire_all()
+    assert await db_session.get(File, file_id) is None
+    remaining_segments = list(
+        await db_session.scalars(select(Segment).where(Segment.file_id == file_id))
+    )
+    assert remaining_segments == []
+
+
+async def test_deleting_folder_and_project_cleans_up_descendant_media_files_on_disk(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Season Archive")
+    other_project = await _create_project(db_session, "Keep Me")
+    parent_folder = await _create_folder(db_session, project.id, "Season 1")
+    nested_folder = await _create_folder(
+        db_session,
+        project.id,
+        "Raw Audio",
+        parent_id=parent_folder.id,
+    )
+    sibling_folder = await _create_folder(db_session, project.id, "Season 2")
+
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+
+        async def _upload(proj_id: UUID, filename: str, folder_id: UUID | None = None) -> str:
+            data = {"language": "en", "model_name": "base"}
+            if folder_id is not None:
+                data["folder_id"] = str(folder_id)
+            resp = await client.post(
+                f"{PROJECTS_PATH}/{proj_id}/files",
+                data=data,
+                files={"file": (filename, b"media-bytes", "audio/mpeg")},
+            )
+            assert resp.status_code == 201
+            return str(resp.json()["id"])
+
+        root_file_id = await _upload(project.id, "root.mp3")
+        parent_file_id = await _upload(project.id, "parent.mp3", parent_folder.id)
+        nested_file_id = await _upload(project.id, "nested.mp3", nested_folder.id)
+        sibling_file_id = await _upload(project.id, "sibling.mp3", sibling_folder.id)
+        other_project_file_id = await _upload(other_project.id, "other.mp3")
+
+        # Deleting parent_folder cleans up parent_file and nested_file only
+        del_folder = await client.delete(f"{PROJECTS_PATH}/{project.id}/folders/{parent_folder.id}")
+        assert del_folder.status_code == 204
+
+        assert not (storage_dir / parent_file_id).exists()
+        assert not (storage_dir / nested_file_id).exists()
+        assert (storage_dir / root_file_id).is_file()
+        assert (storage_dir / sibling_file_id).is_file()
+        assert (storage_dir / other_project_file_id).is_file()
+
+        # Deleting project cleans up remaining project files (root + sibling) only
+        del_project = await client.delete(f"{PROJECTS_PATH}/{project.id}")
+        assert del_project.status_code == 204
+
+        assert not (storage_dir / root_file_id).exists()
+        assert not (storage_dir / sibling_file_id).exists()
+        assert (storage_dir / other_project_file_id).is_file()

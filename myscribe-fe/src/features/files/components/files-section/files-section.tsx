@@ -12,9 +12,13 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
 
+import { downloadFile } from '../../api/download-file'
 import { useFileEvents } from '../../hooks/use-file-events'
 import { useFiles } from '../../hooks/use-files'
 import { useRetryFile } from '../../hooks/use-retry-file'
+import type { ProjectFile } from '../../types/file'
+import { DeleteFileDialog } from '../delete-file-dialog'
+import { RenameFileDialog } from '../rename-file-dialog'
 import { UploadFileDialog } from '../upload-file-dialog/upload-file-dialog'
 import { FilesList } from './files-list'
 
@@ -24,6 +28,7 @@ export interface FilesSectionProps {
   activeFolderName?: string | null | undefined
   searchQuery?: string | undefined
   onFileUploaded?: (() => Promise<void> | void) | undefined
+  onFileDeleted?: (() => Promise<void> | void) | undefined
 }
 
 export function FilesSection({
@@ -32,9 +37,12 @@ export function FilesSection({
   activeFolderName = null,
   searchQuery = '',
   onFileUploaded,
+  onFileDeleted,
 }: FilesSectionProps) {
   const [isUploadOpen, setIsUploadOpen] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
+  const [renamingFile, setRenamingFile] = useState<ProjectFile | null>(null)
+  const [deletingFile, setDeletingFile] = useState<ProjectFile | null>(null)
   useFileEvents(projectId)
   const retryMutation = useRetryFile(projectId)
   const {
@@ -143,6 +151,15 @@ export function FilesSection({
             retryMutation.isPending ? retryMutation.variables : null
           }
           onRetryFile={handleRetryFile}
+          onDownload={(file) => {
+            downloadFile(projectId, file.id, file.name)
+          }}
+          onRename={(file) => {
+            setRenamingFile(file)
+          }}
+          onDelete={(file) => {
+            setDeletingFile(file)
+          }}
         />
       ) : (
         <AppState
@@ -168,6 +185,31 @@ export function FilesSection({
         activeFolderId={activeFolderId}
         activeFolderName={activeFolderName}
         onFileUploaded={onFileUploaded}
+      />
+
+      <RenameFileDialog
+        open={renamingFile !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setRenamingFile(null)
+          }
+        }}
+        projectId={projectId}
+        folderId={activeFolderId}
+        file={renamingFile}
+      />
+
+      <DeleteFileDialog
+        open={deletingFile !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setDeletingFile(null)
+          }
+        }}
+        projectId={projectId}
+        folderId={activeFolderId}
+        file={deletingFile}
+        onFileDeleted={onFileDeleted}
       />
     </section>
   )

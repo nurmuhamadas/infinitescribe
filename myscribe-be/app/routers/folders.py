@@ -1,11 +1,13 @@
 from typing import Annotated, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import get_db_session
+from app.core.config import Settings
+from app.dependencies import get_app_settings, get_db_session
 from app.schemas.folder import FolderCreateRequest, FolderResponse, FolderUpdateRequest
+from app.services.files import schedule_deleted_files_cleanup
 from app.services.folders import (
     MAX_FOLDER_DEPTH,
     DuplicateFolderNameError,
@@ -126,10 +128,12 @@ async def update_folder_endpoint(
 async def delete_folder_endpoint(
     project_id: UUID,
     folder_id: UUID,
+    request: Request,
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> None:
     try:
-        await delete_folder(session, project_id, folder_id)
+        deleted_files = await delete_folder(session, project_id, folder_id)
     except ProjectNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -140,3 +144,4 @@ async def delete_folder_endpoint(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Folder not found",
         ) from exc
+    schedule_deleted_files_cleanup(request, session, settings.storage_dir, deleted_files)
