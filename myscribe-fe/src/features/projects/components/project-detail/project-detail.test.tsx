@@ -142,7 +142,9 @@ describe('ProjectDetail', () => {
     fireEvent.click(toggle)
     const dialog = await screen.findByRole('dialog', { name: /folders/i })
     expect(dialog).toHaveTextContent('No folders yet')
-    expect(dialog.contains(document.activeElement)).toBe(true)
+    await waitFor(() => {
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    })
 
     fireEvent.click(screen.getByRole('button', { name: /close/i }))
     await waitFor(() => {
