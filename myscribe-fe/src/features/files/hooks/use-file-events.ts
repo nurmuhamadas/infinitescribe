@@ -3,7 +3,10 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { getFileEventsUrl } from '../api/file-events'
 import type { FileStatusEvent } from '../types/file'
-import { patchProjectFileInCache } from './use-files'
+import {
+  patchProjectFileInCache,
+  projectFilesQueryKeyPrefix,
+} from './use-files'
 
 const VALID_FILE_STATUSES = new Set([
   'queued',
@@ -11,6 +14,8 @@ const VALID_FILE_STATUSES = new Set([
   'completed',
   'failed',
 ])
+const INITIAL_RECONNECT_DELAY_MS = 1_000
+const MAX_RECONNECT_DELAY_MS = 10_000
 
 function isFileStatusEvent(value: unknown): value is FileStatusEvent {
   if (typeof value !== 'object' || value === null) {
@@ -39,7 +44,11 @@ export function useFileEvents(projectId: string): void {
       return undefined
     }
 
-    const eventSource = new EventSource(getFileEventsUrl(projectId))
+    let disposed = false
+    let eventSource: EventSource | null = null
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+    let reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
+    let hasConnectedBefore = false
 
     const handleFileStatus = (event: Event) => {
       if (!(event instanceof MessageEvent) || typeof event.data !== 'string') {
@@ -70,11 +79,57 @@ export function useFileEvents(projectId: string): void {
       )
     }
 
-    eventSource.addEventListener('file_status', handleFileStatus)
+    const cleanupConnection = () => {
+      if (eventSource !== null) {
+        eventSource.removeEventListener('file_status', handleFileStatus)
+        eventSource.onopen = null
+        eventSource.onerror = null
+        eventSource.close()
+        eventSource = null
+      }
+    }
+
+    const connect = () => {
+      if (disposed) {
+        return
+      }
+
+      const source = new EventSource(getFileEventsUrl(projectId))
+      eventSource = source
+      source.addEventListener('file_status', handleFileStatus)
+
+      source.onopen = () => {
+        reconnectDelayMs = INITIAL_RECONNECT_DELAY_MS
+        if (hasConnectedBefore) {
+          void queryClient.invalidateQueries({
+            queryKey: projectFilesQueryKeyPrefix(projectId),
+          })
+        }
+        hasConnectedBefore = true
+      }
+
+      source.onerror = () => {
+        if (disposed || source.readyState !== EventSource.CLOSED) {
+          return
+        }
+        cleanupConnection()
+        const delay = reconnectDelayMs
+        reconnectDelayMs = Math.min(
+          reconnectDelayMs * 2,
+          MAX_RECONNECT_DELAY_MS,
+        )
+        reconnectTimer = setTimeout(connect, delay)
+      }
+    }
+
+    connect()
 
     return () => {
-      eventSource.removeEventListener('file_status', handleFileStatus)
-      eventSource.close()
+      disposed = true
+      if (reconnectTimer !== null) {
+        clearTimeout(reconnectTimer)
+      }
+      cleanupConnection()
     }
   }, [projectId, queryClient])
 }

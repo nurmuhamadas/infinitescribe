@@ -67,7 +67,7 @@ def _build_worker_app(
 ) -> FastAPI:
     settings = Settings(db_name=database_settings.db_name, storage_dir=storage_dir)
     app = create_app(settings, transcription_runner=runner)
-    app.state.session_factory = async_sessionmaker(db_engine, expire_on_commit=False)
+    app.state.session_factory = async_sessionmaker(db_engine)
     app.dependency_overrides[get_media_probe] = lambda: StubMediaProbe(
         duration_seconds=duration_seconds
     )

@@ -679,4 +679,110 @@ describe('FilesSection', () => {
     expect(retrySpy).toHaveBeenNthCalledWith(1, PROJECT_ID, 'file-failed-1')
     expect(retrySpy).toHaveBeenNthCalledWith(2, PROJECT_ID, 'file-failed-1')
   })
+
+  it('reconnects EventSource after a closed error and resumes live updates', async () => {
+    const createdInstances: ReconnectableEventSource[] = []
+
+    class ReconnectableEventSource {
+      static readonly CONNECTING = 0
+      static readonly OPEN = 1
+      static readonly CLOSED = 2
+
+      readonly url: string
+      readyState = ReconnectableEventSource.OPEN
+      onopen: ((event: Event) => void) | null = null
+      onerror: ((event: Event) => void) | null = null
+      readonly close = vi.fn(() => {
+        this.readyState = ReconnectableEventSource.CLOSED
+      })
+      private readonly listeners = new Map<string, Set<EventListener>>()
+
+      constructor(url: string | URL) {
+        this.url = String(url)
+        createdInstances.push(this)
+      }
+
+      emit(eventType: string, payload: unknown): void {
+        const event = new MessageEvent(eventType, {
+          data: JSON.stringify(payload),
+        })
+        for (const listener of this.listeners.get(eventType) ?? []) {
+          listener(event)
+        }
+      }
+
+      triggerClosedError(): void {
+        this.readyState = ReconnectableEventSource.CLOSED
+        this.onerror?.(new Event('error'))
+      }
+
+      triggerOpen(): void {
+        this.readyState = ReconnectableEventSource.OPEN
+        this.onopen?.(new Event('open'))
+      }
+
+      addEventListener(type: string, listener: EventListener): void {
+        const set = this.listeners.get(type) ?? new Set<EventListener>()
+        set.add(listener)
+        this.listeners.set(type, set)
+      }
+
+      removeEventListener(type: string, listener: EventListener): void {
+        this.listeners.get(type)?.delete(listener)
+      }
+    }
+
+    vi.stubGlobal('EventSource', ReconnectableEventSource)
+
+    const queuedFile = createFileFixture({
+      id: 'file-reconnect-1',
+      name: 'reconnect-clip.mp3',
+      status: 'queued',
+      progress_percent: 0,
+    })
+    const processingOnSync: ProjectFile = {
+      ...queuedFile,
+      status: 'processing',
+      progress_percent: 20,
+    }
+    const fetchSpy = vi
+      .spyOn(fetchFilesModule, 'fetchFiles')
+      .mockResolvedValueOnce([queuedFile])
+      .mockResolvedValueOnce([processingOnSync])
+
+    renderFilesSection()
+
+    expect(await screen.findByText('reconnect-clip.mp3')).toBeInTheDocument()
+    expect(createdInstances).toHaveLength(1)
+    createdInstances[0]?.triggerOpen()
+
+    // Simulate backend restart causing EventSource to enter CLOSED state
+    vi.useFakeTimers()
+    try {
+      createdInstances[0]?.triggerClosedError()
+      await vi.advanceTimersByTimeAsync(1_000)
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(createdInstances).toHaveLength(2)
+    createdInstances[1]?.triggerOpen()
+
+    // Reconnect triggers a one-time sync fetch that catches up to 20%
+    expect(await screen.findByText('20%')).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+
+    // Subsequent live SSE events work on the reconnected stream without polling
+    createdInstances[1]?.emit('file_status', {
+      file_id: 'file-reconnect-1',
+      project_id: PROJECT_ID,
+      folder_id: null,
+      status: 'processing',
+      progress_percent: 65,
+      error_message: null,
+    })
+
+    expect(await screen.findByText('65%')).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
 })

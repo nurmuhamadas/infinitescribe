@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,6 +8,13 @@ from typing import Protocol
 from app.models.segment import WordTimestamp
 from app.schemas.file import FileLanguage
 from app.schemas.system import TranscriptionModel
+
+logger = logging.getLogger(__name__)
+
+
+def _is_cuda_oom_error(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return "cuda" in message and "out of memory" in message
 
 
 class TranscriptionCancelledError(Exception):
@@ -75,39 +83,74 @@ class FasterWhisperTranscriptionRunner:
                     return str(candidate)
         return model_name.value
 
-    def _get_model(self, model_name: TranscriptionModel) -> object:
+    def _create_whisper_model(
+        self,
+        model_name: TranscriptionModel,
+        *,
+        device: str,
+        compute_type: str,
+    ) -> object:
+        from faster_whisper import WhisperModel  # type: ignore[import-untyped]
+
+        model_source = self._resolve_model_source(model_name)
+        download_root = str(self._cache_dir) if self._cache_dir is not None else None
+        return WhisperModel(
+            model_source,
+            device=device,
+            compute_type=compute_type,
+            download_root=download_root,
+            local_files_only=True,
+        )
+
+    def _get_model(
+        self,
+        model_name: TranscriptionModel,
+        *,
+        force_cpu: bool = False,
+    ) -> object:
         with self._lock:
-            cached = self._models.get(model_name)
-            if cached is not None:
-                return cached
+            if not force_cpu:
+                cached = self._models.get(model_name)
+                if cached is not None:
+                    return cached
 
-            from faster_whisper import WhisperModel  # type: ignore[import-untyped]
+                try:
+                    model = self._create_whisper_model(
+                        model_name,
+                        device="auto",
+                        compute_type="default",
+                    )
+                except RuntimeError as exc:
+                    if not _is_cuda_oom_error(exc):
+                        raise
+                    logger.warning(
+                        "CUDA out of memory loading model %s; falling back to CPU (int8)",
+                        model_name.value,
+                    )
+                    model = self._create_whisper_model(
+                        model_name,
+                        device="cpu",
+                        compute_type="int8",
+                    )
+            else:
+                model = self._create_whisper_model(
+                    model_name,
+                    device="cpu",
+                    compute_type="int8",
+                )
 
-            model_source = self._resolve_model_source(model_name)
-            download_root = str(self._cache_dir) if self._cache_dir is not None else None
-            model = WhisperModel(
-                model_source,
-                device="auto",
-                compute_type="default",
-                download_root=download_root,
-                local_files_only=True,
-            )
             self._models[model_name] = model
             return model
 
-    def transcribe(
+    def _run_model(
         self,
+        model: object,
         audio_path: Path,
         *,
         language: FileLanguage,
-        model_name: TranscriptionModel,
-        on_segment: Callable[[TranscribedSegment], None] | None = None,
-        is_cancelled: Callable[[], bool] | None = None,
+        on_segment: Callable[[TranscribedSegment], None] | None,
+        is_cancelled: Callable[[], bool] | None,
     ) -> list[TranscribedSegment]:
-        if is_cancelled is not None and is_cancelled():
-            raise TranscriptionCancelledError
-
-        model = self._get_model(model_name)
         segments_iter, _info = model.transcribe(  # type: ignore[attr-defined]
             str(audio_path),
             language=language.value,
@@ -142,3 +185,41 @@ class FasterWhisperTranscriptionRunner:
             raise TranscriptionCancelledError
 
         return results
+
+    def transcribe(
+        self,
+        audio_path: Path,
+        *,
+        language: FileLanguage,
+        model_name: TranscriptionModel,
+        on_segment: Callable[[TranscribedSegment], None] | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
+    ) -> list[TranscribedSegment]:
+        if is_cancelled is not None and is_cancelled():
+            raise TranscriptionCancelledError
+
+        model = self._get_model(model_name)
+        try:
+            return self._run_model(
+                model,
+                audio_path,
+                language=language,
+                on_segment=on_segment,
+                is_cancelled=is_cancelled,
+            )
+        except RuntimeError as exc:
+            if not _is_cuda_oom_error(exc):
+                raise
+            logger.warning(
+                "CUDA out of memory transcribing %s with model %s; retrying on CPU (int8)",
+                audio_path.name,
+                model_name.value,
+            )
+            cpu_model = self._get_model(model_name, force_cpu=True)
+            return self._run_model(
+                cpu_model,
+                audio_path,
+                language=language,
+                on_segment=on_segment,
+                is_cancelled=is_cancelled,
+            )
