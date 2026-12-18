@@ -130,13 +130,23 @@ export function useVoiceRecorder({
     setElapsedSeconds(0)
   }, [revokePreviewUrl])
 
+  const cleanupRecorder = useCallback(
+    (streamOverride?: MediaStream | null) => {
+      clearTimer()
+      stopStreamTracks(streamOverride ?? streamRef.current)
+      streamRef.current = null
+      recorderRef.current = null
+      chunksRef.current = []
+      setStatus('idle')
+    },
+    [clearTimer, stopStreamTracks],
+  )
+
   const reset = useCallback(() => {
     requestIdRef.current += 1
     cancelledRef.current = true
-    clearTimer()
 
     const recorder = recorderRef.current
-    recorderRef.current = null
     if (recorder !== null && recorder.state !== 'inactive') {
       recorder.ondataavailable = null
       recorder.onstop = null
@@ -144,15 +154,11 @@ export function useVoiceRecorder({
       recorder.stop()
     }
 
-    stopStreamTracks(streamRef.current)
-    streamRef.current = null
-    chunksRef.current = []
-
+    cleanupRecorder()
     revokePreviewUrl()
-    setStatus('idle')
     setElapsedSeconds(0)
     setError(null)
-  }, [clearTimer, revokePreviewUrl, stopStreamTracks])
+  }, [cleanupRecorder, revokePreviewUrl])
 
   const stopRecording = useCallback(() => {
     clearTimer()
@@ -218,26 +224,15 @@ export function useVoiceRecorder({
       }
 
       recorder.onerror = () => {
-        clearTimer()
-        stopStreamTracks(streamRef.current)
-        streamRef.current = null
-        recorderRef.current = null
-        chunksRef.current = []
-        setStatus('idle')
+        cleanupRecorder()
         setError(
           'An error occurred while recording audio. Please try again or upload an audio or video file instead.',
         )
       }
 
       recorder.onstop = () => {
-        clearTimer()
-        stopStreamTracks(streamRef.current)
-        streamRef.current = null
-        recorderRef.current = null
-
         const chunks = chunksRef.current
-        chunksRef.current = []
-        setStatus('idle')
+        cleanupRecorder()
 
         if (cancelledRef.current) {
           return
@@ -270,14 +265,10 @@ export function useVoiceRecorder({
         setElapsedSeconds((prev) => prev + 1)
       }, 1000)
     } catch (caughtError: unknown) {
-      clearTimer()
-      stopStreamTracks(stream)
-      streamRef.current = null
-      recorderRef.current = null
-      setStatus('idle')
+      cleanupRecorder(stream)
       setError(mapRecordingError(caughtError))
     }
-  }, [clearTimer, revokePreviewUrl, stopStreamTracks])
+  }, [cleanupRecorder, revokePreviewUrl, stopStreamTracks])
 
   useEffect(() => {
     return () => {

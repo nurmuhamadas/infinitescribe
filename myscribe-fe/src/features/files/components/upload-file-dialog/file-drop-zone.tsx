@@ -6,10 +6,7 @@ import {
   type DragEvent,
 } from 'react'
 import {
-  ArrowClockwiseIcon,
   MicrophoneIcon,
-  StopIcon,
-  TrashIcon,
   UploadSimpleIcon,
   WaveformIcon,
   XIcon,
@@ -18,26 +15,23 @@ import {
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import { formatDuration, formatFileSize } from '../../utils/file-format'
+import { formatFileSize } from '../../utils/file-format'
 import {
   SUPPORTED_MEDIA_ACCEPT,
   SUPPORTED_MEDIA_EXTENSIONS,
 } from '../../utils/file-validation'
-import type { VoiceRecordingStatus } from './use-voice-recorder'
+import {
+  ActiveVoiceRecordingCard,
+  RecordedAudioCard,
+  type VoiceRecordingControls,
+} from './voice-recording-panel'
 
 interface FileDropZoneProps {
   selectedFile: File | null
   validationError: string | null
   disabled?: boolean
   onFileChange: (file: File | null) => void
-  recordingStatus: VoiceRecordingStatus
-  recordingElapsedSeconds: number
-  recordedPreviewUrl: string | null
-  recordingError: string | null
-  onStartRecording: () => void
-  onStopRecording: () => void
-  onDiscardRecording: () => void
-  onRerecord: () => void
+  voiceRecording: VoiceRecordingControls
 }
 
 export function FileDropZone({
@@ -45,14 +39,7 @@ export function FileDropZone({
   validationError,
   disabled = false,
   onFileChange,
-  recordingStatus,
-  recordingElapsedSeconds,
-  recordedPreviewUrl,
-  recordingError,
-  onStartRecording,
-  onStopRecording,
-  onDiscardRecording,
-  onRerecord,
+  voiceRecording,
 }: FileDropZoneProps) {
   const inputId = useId()
   const errorId = useId()
@@ -93,9 +80,8 @@ export function FileDropZone({
   }
 
   const hasValidFile = selectedFile !== null && validationError === null
-  const isRecordingActive =
-    recordingStatus === 'recording' || recordingStatus === 'requesting'
-  const isRecordedFile = hasValidFile && recordedPreviewUrl !== null
+  const isRecordingActive = voiceRecording.status !== 'idle'
+  const recordedPreviewUrl = voiceRecording.previewUrl
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -112,7 +98,7 @@ export function FileDropZone({
             variant="outline"
             size="sm"
             disabled={disabled}
-            onClick={onStartRecording}
+            onClick={voiceRecording.onStart}
           >
             <MicrophoneIcon data-icon="inline-start" aria-hidden="true" />
             Record voice
@@ -132,121 +118,54 @@ export function FileDropZone({
         className="sr-only"
       />
 
-      {isRecordingActive ? (
-        <div
-          role="status"
-          className="flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/[0.04] px-4 py-4"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="relative flex size-2.5 shrink-0"
-                aria-hidden="true"
-              >
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-destructive/75" />
-                <span className="relative inline-flex size-2.5 rounded-full bg-destructive" />
-              </span>
-              <span className="text-sm font-medium text-foreground">
-                {recordingStatus === 'requesting'
-                  ? 'Requesting microphone…'
-                  : 'Recording…'}
-              </span>
-            </div>
-            <span className="font-mono text-sm font-medium text-foreground tabular-nums">
-              {formatDuration(recordingElapsedSeconds)}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              disabled={disabled || recordingStatus === 'requesting'}
-              onClick={onStopRecording}
-            >
-              <StopIcon data-icon="inline-start" aria-hidden="true" />
-              Stop recording
-            </Button>
-          </div>
-        </div>
+      {voiceRecording.status !== 'idle' ? (
+        <ActiveVoiceRecordingCard
+          status={voiceRecording.status}
+          elapsedSeconds={voiceRecording.elapsedSeconds}
+          disabled={disabled}
+          onStop={voiceRecording.onStop}
+        />
+      ) : hasValidFile && recordedPreviewUrl !== null ? (
+        <RecordedAudioCard
+          file={selectedFile}
+          previewUrl={recordedPreviewUrl}
+          disabled={disabled}
+          onRerecord={voiceRecording.onStart}
+          onDiscard={voiceRecording.onDiscard}
+        />
       ) : hasValidFile ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span
-                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
-                aria-hidden="true"
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+              aria-hidden="true"
+            >
+              <WaveformIcon className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p
+                className="truncate text-sm font-medium text-foreground"
+                title={selectedFile.name}
               >
-                {isRecordedFile ? (
-                  <MicrophoneIcon className="size-4" />
-                ) : (
-                  <WaveformIcon className="size-4" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <p
-                  className="truncate text-sm font-medium text-foreground"
-                  title={selectedFile.name}
-                >
-                  {selectedFile.name}
-                </p>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {formatFileSize(selectedFile.size)}
-                </p>
-              </div>
+                {selectedFile.name}
+              </p>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {formatFileSize(selectedFile.size)}
+              </p>
             </div>
-            {!isRecordedFile ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                disabled={disabled}
-                aria-label="Remove selected file"
-                onClick={() => {
-                  onFileChange(null)
-                }}
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
-            ) : null}
           </div>
-
-          {isRecordedFile ? (
-            <div className="flex flex-col gap-2.5">
-              <audio
-                controls
-                src={recordedPreviewUrl}
-                aria-label="Recorded audio preview"
-                className="h-9 w-full"
-              />
-              <div className="flex items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={disabled}
-                  onClick={onRerecord}
-                >
-                  <ArrowClockwiseIcon
-                    data-icon="inline-start"
-                    aria-hidden="true"
-                  />
-                  Re-record
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={disabled}
-                  onClick={onDiscardRecording}
-                >
-                  <TrashIcon data-icon="inline-start" aria-hidden="true" />
-                  Discard
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            disabled={disabled}
+            aria-label="Remove selected file"
+            onClick={() => {
+              onFileChange(null)
+            }}
+          >
+            <XIcon aria-hidden="true" />
+          </Button>
         </div>
       ) : (
         <div
@@ -303,9 +222,9 @@ export function FileDropZone({
         </p>
       ) : null}
 
-      {recordingError !== null ? (
+      {voiceRecording.error !== null ? (
         <p role="alert" className="text-xs text-destructive">
-          {recordingError}
+          {voiceRecording.error}
         </p>
       ) : null}
     </div>
