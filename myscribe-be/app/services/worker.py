@@ -198,8 +198,6 @@ class TranscriptionWorker:
             file_record.progress_percent = 0
             file_record.error_message = None
             processing_event = build_file_status_event(file_record)
-            await session.commit()
-
             event_context = _FileEventContext(
                 file_id=file_id,
                 project_id=file_record.project_id,
@@ -209,6 +207,7 @@ class TranscriptionWorker:
             language = FileLanguage(file_record.language)
             model_name = TranscriptionModel(file_record.model_name)
             duration_seconds = file_record.duration_seconds
+            await session.commit()
 
         self._publish_event(processing_event)
 
