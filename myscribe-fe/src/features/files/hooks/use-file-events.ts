@@ -4,6 +4,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getFileEventsUrl } from '../api/file-events'
 import type { FileStatusEvent } from '../types/file'
 import {
+  fileDetailQueryKey,
+  fileDetailQueryKeyPrefix,
+  patchFileDetailInCache,
+} from './use-file-detail'
+import {
   patchProjectFileInCache,
   projectFilesQueryKeyPrefix,
 } from './use-files'
@@ -77,6 +82,24 @@ export function useFileEvents(projectId: string): void {
           error_message: parsed.error_message ?? null,
         }),
       )
+
+      patchFileDetailInCache(
+        queryClient,
+        projectId,
+        parsed.file_id,
+        (detail) => ({
+          ...detail,
+          status: parsed.status,
+          progress_percent: parsed.progress_percent,
+          error_message: parsed.error_message ?? null,
+        }),
+      )
+
+      if (parsed.status === 'completed') {
+        void queryClient.invalidateQueries({
+          queryKey: fileDetailQueryKey(projectId, parsed.file_id),
+        })
+      }
     }
 
     const cleanupConnection = () => {
@@ -103,6 +126,9 @@ export function useFileEvents(projectId: string): void {
         if (hasConnectedBefore) {
           void queryClient.invalidateQueries({
             queryKey: projectFilesQueryKeyPrefix(projectId),
+          })
+          void queryClient.invalidateQueries({
+            queryKey: fileDetailQueryKeyPrefix(projectId),
           })
         }
         hasConnectedBefore = true

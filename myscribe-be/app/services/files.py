@@ -275,6 +275,27 @@ async def get_file(
     return file_record
 
 
+async def get_file_with_segments(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    file_id: UUID,
+) -> tuple[File, list[Segment]]:
+    """Return a File and its ordered Segments (empty when not yet completed)."""
+    file_record = await get_file(session, project_id=project_id, file_id=file_id)
+    if file_record.status != FileStatus.COMPLETED.value:
+        return file_record, []
+
+    segments = list(
+        await session.scalars(
+            select(Segment)
+            .where(Segment.file_id == file_record.id)
+            .order_by(Segment.position.asc())
+        )
+    )
+    return file_record, segments
+
+
 async def delete_file(
     session: AsyncSession,
     *,

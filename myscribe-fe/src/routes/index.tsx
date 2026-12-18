@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 
 import { AppLayout } from '@/components/layout'
+import { FileDetailView } from '@/views/file-detail'
 import { HomeView } from '@/views/home'
 import { NotFoundView } from '@/views/not-found'
 import { ProjectDetailView } from '@/views/project-detail'
@@ -30,6 +31,11 @@ export const routes: RouteObject[] = [
       {
         path: 'projects/:projectId/folders/:folderId',
         element: <ProjectDetailView />,
+        errorElement: <RouteErrorView />,
+      },
+      {
+        path: 'projects/:projectId/files/:fileId',
+        element: <FileDetailView />,
         errorElement: <RouteErrorView />,
       },
       {

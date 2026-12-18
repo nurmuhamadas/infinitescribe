@@ -6,6 +6,7 @@ import {
   TrashIcon,
   WaveformIcon,
 } from '@phosphor-icons/react'
+import { Link } from 'react-router'
 
 import {
   ActionsMenu,
@@ -53,9 +54,13 @@ export function FileRowCells({
             <WaveformIcon className="size-4" />
           </span>
           <div className="flex min-w-0 flex-col">
-            <span className="truncate" title={file.name}>
+            <Link
+              to={`/projects/${file.project_id}/files/${file.id}`}
+              className="truncate rounded-sm transition-colors hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+              title={file.name}
+            >
               {file.name}
-            </span>
+            </Link>
             {relativePath !== null ? (
               <span
                 className="truncate text-xs font-normal text-muted-foreground"

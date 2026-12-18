@@ -32,6 +32,22 @@ export function formatDuration(durationSeconds: number): string {
   return `${pad(minutes)}:${pad(seconds)}`
 }
 
+export function formatTimestamp(secondsValue: number): string {
+  if (!Number.isFinite(secondsValue) || secondsValue < 0) {
+    return '00:00'
+  }
+  const totalSeconds = Math.floor(secondsValue)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+
+  const pad = (value: number) => String(value).padStart(2, '0')
+  if (hours > 0) {
+    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+  }
+  return `${pad(minutes)}:${pad(seconds)}`
+}
+
 export function formatUploadedAt(isoTimestamp: string): string {
   const parsed = new Date(isoTimestamp)
   if (Number.isNaN(parsed.getTime())) {

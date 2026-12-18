@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/lib/http-client'
@@ -61,14 +62,16 @@ const renderFilesSection = (overrides: Partial<FilesSectionProps> = {}) => {
   })
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <FilesSection
-        projectId={PROJECT_ID}
-        activeFolderId={null}
-        activeFolderName={null}
-        {...overrides}
-      />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <FilesSection
+          projectId={PROJECT_ID}
+          activeFolderId={null}
+          activeFolderName={null}
+          {...overrides}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -1008,5 +1011,23 @@ describe('FilesSection', () => {
 
     expect(await screen.findByText('podcast-notes.mp3')).toBeInTheDocument()
     expect(fetchSpy).toHaveBeenCalledWith(PROJECT_ID, null, 'notes')
+  })
+
+  it('links each file name to the file detail route', async () => {
+    const file = createFileFixture({
+      id: '0195a1b2-c3d4-7000-8000-200000000099',
+      name: 'interview-final.mp3',
+    })
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue([file])
+
+    renderFilesSection()
+
+    const link = await screen.findByRole('link', {
+      name: 'interview-final.mp3',
+    })
+    expect(link).toHaveAttribute(
+      'href',
+      `/projects/${PROJECT_ID}/files/${file.id}`,
+    )
   })
 })
