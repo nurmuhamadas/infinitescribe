@@ -111,8 +111,10 @@ def _interpolate_words(text: str, start_seconds: float, end_seconds: float) -> l
     for idx, (token, weight) in enumerate(zip(tokens, weights, strict=True)):
         word_start = safe_start + duration * (cumulative / total_weight)
         cumulative += weight
-        word_end = safe_end if idx == len(tokens) - 1 else safe_start + duration * (
-            cumulative / total_weight
+        word_end = (
+            safe_end
+            if idx == len(tokens) - 1
+            else safe_start + duration * (cumulative / total_weight)
         )
         result.append(ExportWord(text=token, start_seconds=word_start, end_seconds=word_end))
     return result
