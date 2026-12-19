@@ -207,7 +207,6 @@ export function ExportTranscriptDialog({
           <Input
             id="export-max-duration"
             type="number"
-            min={0.5}
             step="any"
             aria-invalid={errors.max_duration !== undefined}
             aria-describedby={

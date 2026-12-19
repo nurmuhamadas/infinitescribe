@@ -311,18 +311,12 @@ async def get_completed_file_with_segments(
     file_id: UUID,
 ) -> tuple[File, list[Segment]]:
     """Return a completed File and its ordered Segments, or raise FileNotCompletedError."""
-    file_record = await get_file(session, project_id=project_id, file_id=file_id)
+    file_record, segments = await get_file_with_segments(
+        session, project_id=project_id, file_id=file_id
+    )
     if file_record.status != FileStatus.COMPLETED.value:
         msg = "Only completed files can be exported"
         raise FileNotCompletedError(msg)
-
-    segments = list(
-        await session.scalars(
-            select(Segment)
-            .where(Segment.file_id == file_record.id)
-            .order_by(Segment.position.asc())
-        )
-    )
     return file_record, segments
 
 

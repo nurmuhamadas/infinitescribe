@@ -50,7 +50,7 @@ def test_resegment_uses_stored_words_and_honors_max_words() -> None:
         ],
     )
 
-    cues = resegment_transcript(
+    result = resegment_transcript(
         [segment],
         max_words=2,
         max_duration=10.0,
@@ -58,7 +58,7 @@ def test_resegment_uses_stored_words_and_honors_max_words() -> None:
         sentence_aware=False,
     )
 
-    assert [(c.start_seconds, c.end_seconds, c.text) for c in cues] == [
+    assert [(c.start_seconds, c.end_seconds, c.text) for c in result] == [
         (0.0, 1.7, "One two"),
         (1.8, 3.5, "three four"),
         (3.6, 4.9, "five"),
@@ -79,7 +79,7 @@ def test_resegment_honors_max_duration_and_max_chars() -> None:
         ],
     )
 
-    cues = resegment_transcript(
+    result = resegment_transcript(
         [segment],
         max_words=8,
         max_duration=5.0,
@@ -87,7 +87,7 @@ def test_resegment_honors_max_duration_and_max_chars() -> None:
         sentence_aware=False,
     )
 
-    assert [(c.start_seconds, c.end_seconds, c.text) for c in cues] == [
+    assert [(c.start_seconds, c.end_seconds, c.text) for c in result] == [
         (0.0, 2.0, "alpha"),
         (2.0, 6.0, "beta"),
         (6.0, 7.0, "gamma"),
@@ -110,23 +110,23 @@ def test_resegment_sentence_aware_splits_after_sentence_punctuation() -> None:
         ],
     )
 
-    cues_aware = resegment_transcript(
+    segments_aware = resegment_transcript(
         [segment],
         max_words=8,
         max_duration=10.0,
         max_chars=80,
         sentence_aware=True,
     )
-    assert [c.text for c in cues_aware] == ["Hello world.", '"Next!"', "Final line"]
+    assert [c.text for c in segments_aware] == ["Hello world.", '"Next!"', "Final line"]
 
-    cues_unaware = resegment_transcript(
+    segments_unaware = resegment_transcript(
         [segment],
         max_words=8,
         max_duration=10.0,
         max_chars=80,
         sentence_aware=False,
     )
-    assert [c.text for c in cues_unaware] == ['Hello world. "Next!" Final line']
+    assert [c.text for c in segments_unaware] == ['Hello world. "Next!" Final line']
 
 
 def test_resegment_edited_segment_interpolates_proportionally_by_character_length() -> None:
@@ -143,7 +143,7 @@ def test_resegment_edited_segment_interpolates_proportionally_by_character_lengt
         ],
     )
 
-    cues = resegment_transcript(
+    result = resegment_transcript(
         [segment],
         max_words=1,
         max_duration=10.0,
@@ -151,13 +151,13 @@ def test_resegment_edited_segment_interpolates_proportionally_by_character_lengt
         sentence_aware=False,
     )
 
-    assert len(cues) == 2
-    assert cues[0].text == "a"
-    assert cues[0].start_seconds == 10.0
-    assert cues[0].end_seconds == 11.0
-    assert cues[1].text == "bbb"
-    assert cues[1].start_seconds == 11.0
-    assert cues[1].end_seconds == 14.0
+    assert len(result) == 2
+    assert result[0].text == "a"
+    assert result[0].start_seconds == 10.0
+    assert result[0].end_seconds == 11.0
+    assert result[1].text == "bbb"
+    assert result[1].start_seconds == 11.0
+    assert result[1].end_seconds == 14.0
 
 
 def test_resegment_unedited_segment_without_words_falls_back_to_interpolation() -> None:
@@ -169,7 +169,7 @@ def test_resegment_unedited_segment_without_words_falls_back_to_interpolation() 
         words=[],
     )
 
-    cues = resegment_transcript(
+    result = resegment_transcript(
         [segment],
         max_words=1,
         max_duration=10.0,
@@ -177,7 +177,7 @@ def test_resegment_unedited_segment_without_words_falls_back_to_interpolation() 
         sentence_aware=False,
     )
 
-    assert [(c.start_seconds, c.end_seconds, c.text) for c in cues] == [
+    assert [(c.start_seconds, c.end_seconds, c.text) for c in result] == [
         (2.0, 4.0, "one"),
         (4.0, 6.0, "two"),
     ]
@@ -196,7 +196,7 @@ def test_render_srt_csv_txt_formatting() -> None:
             {"word": "words", "start": 3.0, "end": 4.0},
         ],
     )
-    cues = resegment_transcript(
+    result = resegment_transcript(
         [segment],
         max_words=2,
         max_duration=10.0,
@@ -204,7 +204,7 @@ def test_render_srt_csv_txt_formatting() -> None:
         sentence_aware=False,
     )
 
-    srt = render_srt(cues)
+    srt = render_srt(result)
     assert srt == (
         "1\n"
         "00:00:00,000 --> 00:00:02,000\n"
@@ -214,10 +214,10 @@ def test_render_srt_csv_txt_formatting() -> None:
         "Two words\n"
     )
 
-    txt = render_txt(cues)
+    txt = render_txt(result)
     assert txt == 'Hello, "world"\nTwo words\n'
 
-    csv_text = render_csv(cues)
+    csv_text = render_csv(result)
     rows = list(csv.reader(io.StringIO(csv_text)))
     assert rows == [
         ["start", "end", "text"],

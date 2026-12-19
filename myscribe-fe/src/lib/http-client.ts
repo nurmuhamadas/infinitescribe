@@ -28,7 +28,7 @@ export class ApiError extends Error {
   }
 }
 
-async function readBody(response: Response): Promise<unknown> {
+export async function readBody(response: Response): Promise<unknown> {
   const text = await response.text()
 
   if (text === '') {
