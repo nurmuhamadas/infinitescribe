@@ -130,7 +130,7 @@ export function ExportTranscriptDialog({
           control={control}
           name="formats"
           render={({ field }) => (
-            <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="mt-1 flex flex-col gap-2">
               {EXPORT_FORMATS.map((fmt) => {
                 const checkboxId = `export-format-${fmt}`
                 const isChecked = field.value.includes(fmt)
@@ -140,7 +140,7 @@ export function ExportTranscriptDialog({
                   <label
                     key={fmt}
                     htmlFor={checkboxId}
-                    className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-background p-2.5 transition-colors hover:bg-muted/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/40 has-[data-checked]:border-primary has-[data-checked]:bg-primary/4"
+                    className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-background p-2.5 transition-colors hover:bg-muted/40 has-focus-visible:ring-2 has-focus-visible:ring-ring/40 has-[data-checked]:border-primary has-[data-checked]:bg-primary/4"
                   >
                     <Checkbox
                       id={checkboxId}
