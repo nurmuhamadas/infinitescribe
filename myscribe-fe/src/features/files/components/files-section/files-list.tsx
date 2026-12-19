@@ -14,6 +14,7 @@ export interface FilesListProps {
   files: ProjectFile[]
   retryingFileId?: string | null | undefined
   onRetryFile?: ((fileId: string) => void) | undefined
+  onExport?: ((file: ProjectFile) => void) | undefined
   onDownload: (file: ProjectFile) => void
   onRename: (file: ProjectFile) => void
   onDelete: (file: ProjectFile) => void
@@ -27,6 +28,7 @@ export function FilesList({
   files,
   retryingFileId = null,
   onRetryFile,
+  onExport,
   onDownload,
   onRename,
   onDelete,
@@ -78,6 +80,7 @@ export function FilesList({
                   relativePath={relativePath}
                   retryingFileId={retryingFileId}
                   onRetryFile={onRetryFile}
+                  onExport={onExport}
                   onDownload={onDownload}
                   onRename={onRename}
                   onMoveFile={onMoveFile}
@@ -94,6 +97,7 @@ export function FilesList({
                   relativePath={relativePath}
                   retryingFileId={retryingFileId}
                   onRetryFile={onRetryFile}
+                  onExport={onExport}
                   onDownload={onDownload}
                   onRename={onRename}
                   onMoveFile={onMoveFile}

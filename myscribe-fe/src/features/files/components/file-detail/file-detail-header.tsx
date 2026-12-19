@@ -4,6 +4,7 @@ import {
   ClockIcon,
   CpuIcon,
   DownloadSimpleIcon,
+  ExportIcon,
   PencilSimpleIcon,
   TrashIcon,
   TranslateIcon,
@@ -26,6 +27,7 @@ export interface FileDetailHeaderProps {
   file: FileDetail
   isRetrying: boolean
   onRetry: () => void
+  onExport?: (() => void) | undefined
   onDownload: () => void
   onRename: () => void
   onDelete: () => void
@@ -35,6 +37,7 @@ export function FileDetailHeader({
   file,
   isRetrying,
   onRetry,
+  onExport,
   onDownload,
   onRename,
   onDelete,
@@ -47,6 +50,15 @@ export function FileDetailHeader({
             icon: <ArrowClockwiseIcon aria-hidden="true" />,
             disabled: isRetrying,
             onSelect: onRetry,
+          } satisfies ActionMenuItem,
+        ]
+      : []),
+    ...(file.status === 'completed' && onExport !== undefined
+      ? [
+          {
+            label: 'Export Transcript',
+            icon: <ExportIcon aria-hidden="true" />,
+            onSelect: onExport,
           } satisfies ActionMenuItem,
         ]
       : []),

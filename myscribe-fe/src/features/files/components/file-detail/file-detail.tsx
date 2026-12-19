@@ -16,6 +16,7 @@ import { useFileEvents } from '../../hooks/use-file-events'
 import { useRetryFile } from '../../hooks/use-retry-file'
 import { findActiveSegmentId } from '../../utils/segment-sync'
 import { DeleteFileDialog } from '../delete-file-dialog'
+import { ExportTranscriptDialog } from '../export-transcript-dialog'
 import { RenameFileDialog } from '../rename-file-dialog'
 import {
   FileAudioPlayer,
@@ -54,6 +55,7 @@ export function FileDetail({
 }: FileDetailProps) {
   const navigate = useNavigate()
   const audioPlayerRef = useRef<FileAudioPlayerHandle>(null)
+  const [isExportOpen, setIsExportOpen] = useState(false)
   const [isRenameOpen, setIsRenameOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [currentTimeSeconds, setCurrentTimeSeconds] = useState(0)
@@ -144,6 +146,9 @@ export function FileDetail({
         file={file}
         isRetrying={retryMutation.isPending}
         onRetry={handleRetry}
+        onExport={() => {
+          setIsExportOpen(true)
+        }}
         onDownload={handleDownload}
         onRename={() => {
           setIsRenameOpen(true)
@@ -178,6 +183,13 @@ export function FileDetail({
         fileName={file.name}
         durationSeconds={file.duration_seconds}
         onTimeChange={setCurrentTimeSeconds}
+      />
+
+      <ExportTranscriptDialog
+        projectId={projectId}
+        file={file}
+        open={isExportOpen}
+        onOpenChange={setIsExportOpen}
       />
 
       <RenameFileDialog
