@@ -8,6 +8,7 @@ import { selectOption } from '@/test/select-option'
 
 import * as deleteFileModule from '../../api/delete-file'
 import * as downloadFileModule from '../../api/download-file'
+import * as exportTranscriptModule from '../../api/export-transcript'
 import * as fetchFileDetailModule from '../../api/fetch-file-detail'
 import * as renameFileModule from '../../api/rename-file'
 import * as retryFileModule from '../../api/retry-file'
@@ -651,5 +652,81 @@ describe('FileDetail', () => {
     expect(
       within(firstSegment).getByRole('textbox', { name: /segment text/i }),
     ).toHaveValue('Unsaved edited text')
+  })
+
+  it('hides Export Transcript on incomplete files and exports from completed file detail page', async () => {
+    const processingFile = createFileDetailFixture({
+      status: 'processing',
+      progress_percent: 40,
+      segments: [],
+    })
+    const fetchSpy = vi
+      .spyOn(fetchFileDetailModule, 'fetchFileDetail')
+      .mockResolvedValueOnce(processingFile)
+
+    const { unmount } = renderFileDetail()
+    await screen.findByRole('heading', { name: 'keynote-recording.mp4' })
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /actions for keynote-recording\.mp4/i,
+      }),
+    )
+    expect(
+      await screen.findByRole('menuitem', { name: /download file/i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('menuitem', { name: /export transcript/i }),
+    ).not.toBeInTheDocument()
+    unmount()
+
+    const completedFile = createFileDetailFixture({ status: 'completed' })
+    fetchSpy.mockResolvedValueOnce(completedFile)
+    const blob = new Blob(['srt-content'], { type: 'application/x-subrip' })
+    const exportSpy = vi
+      .spyOn(exportTranscriptModule, 'exportTranscript')
+      .mockResolvedValue({ blob, filename: 'keynote-recording.srt' })
+    const downloadSpy = vi
+      .spyOn(exportTranscriptModule, 'triggerBlobDownload')
+      .mockImplementation(() => undefined)
+
+    renderFileDetail()
+    await screen.findByRole('heading', { name: 'keynote-recording.mp4' })
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /actions for keynote-recording\.mp4/i,
+      }),
+    )
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /export transcript/i }),
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: /export transcript/i,
+    })
+    fireEvent.change(within(dialog).getByLabelText(/max words per segment/i), {
+      target: { value: '6' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^export$/i }))
+
+    await vi.waitFor(() => {
+      expect(exportSpy).toHaveBeenCalledWith(
+        PROJECT_ID,
+        FILE_ID,
+        {
+          formats: ['srt'],
+          max_words: 6,
+          max_duration: 10,
+          max_chars: 80,
+          sentence_aware: true,
+        },
+        'keynote-recording.mp4',
+      )
+    })
+    expect(downloadSpy).toHaveBeenCalledWith(blob, 'keynote-recording.srt')
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
   })
 })

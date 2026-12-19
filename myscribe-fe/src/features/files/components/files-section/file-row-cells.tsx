@@ -2,6 +2,7 @@ import {
   ArrowClockwiseIcon,
   ArrowsLeftRightIcon,
   DownloadSimpleIcon,
+  ExportIcon,
   PencilSimpleIcon,
   TrashIcon,
   WaveformIcon,
@@ -27,6 +28,7 @@ export interface FileRowCellsProps {
   relativePath: string | null
   retryingFileId: string | null
   onRetryFile?: ((fileId: string) => void) | undefined
+  onExport?: ((file: ProjectFile) => void) | undefined
   onDownload: (file: ProjectFile) => void
   onRename: (file: ProjectFile) => void
   onMoveFile?: ((file: ProjectFile) => void) | undefined
@@ -38,6 +40,7 @@ export function FileRowCells({
   relativePath,
   retryingFileId,
   onRetryFile,
+  onExport,
   onDownload,
   onRename,
   onMoveFile,
@@ -101,6 +104,17 @@ export function FileRowCells({
                     disabled: retryingFileId === file.id,
                     onSelect: () => {
                       onRetryFile(file.id)
+                    },
+                  } satisfies ActionMenuItem,
+                ]
+              : []),
+            ...(file.status === 'completed' && onExport !== undefined
+              ? [
+                  {
+                    label: 'Export Transcript',
+                    icon: <ExportIcon aria-hidden="true" />,
+                    onSelect: () => {
+                      onExport(file)
                     },
                   } satisfies ActionMenuItem,
                 ]

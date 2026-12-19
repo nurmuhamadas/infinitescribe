@@ -1,3 +1,6 @@
+import csv
+import io
+import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
@@ -1175,3 +1178,148 @@ async def test_patch_segment_updates_text_marks_edited_validates_and_checks_owne
     assert missing_file.status_code == 404
     assert wrong_file_segment.status_code == 404
     assert missing_segment.status_code == 404
+
+
+async def test_export_transcript_formats_zip_constraints_and_rejections(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+) -> None:
+    project = await _create_project(db_session, "Exports")
+    other_project = await _create_project(db_session, "Other Exports")
+    storage_dir = tmp_path / "media"
+    app = _build_files_app(database_settings, db_engine, storage_dir=storage_dir)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload_completed = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("keynote.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        upload_queued = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "en", "model_name": "base"},
+            files={"file": ("pending.mp3", b"audio-bytes", "audio/mpeg")},
+        )
+        assert upload_completed.status_code == 201
+        assert upload_queued.status_code == 201
+        completed_id = UUID(upload_completed.json()["id"])
+        queued_id = UUID(upload_queued.json()["id"])
+
+        db_completed = await db_session.get(File, completed_id)
+        assert db_completed is not None
+        db_completed.status = "completed"
+        db_completed.progress_percent = 100
+        db_session.add_all(
+            [
+                Segment(
+                    file_id=completed_id,
+                    position=0,
+                    start_seconds=0.0,
+                    end_seconds=3.0,
+                    text="Hello world. Next",
+                    is_edited=False,
+                    words=[
+                        {"word": " Hello", "start": 0.0, "end": 1.0},
+                        {"word": " world.", "start": 1.0, "end": 2.0},
+                        {"word": " Next", "start": 2.0, "end": 3.0},
+                    ],
+                ),
+                Segment(
+                    file_id=completed_id,
+                    position=1,
+                    start_seconds=4.0,
+                    end_seconds=8.0,
+                    text="a bbb",
+                    is_edited=True,
+                    words=[{"word": "stale", "start": 4.0, "end": 8.0}],
+                ),
+            ]
+        )
+        await db_session.commit()
+
+        # Incomplete file rejected with 409
+        incomplete_resp = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/{queued_id}/export",
+            json={"formats": ["srt"]},
+        )
+        assert incomplete_resp.status_code == 409
+
+        # Empty formats rejected with 422
+        empty_formats = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/{completed_id}/export",
+            json={"formats": []},
+        )
+        assert empty_formats.status_code == 422
+
+        # Mismatched project returns 404
+        wrong_project = await client.post(
+            f"{PROJECTS_PATH}/{other_project.id}/files/{completed_id}/export",
+            json={"formats": ["srt"]},
+        )
+        assert wrong_project.status_code == 404
+
+        # Single SRT export uses stored word timestamps, sentence split, and interpolation
+        srt_resp = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/{completed_id}/export",
+            json={
+                "formats": ["srt"],
+                "max_words": 1,
+                "max_duration": 10.0,
+                "max_chars": 80,
+                "sentence_aware": True,
+            },
+        )
+        assert srt_resp.status_code == 200
+        assert srt_resp.headers["content-type"].startswith("application/x-subrip")
+        assert srt_resp.headers["content-disposition"] == 'attachment; filename="keynote.srt"'
+        assert srt_resp.text == (
+            "1\n00:00:00,000 --> 00:00:01,000\nHello\n\n"
+            "2\n00:00:01,000 --> 00:00:02,000\nworld.\n\n"
+            "3\n00:00:02,000 --> 00:00:03,000\nNext\n\n"
+            "4\n00:00:04,000 --> 00:00:05,000\na\n\n"
+            "5\n00:00:05,000 --> 00:00:08,000\nbbb\n"
+        )
+
+        # Single CSV export has header + millisecond dot timestamps
+        csv_resp = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/{completed_id}/export",
+            json={"formats": ["csv"]},
+        )
+        assert csv_resp.status_code == 200
+        assert csv_resp.headers["content-type"].startswith("text/csv")
+        assert csv_resp.headers["content-disposition"] == 'attachment; filename="keynote.csv"'
+        rows = list(csv.reader(io.StringIO(csv_resp.text)))
+        assert rows == [
+            ["start", "end", "text"],
+            ["00:00:00.000", "00:00:02.000", "Hello world."],
+            ["00:00:02.000", "00:00:08.000", "Next a bbb"],
+        ]
+
+        # Single TXT export
+        txt_resp = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/{completed_id}/export",
+            json={"formats": ["txt"], "sentence_aware": True},
+        )
+        assert txt_resp.status_code == 200
+        assert txt_resp.headers["content-type"].startswith("text/plain")
+        assert txt_resp.headers["content-disposition"] == 'attachment; filename="keynote.txt"'
+        assert txt_resp.text == "Hello world.\nNext a bbb\n"
+
+        # Multiple formats return a .zip bundle containing all selected formats
+        zip_resp = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files/{completed_id}/export",
+            json={"formats": ["txt", "csv", "srt"]},
+        )
+        assert zip_resp.status_code == 200
+        assert zip_resp.headers["content-type"] == "application/zip"
+        assert (
+            zip_resp.headers["content-disposition"]
+            == 'attachment; filename="keynote-transcript.zip"'
+        )
+        with zipfile.ZipFile(io.BytesIO(zip_resp.content)) as archive:
+            assert archive.namelist() == ["keynote.txt", "keynote.csv", "keynote.srt"]
+            assert archive.read("keynote.txt").decode("utf-8") == "Hello world.\nNext a bbb\n"

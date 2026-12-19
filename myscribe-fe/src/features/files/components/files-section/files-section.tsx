@@ -18,6 +18,7 @@ import { useFiles } from '../../hooks/use-files'
 import { useRetryFile } from '../../hooks/use-retry-file'
 import type { ProjectFile } from '../../types/file'
 import { DeleteFileDialog } from '../delete-file-dialog'
+import { ExportTranscriptDialog } from '../export-transcript-dialog'
 import { RenameFileDialog } from '../rename-file-dialog'
 import { UploadFileDialog } from '../upload-file-dialog/upload-file-dialog'
 import { FilesList } from './files-list'
@@ -49,6 +50,7 @@ export function FilesSection({
 }: FilesSectionProps) {
   const [isUploadOpen, setIsUploadOpen] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
+  const [exportingFile, setExportingFile] = useState<ProjectFile | null>(null)
   const [renamingFile, setRenamingFile] = useState<ProjectFile | null>(null)
   const [deletingFile, setDeletingFile] = useState<ProjectFile | null>(null)
   const trimmedQuery = searchQuery.trim()
@@ -161,6 +163,9 @@ export function FilesSection({
             retryMutation.isPending ? retryMutation.variables : null
           }
           onRetryFile={handleRetryFile}
+          onExport={(file) => {
+            setExportingFile(file)
+          }}
           onDownload={(file) => {
             downloadFile(projectId, file.id, file.name)
           }}
@@ -199,6 +204,17 @@ export function FilesSection({
         activeFolderId={activeFolderId}
         activeFolderName={activeFolderName}
         onFileUploaded={onFileUploaded}
+      />
+
+      <ExportTranscriptDialog
+        open={exportingFile !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setExportingFile(null)
+          }
+        }}
+        projectId={projectId}
+        file={exportingFile}
       />
 
       <RenameFileDialog

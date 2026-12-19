@@ -8,6 +8,7 @@ import { selectOption } from '@/test/select-option'
 
 import * as deleteFileModule from '../../api/delete-file'
 import * as downloadFileModule from '../../api/download-file'
+import * as exportTranscriptModule from '../../api/export-transcript'
 import * as fetchFilesModule from '../../api/fetch-files'
 import * as fetchCapabilitiesModule from '../../api/fetch-system-capabilities'
 import * as renameFileModule from '../../api/rename-file'
@@ -1029,5 +1030,130 @@ describe('FilesSection', () => {
       'href',
       `/projects/${PROJECT_ID}/files/${file.id}`,
     )
+  })
+
+  it('hides Export Transcript until a File is completed, validates dialog defaults, and triggers export download', async () => {
+    const files: ProjectFile[] = [
+      createFileFixture({
+        id: 'f-queued',
+        name: 'queued.mp3',
+        status: 'queued',
+      }),
+      createFileFixture({
+        id: 'f-processing',
+        name: 'processing.mp3',
+        status: 'processing',
+        progress_percent: 45,
+      }),
+      createFileFixture({
+        id: 'f-failed',
+        name: 'failed.mp3',
+        status: 'failed',
+      }),
+      createFileFixture({
+        id: 'f-completed',
+        name: 'completed.mp3',
+        status: 'completed',
+        progress_percent: 100,
+      }),
+    ]
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue(files)
+    const blob = new Blob(['zip-bytes'], { type: 'application/zip' })
+    const exportSpy = vi
+      .spyOn(exportTranscriptModule, 'exportTranscript')
+      .mockResolvedValue({ blob, filename: 'completed-transcript.zip' })
+    const downloadSpy = vi
+      .spyOn(exportTranscriptModule, 'triggerBlobDownload')
+      .mockImplementation(() => undefined)
+
+    renderFilesSection()
+    await screen.findByText('queued.mp3')
+
+    // Non-completed files hide Export Transcript
+    for (const name of ['queued.mp3', 'processing.mp3', 'failed.mp3']) {
+      fireEvent.click(
+        screen.getByRole('button', { name: `Actions for ${name}` }),
+      )
+      expect(
+        await screen.findByRole('menuitem', { name: /download file/i }),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('menuitem', { name: /export transcript/i }),
+      ).not.toBeInTheDocument()
+      fireEvent.keyDown(document, { key: 'Escape' })
+    }
+
+    // Completed file exposes Export Transcript
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for completed.mp3' }),
+    )
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /export transcript/i }),
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: /export transcript/i,
+    })
+
+    const txtCheckbox = within(dialog).getByRole('checkbox', { name: /txt/i })
+    const csvCheckbox = within(dialog).getByRole('checkbox', { name: /csv/i })
+    const srtCheckbox = within(dialog).getByRole('checkbox', { name: /srt/i })
+    const sentenceCheckbox = within(dialog).getByRole('checkbox', {
+      name: /sentence-aware segmentation/i,
+    })
+    const maxWordsInput = within(dialog).getByLabelText(
+      /max words per segment/i,
+    )
+    const maxDurationInput = within(dialog).getByLabelText(
+      /max duration per segment/i,
+    )
+    const maxCharsInput = within(dialog).getByLabelText(
+      /max characters per segment/i,
+    )
+    const submitButton = within(dialog).getByRole('button', {
+      name: /^export$/i,
+    })
+
+    // Defaults
+    expect(txtCheckbox).not.toBeChecked()
+    expect(csvCheckbox).not.toBeChecked()
+    expect(srtCheckbox).toBeChecked()
+    expect(sentenceCheckbox).toBeChecked()
+    expect(maxWordsInput).toHaveValue(8)
+    expect(maxDurationInput).toHaveValue(10)
+    expect(maxCharsInput).toHaveValue(80)
+    expect(submitButton).toBeEnabled()
+
+    // Unchecking all formats disables submit and shows validation error
+    fireEvent.click(srtCheckbox)
+    expect(submitButton).toBeDisabled()
+    expect(
+      await within(dialog).findByText(/select at least one format/i),
+    ).toBeInTheDocument()
+
+    // Select multiple formats and submit
+    fireEvent.click(txtCheckbox)
+    fireEvent.click(srtCheckbox)
+    expect(submitButton).toBeEnabled()
+    fireEvent.click(submitButton)
+
+    await vi.waitFor(() => {
+      expect(exportSpy).toHaveBeenCalledWith(
+        PROJECT_ID,
+        'f-completed',
+        {
+          formats: ['txt', 'srt'],
+          max_words: 8,
+          max_duration: 10,
+          max_chars: 80,
+          sentence_aware: true,
+        },
+        'completed.mp3',
+      )
+    })
+    expect(downloadSpy).toHaveBeenCalledWith(blob, 'completed-transcript.zip')
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
   })
 })

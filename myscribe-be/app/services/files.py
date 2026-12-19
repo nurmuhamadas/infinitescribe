@@ -56,6 +56,10 @@ class FileNotFailedError(ValueError):
     """Raised when retrying a File whose status is not 'failed'."""
 
 
+class FileNotCompletedError(ValueError):
+    """Raised when exporting a Transcript for a File whose status is not 'completed'."""
+
+
 class UnsupportedMediaFormatError(ValueError):
     """Raised when the uploaded filename is missing or has an unsupported extension."""
 
@@ -289,6 +293,28 @@ async def get_file_with_segments(
     file_record = await get_file(session, project_id=project_id, file_id=file_id)
     if file_record.status != FileStatus.COMPLETED.value:
         return file_record, []
+
+    segments = list(
+        await session.scalars(
+            select(Segment)
+            .where(Segment.file_id == file_record.id)
+            .order_by(Segment.position.asc())
+        )
+    )
+    return file_record, segments
+
+
+async def get_completed_file_with_segments(
+    session: AsyncSession,
+    *,
+    project_id: UUID,
+    file_id: UUID,
+) -> tuple[File, list[Segment]]:
+    """Return a completed File and its ordered Segments, or raise FileNotCompletedError."""
+    file_record = await get_file(session, project_id=project_id, file_id=file_id)
+    if file_record.status != FileStatus.COMPLETED.value:
+        msg = "Only completed files can be exported"
+        raise FileNotCompletedError(msg)
 
     segments = list(
         await session.scalars(

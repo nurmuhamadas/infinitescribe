@@ -6,6 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse as FastAPIFileResponse
+from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -21,6 +22,7 @@ from app.dependencies import (
 from app.models.file import File
 from app.models.project import Project
 from app.schemas.file import (
+    ExportTranscriptRequest,
     FileDetailResponse,
     FileLanguage,
     FileResponse,
@@ -29,9 +31,11 @@ from app.schemas.file import (
     SegmentUpdateRequest,
 )
 from app.schemas.system import TranscriptionModel
+from app.services.export import build_export_payload
 from app.services.file_events import FileEventBroker, build_file_status_event
 from app.services.files import (
     FfmpegUnavailableError,
+    FileNotCompletedError,
     FileNotFailedError,
     FileNotFoundError,
     FileTooLargeError,
@@ -42,6 +46,7 @@ from app.services.files import (
     UnsupportedMediaFormatError,
     create_file,
     delete_file,
+    get_completed_file_with_segments,
     get_file,
     get_file_with_segments,
     list_files,
@@ -279,6 +284,44 @@ async def download_file_endpoint(
         media_type=file_record.mime_type,
         filename=download_filename,
         content_disposition_type="attachment",
+    )
+
+
+@router.post("/{file_id}/export", summary="Export a completed file's transcript")
+async def export_transcript_endpoint(
+    project_id: UUID,
+    file_id: UUID,
+    payload: ExportTranscriptRequest,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> Response:
+    try:
+        file_record, segments = await get_completed_file_with_segments(
+            session, project_id=project_id, file_id=file_id
+        )
+    except (ProjectNotFoundError, FileNotFoundError) as exc:
+        _raise_not_found(exc)
+    except FileNotCompletedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+    export_payload = build_export_payload(
+        file_record.name,
+        segments,
+        formats=payload.formats,
+        max_words=payload.max_words,
+        max_duration=payload.max_duration,
+        max_chars=payload.max_chars,
+        sentence_aware=payload.sentence_aware,
+    )
+    safe_filename = export_payload.filename.replace("\\", "\\\\").replace('"', '\\"')
+    return Response(
+        content=export_payload.content,
+        media_type=export_payload.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_filename}"',
+        },
     )
 
 

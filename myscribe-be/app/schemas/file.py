@@ -24,6 +24,29 @@ class FileStatus(StrEnum):
     FAILED = "failed"
 
 
+class ExportFormat(StrEnum):
+    """Supported Transcript export formats."""
+
+    TXT = "txt"
+    CSV = "csv"
+    SRT = "srt"
+
+
+class ExportTranscriptRequest(BaseModel):
+    """Parameters for instant on-the-fly Transcript export and re-segmentation."""
+
+    formats: list[ExportFormat] = Field(min_length=1)
+    max_words: int = Field(default=8, ge=1)
+    max_duration: float = Field(default=10.0, gt=0)
+    max_chars: int = Field(default=80, ge=1)
+    sentence_aware: bool = True
+
+    @model_validator(mode="after")
+    def _deduplicate_formats(self) -> Self:
+        self.formats = list(dict.fromkeys(self.formats))
+        return self
+
+
 class FileUpdateRequest(BaseModel):
     """Payload to rename or move an existing File."""
 
