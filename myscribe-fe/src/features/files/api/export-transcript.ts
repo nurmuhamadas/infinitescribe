@@ -1,5 +1,5 @@
 import { appConfig } from '@/config/env'
-import { ApiError } from '@/lib/http-client'
+import { ApiError, readBody } from '@/lib/http-client'
 
 import type { ExportTranscriptPayload } from '../schemas/export-transcript'
 
@@ -41,22 +41,6 @@ function parseContentDispositionFilename(header: string | null): string | null {
   return null
 }
 
-async function readErrorBody(response: Response): Promise<unknown> {
-  const text = await response.text()
-  if (text === '') {
-    return undefined
-  }
-  const contentType = response.headers.get('content-type') ?? ''
-  if (!contentType.includes('application/json')) {
-    return text
-  }
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    return text
-  }
-}
-
 export async function exportTranscript(
   projectId: string,
   fileId: string,
@@ -75,7 +59,7 @@ export async function exportTranscript(
   })
 
   if (!response.ok) {
-    const body = await readErrorBody(response)
+    const body = await readBody(response)
     throw new ApiError(response, body)
   }
 
