@@ -76,8 +76,10 @@ with `SearchInput`, select dropdowns with `SelectInput`, and status/error alerts
 with `InlineAlert` from `src/components/common/` instead of duplicating
 `Dialog`/`AlertDialog` shells, pending close-blocking, `Alert` + icon markup,
 overflow menu triggers, `Select` boilerplate, or search input clear-button
-markup. When a `src/components/ui/` composition repeats across 2+ places with
-the same structure, extract a shared wrapper into `src/components/common/`.
+markup. When a `src/components/ui/` composition repeats with the same structure,
+keep the shared wrapper in `features/<name>/components/` while only one feature
+uses it, and promote it to `src/components/common/` once a second feature needs
+it.
 
 ### Use `react-hook-form` + `zod` for forms
 

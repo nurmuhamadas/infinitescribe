@@ -16,14 +16,21 @@ import { InlineAlert } from '@/components/common/inline-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatFileSize, useSystemCapabilities } from '@/features/files'
+import {
+  type ComputeDevice,
+  formatFileSize,
+  useSystemCapabilities,
+} from '@/features/files'
 import { useHealth } from '@/features/health'
 
 import { FfmpegInstallDialog } from '../ffmpeg-install-dialog'
 import { ProcessingUnitTroubleshootDialog } from '../processing-unit-troubleshoot-dialog'
 
+const HEALTHY_BADGE_CLASS_NAME =
+  'border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300'
+
 const formatProcessingUnitLabel = (
-  computeDevice: 'cuda' | 'cpu',
+  computeDevice: ComputeDevice,
   cudaDeviceCount: number,
 ): string => {
   if (computeDevice === 'cuda') {
@@ -103,7 +110,7 @@ export function SystemRequirementsSection() {
                     ) : data.ffmpeg_available ? (
                       <Badge
                         variant="secondary"
-                        className="border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        className={HEALTHY_BADGE_CLASS_NAME}
                       >
                         <CheckCircleIcon weight="fill" aria-hidden="true" />
                         Available
@@ -161,7 +168,7 @@ export function SystemRequirementsSection() {
                           }
                           className={
                             data.compute_device === 'cuda'
-                              ? 'border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              ? HEALTHY_BADGE_CLASS_NAME
                               : 'text-muted-foreground'
                           }
                         >
@@ -261,10 +268,7 @@ export function SystemRequirementsSection() {
                   Disconnected
                 </Badge>
               ) : (
-                <Badge
-                  variant="secondary"
-                  className="border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300"
-                >
+                <Badge variant="secondary" className={HEALTHY_BADGE_CLASS_NAME}>
                   <CheckCircleIcon weight="fill" aria-hidden="true" />
                   Connected
                 </Badge>

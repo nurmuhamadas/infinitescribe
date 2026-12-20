@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CpuIcon, InfoIcon } from '@phosphor-icons/react'
 
 import { InlineAlert } from '@/components/common/inline-alert'
@@ -19,6 +20,9 @@ export interface ProcessingUnitTroubleshootDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
+const VERIFY_CTRANSLATE2_COMMAND =
+  'uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"'
+
 const CUDA_OOM_REMEDIATION = (
   <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-muted/30 px-3.5 py-3">
     <h3 className="text-xs font-medium text-foreground">
@@ -39,6 +43,60 @@ const CUDA_OOM_REMEDIATION = (
     </ul>
   </div>
 )
+
+interface CudaOsGuide {
+  value: Exclude<OperatingSystem, 'macos'>
+  shellLabel: string
+  intro: ReactNode
+  note: ReactNode
+}
+
+const CUDA_OS_GUIDES: readonly CudaOsGuide[] = [
+  {
+    value: 'linux',
+    shellLabel: 'bash / zsh',
+    intro: (
+      <>
+        faster-whisper / CTranslate2 requires NVIDIA drivers with{' '}
+        <strong className="text-foreground">CUDA 12</strong> and{' '}
+        <strong className="text-foreground">cuDNN 9</strong> runtime libraries
+        available on your library path.
+      </>
+    ),
+    note: (
+      <>
+        If <code className="font-mono text-foreground">nvidia-smi</code> works
+        but CTranslate2 reports{' '}
+        <code className="font-mono text-foreground">0</code> devices, install
+        the CUDA 12 toolkit and cuDNN 9 runtime packages (for example{' '}
+        <code className="font-mono text-foreground">libcudnn9-cuda-12</code>)
+        and ensure{' '}
+        <code className="font-mono text-foreground">LD_LIBRARY_PATH</code>{' '}
+        includes them before restarting the backend.
+      </>
+    ),
+  },
+  {
+    value: 'windows',
+    shellLabel: 'PowerShell',
+    intro: (
+      <>
+        faster-whisper / CTranslate2 requires up-to-date NVIDIA drivers plus{' '}
+        <strong className="text-foreground">CUDA 12</strong> and{' '}
+        <strong className="text-foreground">cuDNN 9</strong> DLLs on your{' '}
+        <code className="font-mono text-foreground">PATH</code>.
+      </>
+    ),
+    note: (
+      <>
+        Install the NVIDIA CUDA 12 Toolkit and cuDNN 9 for Windows, add their{' '}
+        <code className="font-mono text-foreground">bin</code> directories to{' '}
+        <code className="font-mono text-foreground">PATH</code>, and open a new
+        PowerShell window before restarting the backend.
+      </>
+    ),
+  },
+]
 
 const OS_TABS: readonly { value: OperatingSystem; label: string }[] = [
   { value: 'linux', label: 'Linux' },
@@ -78,40 +136,33 @@ export function ProcessingUnitTroubleshootDialog({
             ))}
           </TabsList>
 
-          <TabsContent value="linux" className="flex min-w-0 flex-col gap-4">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              faster-whisper / CTranslate2 requires NVIDIA drivers with{' '}
-              <strong className="text-foreground">CUDA 12</strong> and{' '}
-              <strong className="text-foreground">cuDNN 9</strong> runtime
-              libraries available on your library path.
-            </p>
-            <div className="flex min-w-0 flex-col gap-3">
-              <CommandBlock
-                label="Verify NVIDIA driver and GPU"
-                hint="bash / zsh"
-                command="nvidia-smi"
-              />
-              <CommandBlock
-                label="Verify CTranslate2 CUDA detection"
-                hint="Run from myscribe-be"
-                command='uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"'
-              />
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              If <code className="font-mono text-foreground">nvidia-smi</code>{' '}
-              works but CTranslate2 reports{' '}
-              <code className="font-mono text-foreground">0</code> devices,
-              install the CUDA 12 toolkit and cuDNN 9 runtime packages (for
-              example{' '}
-              <code className="font-mono text-foreground">
-                libcudnn9-cuda-12
-              </code>
-              ) and ensure{' '}
-              <code className="font-mono text-foreground">LD_LIBRARY_PATH</code>{' '}
-              includes them before restarting the backend.
-            </p>
-            {CUDA_OOM_REMEDIATION}
-          </TabsContent>
+          {CUDA_OS_GUIDES.map((guide) => (
+            <TabsContent
+              key={guide.value}
+              value={guide.value}
+              className="flex min-w-0 flex-col gap-4"
+            >
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {guide.intro}
+              </p>
+              <div className="flex min-w-0 flex-col gap-3">
+                <CommandBlock
+                  label="Verify NVIDIA driver and GPU"
+                  hint={guide.shellLabel}
+                  command="nvidia-smi"
+                />
+                <CommandBlock
+                  label="Verify CTranslate2 CUDA detection"
+                  hint="Run from myscribe-be"
+                  command={VERIFY_CTRANSLATE2_COMMAND}
+                />
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {guide.note}
+              </p>
+              {CUDA_OOM_REMEDIATION}
+            </TabsContent>
+          ))}
 
           <TabsContent value="macos" className="flex min-w-0 flex-col gap-4">
             <InlineAlert
@@ -126,35 +177,6 @@ export function ProcessingUnitTroubleshootDialog({
               <code className="font-mono text-foreground">small</code>, or{' '}
               <code className="font-mono text-foreground">large-v3-turbo</code>.
             </p>
-          </TabsContent>
-
-          <TabsContent value="windows" className="flex min-w-0 flex-col gap-4">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              faster-whisper / CTranslate2 requires up-to-date NVIDIA drivers
-              plus <strong className="text-foreground">CUDA 12</strong> and{' '}
-              <strong className="text-foreground">cuDNN 9</strong> DLLs on your{' '}
-              <code className="font-mono text-foreground">PATH</code>.
-            </p>
-            <div className="flex min-w-0 flex-col gap-3">
-              <CommandBlock
-                label="Verify NVIDIA driver and GPU"
-                hint="PowerShell"
-                command="nvidia-smi"
-              />
-              <CommandBlock
-                label="Verify CTranslate2 CUDA detection"
-                hint="Run from myscribe-be"
-                command='uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"'
-              />
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Install the NVIDIA CUDA 12 Toolkit and cuDNN 9 for Windows, add
-              their <code className="font-mono text-foreground">bin</code>{' '}
-              directories to{' '}
-              <code className="font-mono text-foreground">PATH</code>, and open
-              a new PowerShell window before restarting the backend.
-            </p>
-            {CUDA_OOM_REMEDIATION}
           </TabsContent>
         </Tabs>
 
