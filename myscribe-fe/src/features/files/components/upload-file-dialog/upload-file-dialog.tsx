@@ -179,28 +179,23 @@ export function UploadFileDialog({
       return
     }
 
+    const isModelAvailable = (model: TranscriptionModel | null) =>
+      model !== null &&
+      orderedModels.some((item) => item.name === model && item.available)
+
     if (!hasAppliedDefaultModelRef.current) {
       hasAppliedDefaultModelRef.current = true
       const preferredModel =
         defaults.defaultModel === 'auto' ? null : defaults.defaultModel
-      const isPreferredAvailable =
-        preferredModel !== null &&
-        orderedModels.some(
-          (item) => item.name === preferredModel && item.available,
-        )
-      const resolvedModel = isPreferredAvailable
-        ? preferredModel
-        : firstAvailableModel
-      setValue('modelName', resolvedModel, { shouldValidate: true })
+      setValue(
+        'modelName',
+        isModelAvailable(preferredModel) ? preferredModel : firstAvailableModel,
+        { shouldValidate: true },
+      )
       return
     }
 
-    const currentModel = getValues('modelName')
-    const isCurrentAvailable =
-      currentModel !== null &&
-      orderedModels.some((item) => item.name === currentModel && item.available)
-
-    if (!isCurrentAvailable) {
+    if (!isModelAvailable(getValues('modelName'))) {
       setValue('modelName', firstAvailableModel, { shouldValidate: true })
     }
   }, [

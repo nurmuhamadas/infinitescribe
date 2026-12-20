@@ -16,16 +16,13 @@ export {
   TRANSCRIPTION_MODELS,
   type ComputeDevice,
   type FileDragData,
-  type FileLanguage,
   type ProjectFile,
   type SystemCapabilities,
   type TranscriptionModel,
 } from './types/file'
 export { formatFileSize } from './utils/file-format'
 export {
-  DEFAULT_TRANSCRIPTION_DEFAULTS,
   readTranscriptionDefaults,
-  TRANSCRIPTION_DEFAULTS_STORAGE_KEY,
   writeTranscriptionDefaults,
   type DefaultTranscriptionModel,
   type TranscriptionDefaults,
