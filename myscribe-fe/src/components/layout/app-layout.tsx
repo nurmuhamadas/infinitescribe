@@ -1,5 +1,6 @@
 import {
   FolderSimpleIcon,
+  GearIcon,
   MoonIcon,
   SunIcon,
   WaveformIcon,
@@ -18,6 +19,14 @@ import { useTheme } from '@/providers'
 const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
   cn(
     'relative inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
+    isActive
+      ? 'bg-primary/10 text-primary'
+      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+  )
+
+const navIconLinkClassName = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'relative inline-flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
     isActive
       ? 'bg-primary/10 text-primary'
       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -74,6 +83,20 @@ export function AppLayout() {
                 )}
               </TooltipTrigger>
               <TooltipContent>{themeActionLabel}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <NavLink
+                    to="/settings"
+                    aria-label="Settings"
+                    className={navIconLinkClassName}
+                  />
+                }
+              >
+                <GearIcon className="size-4" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent>Settings</TooltipContent>
             </Tooltip>
           </nav>
         </div>

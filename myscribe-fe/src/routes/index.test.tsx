@@ -1,8 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { httpClient } from '@/lib/http-client'
 import { ThemeProvider } from '@/providers'
 
 import { routes } from './index'
@@ -28,5 +30,48 @@ describe('routes', () => {
     expect(
       screen.getByRole('link', { name: /back to projects/i }),
     ).toHaveAttribute('href', '/projects')
+  })
+
+  it('renders Settings inside AppLayout for /settings', async () => {
+    vi.spyOn(httpClient, 'get').mockResolvedValue({
+      ffmpeg_available: true,
+      whisper_cache_dir: '/home/user/.cache/huggingface/hub',
+      models: [
+        { name: 'tiny', available: false },
+        { name: 'base', available: true },
+        { name: 'small', available: false },
+        { name: 'medium', available: false },
+        { name: 'large-v3', available: false },
+        { name: 'large-v3-turbo', available: false },
+      ],
+    })
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const memoryRouter = createMemoryRouter(routes, {
+      initialEntries: ['/settings'],
+    })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <TooltipProvider>
+            <RouterProvider router={memoryRouter} />
+          </TooltipProvider>
+        </ThemeProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('MyScribe')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Settings' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(
+      await screen.findByText('/home/user/.cache/huggingface/hub'),
+    ).toBeInTheDocument()
   })
 })

@@ -8,14 +8,15 @@ import { mockMatchMedia } from '@/test/mock-match-media'
 
 import { AppLayout } from './app-layout'
 
-const renderAppLayout = () => {
+const renderAppLayout = (initialEntry = '/projects') => {
   return render(
     <ThemeProvider>
       <TooltipProvider>
-        <MemoryRouter initialEntries={['/projects']}>
+        <MemoryRouter initialEntries={[initialEntry]}>
           <Routes>
             <Route element={<AppLayout />}>
               <Route path="/projects" element={<div>Projects Content</div>} />
+              <Route path="/settings" element={<div>Settings Content</div>} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -98,5 +99,38 @@ describe('AppLayout', () => {
     fireEvent.mouseEnter(themeButton)
 
     expect(await screen.findByText('Switch to dark theme')).toBeInTheDocument()
+  })
+
+  it('renders the Settings link to the right of the Theme Switcher and navigates to /settings', () => {
+    renderAppLayout()
+
+    const themeButton = screen.getByRole('button', {
+      name: 'Switch to dark theme',
+    })
+    const settingsLink = screen.getByRole('link', { name: 'Settings' })
+
+    expect(settingsLink).toHaveAttribute('href', '/settings')
+    expect(
+      themeButton.compareDocumentPosition(settingsLink) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(settingsLink).not.toHaveAttribute('aria-current', 'page')
+
+    fireEvent.click(settingsLink)
+
+    expect(screen.getByText('Settings Content')).toBeInTheDocument()
+    expect(settingsLink).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('highlights the Settings link when rendered on /settings and shows a tooltip on hover', async () => {
+    renderAppLayout('/settings')
+
+    const settingsLink = screen.getByRole('link', { name: 'Settings' })
+    expect(settingsLink).toHaveAttribute('aria-current', 'page')
+
+    fireEvent.pointerMove(settingsLink)
+    fireEvent.mouseEnter(settingsLink)
+
+    expect(await screen.findByText('Settings')).toBeInTheDocument()
   })
 })
