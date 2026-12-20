@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, httpClient } from '@/lib/http-client'
+import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
 
 import * as fetchFoldersModule from '../../api/fetch-folders'
 import * as fetchProjectModule from '../../api/fetch-project'
@@ -401,11 +402,11 @@ describe('ProjectDetail', () => {
         return Promise.resolve(filesList)
       }
       if (path === '/system/capabilities') {
-        return Promise.resolve({
-          ffmpeg_available: true,
-          whisper_cache_dir: '/home/user/.cache/huggingface/hub',
-          models: [{ name: 'base', available: true }],
-        })
+        return Promise.resolve(
+          createCapabilitiesFixture({
+            models: [{ name: 'base', available: true }],
+          }),
+        )
       }
       return originalGet(path, options)
     })

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/lib/http-client'
 import { selectOption } from '@/test/select-option'
+import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
 
 import * as deleteFileModule from '../../api/delete-file'
 import * as downloadFileModule from '../../api/download-file'
@@ -14,26 +15,10 @@ import * as fetchCapabilitiesModule from '../../api/fetch-system-capabilities'
 import * as renameFileModule from '../../api/rename-file'
 import * as retryFileModule from '../../api/retry-file'
 import * as uploadFileModule from '../../api/upload-file'
-import type { ProjectFile, SystemCapabilities } from '../../types/file'
+import type { ProjectFile } from '../../types/file'
 import { FilesSection, type FilesSectionProps } from './files-section'
 
 const PROJECT_ID = '0195a1b2-c3d4-7000-8000-000000000001'
-
-const createCapabilitiesFixture = (
-  overrides: Partial<SystemCapabilities> = {},
-): SystemCapabilities => ({
-  ffmpeg_available: true,
-  whisper_cache_dir: '/home/user/.cache/huggingface/hub',
-  models: [
-    { name: 'tiny', available: false },
-    { name: 'base', available: true },
-    { name: 'small', available: true },
-    { name: 'medium', available: false },
-    { name: 'large-v3', available: false },
-    { name: 'large-v3-turbo', available: false },
-  ],
-  ...overrides,
-})
 
 const createFileFixture = (
   overrides: Partial<ProjectFile> = {},

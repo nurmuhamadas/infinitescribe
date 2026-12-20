@@ -3,30 +3,18 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { type SystemCapabilities, TRANSCRIPTION_MODELS } from '@/features/files'
+import { TRANSCRIPTION_MODELS } from '@/features/files'
 import { httpClient } from '@/lib/http-client'
 import { THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
 import { mockMatchMedia } from '@/test/mock-match-media'
+import {
+  createCapabilitiesFixture,
+  DEFAULT_WHISPER_CACHE_DIR,
+} from '@/test/system-capabilities-fixture'
 
 import { SettingsPage } from './settings-page'
 
-const CACHE_DIR = '/home/dev/.cache/huggingface/hub'
-
-const createCapabilitiesFixture = (
-  overrides: Partial<SystemCapabilities> = {},
-): SystemCapabilities => ({
-  ffmpeg_available: true,
-  whisper_cache_dir: CACHE_DIR,
-  models: [
-    { name: 'tiny', available: false },
-    { name: 'base', available: true },
-    { name: 'small', available: true },
-    { name: 'medium', available: false },
-    { name: 'large-v3', available: false },
-    { name: 'large-v3-turbo', available: false },
-  ],
-  ...overrides,
-})
+const CACHE_DIR = DEFAULT_WHISPER_CACHE_DIR
 
 const renderSettingsPage = () => {
   const queryClient = new QueryClient({
