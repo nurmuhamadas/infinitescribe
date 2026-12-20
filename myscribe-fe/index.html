@@ -17,7 +17,7 @@
         } catch {
           // Ignore storage access errors (e.g. restricted browsing contexts).
         }
-        if (theme === null) {
+        if (theme === null && typeof window.matchMedia === 'function') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches
             ? 'dark'
             : 'light'

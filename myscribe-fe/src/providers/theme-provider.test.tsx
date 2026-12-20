@@ -1,25 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { mockMatchMedia } from '@/test/mock-match-media'
+
 import { THEME_STORAGE_KEY, useTheme } from './theme-context'
 import { ThemeProvider } from './theme-provider'
-
-const mockMatchMedia = (prefersDark: boolean) => {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    configurable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: query === '(prefers-color-scheme: dark)' ? prefersDark : false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
-}
 
 function ThemeConsumer() {
   const { theme, setTheme, toggleTheme } = useTheme()

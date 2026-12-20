@@ -1,5 +1,6 @@
 import { createContext, use } from 'react'
 
+/** Keep in sync with the inline theme init script in `index.html`. */
 export const THEME_STORAGE_KEY = 'myscribe-theme'
 
 export type Theme = 'light' | 'dark'
