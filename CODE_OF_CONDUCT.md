@@ -56,11 +56,8 @@ an individual represents the project or its community in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported confidentially to the repository maintainers using GitHub's private
-reporting channels on the repository (or by opening a private message to the
-maintainers via the **Security** tab → **Report a vulnerability** only for
-security issues; for conduct issues, please contact the repository owner
-`@nurmuhamadas` via GitHub).
+reported to the repository maintainer (`@nurmuhamadas`) through the contact
+channels listed on their [GitHub profile](https://github.com/nurmuhamadas).
 
 All complaints will be reviewed and investigated promptly and fairly.
 
@@ -82,20 +79,35 @@ public apology may be requested.
 
 ### 2. Warning
 
+**Community Impact**: A violation through a single incident or series of
+actions.
+
+**Consequence**: A warning with consequences for continued behavior. No
+interaction with the people involved, including unsolicited interaction with
+those enforcing the Code of Conduct, for a specified period of time. This
+includes avoiding interactions in community spaces as well as external channels
+like social media. Violating these terms may lead to a temporary or permanent
+ban.
+
+### 3. Temporary Ban
+
 **Community Impact**: A serious violation of community standards, including
-continuous inappropriate behavior.
+sustained inappropriate behavior.
 
-**Response**: A warning with consequences for continued behavior. No interaction
-with the people involved for a complex or serious interaction for a period of
-time.
+**Consequence**: A temporary ban from any sort of interaction or public
+communication with the community for a specified period of time. No public or
+private interaction with the people involved, including unsolicited interaction
+with those enforcing the Code of Conduct, is allowed during this period.
+Violating these terms may lead to a permanent ban.
 
-### 3. Temporary or Permanent Ban
+### 4. Permanent Ban
 
-**Community Impact**: A serious violation of community standards, including
-continuous inappropriate behavior.
+**Community Impact**: Demonstrating a pattern of violation of community
+standards, including sustained inappropriate behavior, harassment of an
+individual, or aggression toward or disparagement of classes of individuals.
 
-**Response**: A temporary or permanent ban from any sort of public interaction
-with the community.
+**Consequence**: A permanent ban from any sort of public interaction within
+the community.
 
 ## Attribution
 
