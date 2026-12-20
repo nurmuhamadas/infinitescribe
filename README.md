@@ -1,8 +1,5 @@
 # MyScribe
 
-[![CI](https://github.com/nurmuhamadas/myscribe/actions/workflows/ci.yml/badge.svg)](https://github.com/nurmuhamadas/myscribe/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-
 MyScribe is a self-hosted web app for transcribing audio and video recordings
 into text locally using open-weight speech-to-text models.
 
@@ -28,14 +25,20 @@ MyScribe is in active early development. Here is what works today on `main`:
 - **Settings & Capabilities:** appearance preferences and local
   **Transcription Model** / media capability status checks.
 
+**Not yet built / planned:** MyScribe currently targets single-user local
+development only — authentication, multi-user deployments, and production
+container packaging are not yet implemented. See the
+[issue tracker](https://github.com/nurmuhamadas/myscribe/issues) for upcoming
+work.
+
 ## Tech Stack
 
-| Layer         | Stack                                                                                    |
-| ------------- | ---------------------------------------------------------------------------------------- |
+| Layer         | Stack                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------- |
 | Frontend      | React 19, Vite, TypeScript 7, React Router 8, TanStack Query, Tailwind CSS 4, shadcn/ui |
-| Backend       | Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic Settings                   |
-| Transcription | `faster-whisper` (local speech-to-text)                                                  |
-| Database      | PostgreSQL 18 (via Docker Compose)                                                       |
+| Backend       | Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic Settings                  |
+| Transcription | `faster-whisper` (local speech-to-text)                                                 |
+| Database      | PostgreSQL 18 (via Docker Compose)                                                      |
 
 ## Prerequisites
 
