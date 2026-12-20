@@ -129,6 +129,7 @@ export default tseslint.config(
   },
   {
     files: ['src/components/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
     rules: {
       // Component declarations live under components/, so names are PascalCase.
       '@typescript-eslint/naming-convention': [
@@ -143,6 +144,7 @@ export default tseslint.config(
       'src/features/*/context/**/*.tsx',
       'src/providers/**/*.tsx',
     ],
+    ignores: ['**/*.test.{ts,tsx}'],
     rules: {
       // Components in feature folders, feature contexts, and providers follow the same naming rule.
       '@typescript-eslint/naming-convention': [
