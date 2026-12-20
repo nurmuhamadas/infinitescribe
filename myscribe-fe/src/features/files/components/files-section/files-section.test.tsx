@@ -273,7 +273,9 @@ describe('FilesSection', () => {
     const dialog = await screen.findByRole('dialog', { name: /upload file/i })
     const warning = await within(dialog).findByRole('alert')
     expect(warning).toHaveTextContent(/ffmpeg/i)
-    expect(warning).toHaveTextContent(/setup help/i)
+    expect(
+      within(warning).getByRole('link', { name: /settings/i }),
+    ).toHaveAttribute('href', '/settings')
 
     expect(
       within(dialog).getByRole('button', { name: /^transcribe$/i }),
@@ -307,7 +309,9 @@ describe('FilesSection', () => {
     const dialog = await screen.findByRole('dialog', { name: /upload file/i })
     const warning = await within(dialog).findByRole('alert')
     expect(warning).toHaveTextContent(/transcription models/i)
-    expect(warning).toHaveTextContent(/setup help/i)
+    expect(
+      within(warning).getByRole('link', { name: /settings/i }),
+    ).toHaveAttribute('href', '/settings')
 
     expect(
       within(dialog).getByRole('button', { name: /^transcribe$/i }),

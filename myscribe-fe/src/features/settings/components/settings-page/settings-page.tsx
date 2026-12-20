@@ -1,5 +1,6 @@
 import { AppearanceSection } from './appearance-section'
 import { SystemRequirementsSection } from './system-requirements-section'
+import { TranscriptionDefaultsSection } from './transcription-defaults-section'
 import { TranscriptionModelsSection } from './transcription-models-section'
 
 export function SettingsPage() {
@@ -10,13 +11,14 @@ export function SettingsPage() {
           Settings
         </h1>
         <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-          Manage your appearance preference, local Transcription Models, and
-          system diagnostics.
+          Manage your appearance preference, default transcription settings,
+          local Transcription Models, and system diagnostics.
         </p>
       </header>
 
       <div className="flex flex-col gap-8">
         <AppearanceSection />
+        <TranscriptionDefaultsSection />
         <TranscriptionModelsSection />
         <SystemRequirementsSection />
       </div>

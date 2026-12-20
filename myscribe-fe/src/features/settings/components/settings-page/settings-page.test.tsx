@@ -3,10 +3,15 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { TRANSCRIPTION_MODELS } from '@/features/files'
+import {
+  readTranscriptionDefaults,
+  TRANSCRIPTION_MODELS,
+  writeTranscriptionDefaults,
+} from '@/features/files'
 import { httpClient } from '@/lib/http-client'
 import { THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
 import { mockMatchMedia } from '@/test/mock-match-media'
+import { selectOption } from '@/test/select-option'
 import {
   createCapabilitiesFixture,
   DEFAULT_STORAGE_DIR,
@@ -431,5 +436,102 @@ describe('SettingsPage', () => {
       name: /System Requirements & Runtime/i,
     })
     expect(await within(systemSection).findByText('Disconnected')).toBeVisible()
+  })
+
+  it('persists default Transcription Model and default language in Transcription Defaults section', async () => {
+    mockGet(() => Promise.resolve(createCapabilitiesFixture()))
+
+    renderSettingsPage()
+
+    const defaultsSection = screen.getByRole('region', {
+      name: /Transcription Defaults/i,
+    })
+    const modelTrigger = within(defaultsSection).getByRole('combobox', {
+      name: /Default Transcription Model/i,
+    })
+    const languageTrigger = within(defaultsSection).getByRole('combobox', {
+      name: /Default language/i,
+    })
+
+    // Defaults to Auto (first available) and English.
+    expect(modelTrigger).toHaveTextContent('Auto (first available)')
+    expect(languageTrigger).toHaveTextContent('English')
+
+    // Wait for capabilities so installed models populate the options.
+    await screen.findByText(CACHE_DIR)
+
+    // Only installed models (base, small) plus Auto should appear.
+    fireEvent.click(modelTrigger)
+    const listbox = await screen.findByRole('listbox')
+    expect(
+      within(listbox).getByRole('option', { name: 'Auto (first available)' }),
+    ).toBeInTheDocument()
+    expect(
+      within(listbox).getByRole('option', { name: 'base' }),
+    ).toBeInTheDocument()
+    expect(
+      within(listbox).getByRole('option', { name: 'small' }),
+    ).toBeInTheDocument()
+    expect(
+      within(listbox).queryByRole('option', { name: 'medium' }),
+    ).not.toBeInTheDocument()
+    const smallOption = within(listbox).getByRole('option', { name: 'small' })
+    fireEvent.pointerDown(smallOption)
+    fireEvent.mouseUp(smallOption)
+    fireEvent.click(smallOption)
+
+    await selectOption(languageTrigger, 'Indonesian')
+
+    expect(readTranscriptionDefaults()).toEqual({
+      defaultModel: 'small',
+      defaultLanguage: 'id',
+    })
+  })
+
+  it('restores saved Transcription Defaults when mounted', async () => {
+    writeTranscriptionDefaults({
+      defaultModel: 'small',
+      defaultLanguage: 'id',
+    })
+    mockGet(() => Promise.resolve(createCapabilitiesFixture()))
+
+    renderSettingsPage()
+
+    await screen.findByText(CACHE_DIR)
+
+    const defaultsSection = screen.getByRole('region', {
+      name: /Transcription Defaults/i,
+    })
+    expect(
+      within(defaultsSection).getByRole('combobox', {
+        name: /Default Transcription Model/i,
+      }),
+    ).toHaveTextContent('small')
+    expect(
+      within(defaultsSection).getByRole('combobox', {
+        name: /Default language/i,
+      }),
+    ).toHaveTextContent('Indonesian')
+  })
+
+  it('falls back to Auto (first available) in the selector when a saved model is no longer installed', async () => {
+    writeTranscriptionDefaults({
+      defaultModel: 'medium',
+      defaultLanguage: 'en',
+    })
+    mockGet(() => Promise.resolve(createCapabilitiesFixture()))
+
+    renderSettingsPage()
+
+    await screen.findByText(CACHE_DIR)
+
+    const defaultsSection = screen.getByRole('region', {
+      name: /Transcription Defaults/i,
+    })
+    expect(
+      within(defaultsSection).getByRole('combobox', {
+        name: /Default Transcription Model/i,
+      }),
+    ).toHaveTextContent('Auto (first available)')
   })
 })
