@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest a new capability or improvement for MyScribe
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What problem does this solve, or what workflow would it improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe what you would like to happen. Use terms from GLOSSARY.md where applicable (Project, Folder, File, Transcript, Segment, Transcription Model).
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Frontend (myscribe-fe)
+        - Backend (myscribe-be)
+        - Full stack
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any other approaches or workarounds you considered.
+    validations:
+      required: false

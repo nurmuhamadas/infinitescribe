@@ -1,151 +1,221 @@
 # MyScribe
 
-MyScribe is a web-based app for transcribing audio or videos into text.
+[![CI](https://github.com/nurmuhamadas/myscribe/actions/workflows/ci.yml/badge.svg)](https://github.com/nurmuhamadas/myscribe/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-The repository holds two independent sibling applications:
+MyScribe is a self-hosted web app for transcribing audio and video recordings
+into text locally using open-weight speech-to-text models.
 
-- [`myscribe-fe/`](myscribe-fe/README.md) — React single-page frontend.
-- [`myscribe-be/`](myscribe-be/README.md) — FastAPI API backed by PostgreSQL 18.
+Organize recordings into **Projects** and nested **Folders**, upload **Files**
+for local transcription, review and edit timestamped **Segments**, and export
+**Transcripts** as `TXT`, `CSV`, or `SRT`.
 
-Each application has its own dependency lockfile and README. This root README
-is the runbook: prerequisites, environment setup, startup order, the expected
-connected state, port-conflict recovery, and fresh-clone verification.
-Application startup and gate commands live in the application README that owns
-them, so each command has exactly one copy to keep current; this runbook adds
-only the cross-application order, expected states, and recovery steps.
+## Project Status
+
+MyScribe is in active early development. Here is what works today on `main`:
+
+- **Projects & Folders:** create, rename, move, search, and delete **Projects**
+  and nested **Folders**.
+- **Files & Media Playback:** upload audio/video **Files**, search within a
+  **Project** or **Folder**, stream stored audio with HTTP Range support, and
+  download original recordings.
+- **Local Transcription:** transcribe **Files** in the background with
+  `faster-whisper`, track live progress via Server-Sent Events (SSE), and retry
+  failed transcriptions.
+- **Transcript Editing & Export:** view and edit timestamped **Segments**, and
+  export completed **Transcripts** to `TXT`, `CSV`, or `SRT` with configurable
+  re-segmentation (`max_words`, `max_duration`, `max_chars`, `sentence_aware`).
+- **Settings & Capabilities:** appearance preferences and local
+  **Transcription Model** / media capability status checks.
+
+## Tech Stack
+
+| Layer         | Stack                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| Frontend      | React 19, Vite, TypeScript 7, React Router 8, TanStack Query, Tailwind CSS 4, shadcn/ui |
+| Backend       | Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic Settings                   |
+| Transcription | `faster-whisper` (local speech-to-text)                                                  |
+| Database      | PostgreSQL 18 (via Docker Compose)                                                       |
 
 ## Prerequisites
 
-- **Node.js and pnpm.** The versions are pinned in `myscribe-fe/.nvmrc` and
-  `myscribe-fe/package.json`. Use `nvm use` inside `myscribe-fe/`; it does not
-  change your global Node default, and the preinstall check rejects a different
-  version.
-- **Python and uv.** The version is pinned in `myscribe-be/.python-version`. uv
-  creates and syncs the backend virtual environment.
-- **Docker Engine with Compose.** It runs PostgreSQL 18; the image is pinned in
+Install these tools before running MyScribe locally:
+
+- **Node.js `24.24.0` and pnpm `12.28.0`** — pinned in `myscribe-fe/.nvmrc` and
+  `myscribe-fe/package.json`. Run `nvm use` inside `myscribe-fe/` (the
+  preinstall check rejects other Node versions).
+- **Python `3.12` and [uv](https://docs.astral.sh/uv/)** — pinned in
+  `myscribe-be/.python-version`. `uv` creates and syncs the backend virtual
+  environment automatically.
+- **Docker Engine with Compose** — runs PostgreSQL 18 using the pinned image in
   `myscribe-be/compose.yaml`. A host PostgreSQL installation is not required.
 
-## Environment setup
+## Quick Start
 
-Neither application needs edited values to run. Copy an application's example
-environment file to `.env` in the same directory when a value needs to change:
-
-- Backend: `myscribe-be/.env.example` → `myscribe-be/.env`. The copy is required
-  before starting the database even without edits, because Compose reads the
-  same file.
-- Frontend: `myscribe-fe/.env.example` → `myscribe-fe/.env`. The copy is
-  optional; the proxy and default API base URL work without it.
-
-The example files are the only place the variables and their defaults are
-documented. Real `.env` files are git-ignored. From the repository root:
+### 1. Clone the repository and create `.env` files
 
 ```bash
-cp myscribe-be/.env.example myscribe-be/.env   # required before the database starts
-cp myscribe-fe/.env.example myscribe-fe/.env   # optional
+git clone https://github.com/nurmuhamadas/myscribe.git
+cd myscribe
+
+cp myscribe-be/.env.example myscribe-be/.env   # required before starting PostgreSQL
+cp myscribe-fe/.env.example myscribe-fe/.env   # optional; defaults work without it
 ```
 
-## Startup order
+### 2. Start PostgreSQL, run migrations, and start the backend
 
-Start the stack in this order. Each step names the outcome and links to the one
-README that owns the command.
+```bash
+cd myscribe-be
+docker compose up -d
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+```
 
-1. **Database.** From `myscribe-be/`, start PostgreSQL 18 with the
-   backend-owned Compose file and wait for its health check to report ready.
-   Command: [backend README → Database](myscribe-be/README.md#database).
-2. **Backend.** From `myscribe-be/`, sync dependencies and run the API on port
-   `8000`. Command: [backend README → Run](myscribe-be/README.md#run).
-3. **Frontend.** From `myscribe-fe/`, install dependencies and start the Vite
-   development server on port `5173`. Commands:
-   [frontend README → Commands](myscribe-fe/README.md#commands).
+The API listens on <http://localhost:8000>.
+
+### 3. Install frontend dependencies and start the dev server
+
+In a second terminal:
+
+```bash
+cd myscribe-fe
+nvm use
+pnpm install
+pnpm dev
+```
+
+The web app listens on <http://localhost:5173>.
 
 ```text
 PostgreSQL :5432  ←  FastAPI :8000  ←  browser :5173
 ```
 
-The backend does not need the database to answer its liveness check, so it can
-start before PostgreSQL is ready. The frontend can start before the backend and
-will retry automatically.
+### 4. Verify the connection
 
-## Expected connected state
-
-Open <http://localhost:5173>. The Home view reports:
+Open <http://localhost:5173>. The Home view should report:
 
 > Connected to the backend — health reports ok
 
-The same wiring can be checked from the command line through the dev proxy:
+You can also check the endpoints directly:
 
-| URL                            | Expected body      |
+| URL                            | Expected response  |
 | ------------------------------ | ------------------ |
 | <http://localhost:8000/health> | `{"status":"ok"}`  |
 | <http://localhost:8000/api/v1> | `{"version":"v1"}` |
 | <http://localhost:5173/health> | `{"status":"ok"}`  |
 | <http://localhost:5173/api/v1> | `{"version":"v1"}` |
 
-The status polls every five seconds. Stopping the backend changes it to
-"Backend unavailable (HTTP 502)" through the proxy, or "Backend unreachable"
-when the API base URL points straight at the backend, without a reload.
-Configuration that bypasses the proxy is covered in
-[frontend README → API configuration](myscribe-fe/README.md#api-configuration).
+The backend does not need PostgreSQL to answer `/health`, and the frontend
+polls every five seconds and retries automatically.
 
-## Database port conflict
+## Environment Setup
 
-The default host port is recorded in `myscribe-be/.env.example`. If another
-PostgreSQL already listens there, the database startup step fails before the
-container runs and Compose reports a bind error.
+Both apps ship with working defaults in their `.env.example` files:
 
-Detect the conflict from `myscribe-be/`:
+- **Backend (`myscribe-be/.env.example` → `myscribe-be/.env`):** required
+  before running `docker compose up -d`. Compose reads the same file as the
+  FastAPI app so database settings cannot drift apart.
+- **Frontend (`myscribe-fe/.env.example` → `myscribe-fe/.env`):** optional.
+  `VITE_API_BASE_URL` defaults to `/api/v1` and uses Vite's dev proxy. Set an
+  absolute URL (such as `http://localhost:8000/api/v1`) to bypass the proxy and
+  use CORS instead.
+
+Real `.env` files are git-ignored.
+
+## Verification Gates
+
+Run the same checks CI runs before opening a pull request.
+
+From `myscribe-fe/`:
+
+```bash
+pnpm check
+```
+
+Runs formatting (`format:check`), lint (`--max-warnings 0`), typecheck, Vitest
+unit tests, and the production build. See
+[`myscribe-fe/README.md`](myscribe-fe/README.md) for individual commands.
+
+From `myscribe-be/` (with PostgreSQL running):
+
+```bash
+make check
+```
+
+Runs `ruff check .`, `ruff format --check .`, `mypy` (strict), and `pytest`. To
+run database-free unit tests only:
+
+```bash
+uv run pytest -m "not database"
+```
+
+See [`myscribe-be/README.md`](myscribe-be/README.md) for full backend and
+Alembic instructions.
+
+## Troubleshooting
+
+### Database port `5432` is already in use
+
+If another PostgreSQL instance already binds port `5432`, `docker compose up -d`
+fails with an `address already in use` bind error. Find what holds the port:
 
 ```bash
 ss -ltnp | grep ':5432'
 ```
 
-The startup failure names the port (`address already in use`), and `ss -ltnp`
-shows the process holding it; `docker compose ps` shows no running database
-container. Resolve it either way:
+Resolve it either way:
 
-- **Free the port.** Stop the other service, for example
-  `sudo systemctl stop postgresql` for a host installation, or
-  `docker stop <container>` for another container.
-- **Move MyScribe's database.** Set `MYSCRIBE_DB_PORT` to a free host port in
-  `myscribe-be/.env`, then restart the database and backend. Compose publishes
-  that host port, and the backend reads the same setting, so both follow the
-  change; the container-internal port stays `5432`.
+- **Free the port:** stop the host service (`sudo systemctl stop postgresql`) or
+  the conflicting container (`docker stop <container>`).
+- **Change MyScribe's port:** update `MYSCRIBE_DB_PORT` in `myscribe-be/.env`,
+  then restart the database and backend. Both Compose and FastAPI read that
+  setting while the container-internal port stays `5432`.
 
-## Verification gates
+## Project Layout
 
-The application READMEs own the gates:
+```text
+myscribe/
+├── myscribe-fe/          # React single-page frontend
+├── myscribe-be/          # FastAPI API, transcription worker, and Alembic migrations
+├── docs/
+│   ├── adr/              # Architecture Decision Records
+│   └── agents/           # AI coding agent conventions
+├── .github/              # CI workflow, issue templates, and PR template
+├── GLOSSARY.md           # Canonical domain terminology
+├── CODING_STANDARDS.md   # Code review judgement calls beyond linters
+├── CONTRIBUTING.md       # How to contribute
+├── CODE_OF_CONDUCT.md    # Community standards
+├── SECURITY.md           # Private vulnerability reporting
+└── LICENSE               # MIT License
+```
 
-- [Frontend README → Commands](myscribe-fe/README.md#commands) — one command
-  runs formatting, lint, type check, unit tests, and the production build.
-- [Backend README → Checks](myscribe-be/README.md#checks) — the test, lint,
-  formatting, and strict typing commands are listed there.
-- [Backend README → Database](myscribe-be/README.md#database) — the Alembic
-  version check proves the async migration environment connects to the running
-  database.
+## Contributing
 
-## Fresh-clone verification
+Contributions are welcome! Please read [`CONTRIBUTING.md`](CONTRIBUTING.md)
+before opening a pull request, and follow our
+[`Code of Conduct`](CODE_OF_CONDUCT.md).
 
-Follow this checklist from a clean checkout before changing infrastructure. Every
-item points at the section that owns its command.
+- Found a bug or have an idea? Open an issue using the templates in
+  [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/).
+- Using an AI coding agent? Point it to [`AGENTS.md`](AGENTS.md).
 
-- [ ] Clone the repository and enter it.
-- [ ] Create the backend `.env` from its example:
-      [environment setup](#environment-setup).
-- [ ] Start the database: [startup order](#startup-order).
-- [ ] Sync backend dependencies and start the API: [startup order](#startup-order).
-- [ ] Install frontend dependencies and start the development server:
-      [startup order](#startup-order).
-- [ ] Open <http://localhost:5173> and confirm the
-      [expected connected state](#expected-connected-state).
-- [ ] Run every frontend gate: [verification gates](#verification-gates).
-- [ ] Run every backend check: [verification gates](#verification-gates).
-- [ ] Prove the async migration environment connects:
-      [verification gates](#verification-gates).
+## Security
 
-## Documentation map
+Please do not report security vulnerabilities in public issues. See
+[`SECURITY.md`](SECURITY.md) for private reporting instructions.
 
-- Application run instructions: [`myscribe-fe/README.md`](myscribe-fe/README.md)
-  and [`myscribe-be/README.md`](myscribe-be/README.md).
-- Database decision: [`docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md`](docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md).
-- Coding standards: [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
-- Agent conventions: [`AGENTS.md`](AGENTS.md) and [`docs/agents/`](docs/agents/).
+## Documentation Map
+
+- App guides: [`myscribe-fe/README.md`](myscribe-fe/README.md) and
+  [`myscribe-be/README.md`](myscribe-be/README.md)
+- Domain glossary: [`GLOSSARY.md`](GLOSSARY.md)
+- Coding standards: [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
+- Architecture Decision Records:
+  - [`0001-async-sqlalchemy-asyncpg-postgresql-18.md`](docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md)
+  - [`0002-in-process-transcription-worker-and-sse.md`](docs/adr/0002-in-process-transcription-worker-and-sse.md)
+  - [`0003-word-level-timestamps-for-export-resegmentation.md`](docs/adr/0003-word-level-timestamps-for-export-resegmentation.md)
+
+## License
+
+Licensed under the [MIT License](LICENSE).

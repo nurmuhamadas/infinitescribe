@@ -6,9 +6,12 @@ Studio Paper & Cobalt Ink OKLCH theme, phosphor icons, IBM Plex Sans body,
 Instrument Sans headings).
 
 The Home view introduces the app and reports backend health. The Projects
-view lists Projects in a responsive grid of hairline-framed cards. The root
-[runbook](../README.md) covers running both applications, the expected connected
-state, and database port recovery.
+view lists **Projects**, **Project Detail** manages nested **Folders** and
+**Files**, **File Detail** plays audio and edits/exports **Transcript
+Segments**, and **Settings** manages appearance preferences and local
+**Transcription Model** capabilities. The root [README](../README.md) covers
+running both applications, the expected connected state, and database port
+recovery.
 
 ## Prerequisites
 
@@ -94,13 +97,11 @@ from `src/types/pagination.ts`.
 ## Testing
 
 `pnpm test` runs Vitest once in a jsdom environment via `vite.config.ts`. Test
-files sit beside the module they cover with a `.test.ts` suffix, and
+files sit beside the module they cover with a `.test.ts` or `.test.tsx` suffix.
 `src/test/setup.ts` registers Testing Library's DOM matchers, and
 `src/test/select-option.ts` provides `selectOption(trigger, optionName)` for
 Base UI `Select` interactions in jsdom (`pointerDown` → `mouseUp` → `click`).
-The command is part of `pnpm check`. The first test covers the existing
-route-error helper. The query-state hook and form schema tests named by the
-parent Projects spec arrive with the tickets that add those modules.
+The command is part of `pnpm check`.
 
 ## API configuration
 
