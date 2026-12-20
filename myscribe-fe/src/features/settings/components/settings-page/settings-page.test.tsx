@@ -9,12 +9,26 @@ import { THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
 import { mockMatchMedia } from '@/test/mock-match-media'
 import {
   createCapabilitiesFixture,
+  DEFAULT_STORAGE_DIR,
   DEFAULT_WHISPER_CACHE_DIR,
 } from '@/test/system-capabilities-fixture'
 
 import { SettingsPage } from './settings-page'
 
 const CACHE_DIR = DEFAULT_WHISPER_CACHE_DIR
+
+const mockGet = (
+  capabilitiesImpl: () => Promise<unknown>,
+  healthImpl: () => Promise<unknown> = () =>
+    Promise.resolve({ status: 'ok', service: 'myscribe-be' }),
+) => {
+  return vi.spyOn(httpClient, 'get').mockImplementation((path) => {
+    if (path === '/health') {
+      return healthImpl()
+    }
+    return capabilitiesImpl()
+  })
+}
 
 const renderSettingsPage = () => {
   const queryClient = new QueryClient({
@@ -77,10 +91,13 @@ describe('SettingsPage', () => {
   })
 
   it('refetches capabilities when Refresh is clicked so newly installed models appear', async () => {
-    const getSpy = vi
-      .spyOn(httpClient, 'get')
-      .mockResolvedValueOnce(createCapabilitiesFixture())
-      .mockResolvedValueOnce(
+    let callCount = 0
+    const getSpy = mockGet(() => {
+      callCount += 1
+      if (callCount === 1) {
+        return Promise.resolve(createCapabilitiesFixture())
+      }
+      return Promise.resolve(
         createCapabilitiesFixture({
           models: [
             { name: 'tiny', available: false },
@@ -92,6 +109,7 @@ describe('SettingsPage', () => {
           ],
         }),
       )
+    })
 
     renderSettingsPage()
 
@@ -109,7 +127,7 @@ describe('SettingsPage', () => {
         screen.getByText('medium').closest('tr') as HTMLElement,
       ).findByText('Installed'),
     ).toBeVisible()
-    expect(getSpy).toHaveBeenCalledTimes(2)
+    expect(callCount).toBe(2)
     expect(getSpy).toHaveBeenCalledWith('/system/capabilities')
   })
 
@@ -219,10 +237,14 @@ describe('SettingsPage', () => {
   })
 
   it('shows an inline error state with Retry while keeping Appearance usable', async () => {
-    const getSpy = vi
-      .spyOn(httpClient, 'get')
-      .mockRejectedValueOnce(new Error('Network down'))
-      .mockResolvedValueOnce(createCapabilitiesFixture())
+    let capCalls = 0
+    mockGet(() => {
+      capCalls += 1
+      if (capCalls === 1) {
+        return Promise.reject(new Error('Network down'))
+      }
+      return Promise.resolve(createCapabilitiesFixture())
+    })
 
     renderSettingsPage()
 
@@ -238,9 +260,176 @@ describe('SettingsPage', () => {
     expect(darkRadio).toHaveAttribute('aria-checked', 'true')
     expect(document.documentElement).toHaveClass('dark')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    const [retryButton] = screen.getAllByRole('button', { name: 'Retry' })
+    if (!retryButton) {
+      throw new Error('Expected a Retry button')
+    }
+    fireEvent.click(retryButton)
 
     expect(await screen.findByText(CACHE_DIR)).toBeInTheDocument()
-    expect(getSpy).toHaveBeenCalledTimes(2)
+    expect(capCalls).toBe(2)
+  })
+
+  it('displays ffmpeg availability and opens the OS-tabbed install instructions modal', async () => {
+    setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    })
+    mockGet(() =>
+      Promise.resolve(createCapabilitiesFixture({ ffmpeg_available: false })),
+    )
+
+    renderSettingsPage()
+
+    expect(await screen.findByText('ffmpeg / ffprobe')).toBeInTheDocument()
+    const systemSection = screen.getByRole('region', {
+      name: /System Requirements & Runtime/i,
+    })
+    expect(await within(systemSection).findByText('Missing')).toBeVisible()
+
+    fireEvent.click(
+      within(systemSection).getByRole('button', {
+        name: 'Install instructions',
+      }),
+    )
+
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByRole('heading', {
+        name: /Install ffmpeg and ffprobe/i,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('tab', { name: 'Windows' }),
+    ).toHaveAttribute('aria-selected', 'true')
+    expect(
+      within(dialog).getByText('winget install Gyan.FFmpeg'),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByText('ffmpeg -version && ffprobe -version'),
+    ).toBeInTheDocument()
+
+    const [copyBtn] = within(dialog).getAllByRole('button', {
+      name: 'Copy command',
+    })
+    if (!copyBtn) {
+      throw new Error('Expected a copy command button')
+    }
+    fireEvent.click(copyBtn)
+    expect(writeTextMock).toHaveBeenCalledWith('winget install Gyan.FFmpeg')
+
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'macOS' }))
+    expect(
+      await within(dialog).findByText('brew install ffmpeg'),
+    ).toBeInTheDocument()
+  })
+
+  it('displays CUDA Processing Unit status without warnings', async () => {
+    mockGet(() =>
+      Promise.resolve(
+        createCapabilitiesFixture({
+          compute_device: 'cuda',
+          cuda_device_count: 2,
+          compute_warning: null,
+        }),
+      ),
+    )
+
+    renderSettingsPage()
+
+    const systemSection = screen.getByRole('region', {
+      name: /System Requirements & Runtime/i,
+    })
+    expect(
+      await within(systemSection).findByText('NVIDIA GPU (CUDA · 2 devices)'),
+    ).toBeInTheDocument()
+    expect(
+      within(systemSection).queryByText('Processing Unit warning'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('surfaces compute_warning inline and opens OS-tabbed troubleshooting modal', async () => {
+    setUserAgent(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36',
+    )
+    const warning =
+      'NVIDIA GPU detected via nvidia-smi, but CTranslate2 reports 0 CUDA devices.'
+    mockGet(() =>
+      Promise.resolve(
+        createCapabilitiesFixture({
+          compute_device: 'cpu',
+          cuda_device_count: 0,
+          compute_warning: warning,
+        }),
+      ),
+    )
+
+    renderSettingsPage()
+
+    const systemSection = screen.getByRole('region', {
+      name: /System Requirements & Runtime/i,
+    })
+    expect(await within(systemSection).findByText('CPU')).toBeInTheDocument()
+    expect(within(systemSection).getByText(warning)).toBeInTheDocument()
+
+    fireEvent.click(
+      within(systemSection).getByRole('button', {
+        name: 'Troubleshoot / How to fix',
+      }),
+    )
+
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByRole('heading', {
+        name: /Processing Unit troubleshooting/i,
+      }),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByRole('tab', { name: 'macOS' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(within(dialog).getByText('macOS runs on CPU')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Linux' }))
+    const linuxPanel = await within(dialog).findByRole('tabpanel')
+    expect(within(linuxPanel).getAllByText(/CUDA 12/).length).toBeGreaterThan(0)
+    expect(within(linuxPanel).getAllByText(/cuDNN 9/).length).toBeGreaterThan(0)
+    expect(
+      within(linuxPanel).getByText(/CUDA out-of-memory \(OOM\) recovery/i),
+    ).toBeInTheDocument()
+  })
+
+  it('displays runtime storage_dir, formatted max upload size, and backend API status', async () => {
+    mockGet(
+      () => Promise.resolve(createCapabilitiesFixture()),
+      () => Promise.resolve({ status: 'ok', service: 'myscribe-be' }),
+    )
+
+    renderSettingsPage()
+
+    const systemSection = screen.getByRole('region', {
+      name: /System Requirements & Runtime/i,
+    })
+    expect(
+      await within(systemSection).findByText(DEFAULT_STORAGE_DIR),
+    ).toBeInTheDocument()
+    expect(within(systemSection).getByText('500.0 MB')).toBeInTheDocument()
+    expect(await within(systemSection).findByText('Connected')).toBeVisible()
+  })
+
+  it('shows Disconnected badge when backend health check fails', async () => {
+    mockGet(
+      () => Promise.resolve(createCapabilitiesFixture()),
+      () => Promise.reject(new Error('Health check failed')),
+    )
+
+    renderSettingsPage()
+
+    const systemSection = screen.getByRole('region', {
+      name: /System Requirements & Runtime/i,
+    })
+    expect(await within(systemSection).findByText('Disconnected')).toBeVisible()
   })
 })

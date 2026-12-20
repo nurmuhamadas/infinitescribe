@@ -2,10 +2,12 @@ import math
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from app.schemas.system import TranscriptionModel
+from app.schemas.system import ComputeDevice, TranscriptionModel
 
 
 class InvalidMediaError(ValueError):
@@ -124,3 +126,85 @@ class LocalModelCacheInspector:
 
     def available_models(self) -> dict[TranscriptionModel, bool]:
         return {model: _is_model_cached(self._cache_dir, model) for model in TranscriptionModel}
+
+
+@dataclass(frozen=True, slots=True)
+class ComputeDeviceStatus:
+    """Detected Processing Unit capability and optional diagnostic warning."""
+
+    device: ComputeDevice
+    cuda_device_count: int
+    warning: str | None = None
+
+
+class ComputeDeviceProbe(Protocol):
+    """Boundary seam for probing CUDA / CPU compute availability."""
+
+    def probe(self) -> ComputeDeviceStatus:
+        """Inspect the active Processing Unit and return its status."""
+        ...
+
+
+_CUDA_OOM_FALLBACK_WARNING = (
+    "Transcription previously fell back from CUDA to CPU due to a CUDA "
+    "out-of-memory error. Choose a smaller Transcription Model or free GPU memory."
+)
+
+_NVIDIA_SMI_WITHOUT_CUDA_WARNING = (
+    "NVIDIA GPU detected via nvidia-smi, but CTranslate2 reports 0 CUDA devices. "
+    "Ensure NVIDIA drivers, CUDA 12, and cuDNN 9 libraries are installed."
+)
+
+
+class CTranslate2ComputeDeviceProbe:
+    """ComputeDeviceProbe backed by CTranslate2 and nvidia-smi detection."""
+
+    def __init__(self, *, cuda_oom_fallback: Callable[[], bool] | None = None) -> None:
+        self._cuda_oom_fallback = cuda_oom_fallback
+
+    def probe(self) -> ComputeDeviceStatus:
+        oom_occurred = bool(self._cuda_oom_fallback()) if self._cuda_oom_fallback else False
+
+        try:
+            import ctranslate2  # type: ignore[import-untyped]
+
+            cuda_count = int(ctranslate2.get_cuda_device_count())
+        except Exception as exc:
+            return ComputeDeviceStatus(
+                device=ComputeDevice.CPU,
+                cuda_device_count=0,
+                warning=f"Failed to probe CUDA availability: {exc}",
+            )
+
+        if cuda_count > 0:
+            if oom_occurred:
+                return ComputeDeviceStatus(
+                    device=ComputeDevice.CPU,
+                    cuda_device_count=cuda_count,
+                    warning=_CUDA_OOM_FALLBACK_WARNING,
+                )
+            return ComputeDeviceStatus(
+                device=ComputeDevice.CUDA,
+                cuda_device_count=cuda_count,
+                warning=None,
+            )
+
+        if oom_occurred:
+            return ComputeDeviceStatus(
+                device=ComputeDevice.CPU,
+                cuda_device_count=0,
+                warning=_CUDA_OOM_FALLBACK_WARNING,
+            )
+
+        if shutil.which("nvidia-smi") is not None:
+            return ComputeDeviceStatus(
+                device=ComputeDevice.CPU,
+                cuda_device_count=0,
+                warning=_NVIDIA_SMI_WITHOUT_CUDA_WARNING,
+            )
+
+        return ComputeDeviceStatus(
+            device=ComputeDevice.CPU,
+            cuda_device_count=0,
+            warning=None,
+        )

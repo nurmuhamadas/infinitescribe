@@ -1,6 +1,8 @@
 import math
 import shutil
 import struct
+import sys
+import types
 import wave
 from pathlib import Path
 
@@ -8,9 +10,19 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.core.config import Settings
-from app.dependencies import get_media_probe
+from app.dependencies import get_compute_device_probe, get_media_probe
 from app.main import create_app
-from app.services.media import FfprobeMediaProbe, InvalidMediaError, MediaProbe
+from app.schemas.file import FileLanguage
+from app.schemas.system import ComputeDevice, TranscriptionModel
+from app.services.media import (
+    ComputeDeviceProbe,
+    ComputeDeviceStatus,
+    CTranslate2ComputeDeviceProbe,
+    FfprobeMediaProbe,
+    InvalidMediaError,
+    MediaProbe,
+)
+from app.services.transcription import FasterWhisperTranscriptionRunner
 
 
 class FakeMediaProbe:
@@ -27,6 +39,16 @@ class FakeMediaProbe:
         return self._duration_seconds
 
 
+class FakeComputeDeviceProbe:
+    """Test double for CUDA / CPU compute probing."""
+
+    def __init__(self, status: ComputeDeviceStatus) -> None:
+        self._status = status
+
+    def probe(self) -> ComputeDeviceStatus:
+        return self._status
+
+
 async def test_capabilities_reports_ffmpeg_and_locally_cached_models(tmp_path: Path) -> None:
     # Populate a fake HuggingFace hub cache with only "base" and a direct "small" model dir.
     hf_base_snapshot = tmp_path / "models--Systran--faster-whisper-base" / "snapshots" / "abc123"
@@ -37,10 +59,19 @@ async def test_capabilities_reports_ffmpeg_and_locally_cached_models(tmp_path: P
     direct_small.mkdir(parents=True)
     (direct_small / "model.bin").write_bytes(b"weights")
 
-    settings = Settings(whisper_cache_dir=tmp_path)
+    storage_dir = tmp_path / "uploads"
+    settings = Settings(
+        whisper_cache_dir=tmp_path,
+        storage_dir=storage_dir,
+        max_upload_size_bytes=250 * 1024 * 1024,
+    )
     app = create_app(settings)
     fake_probe: MediaProbe = FakeMediaProbe(ffmpeg_available=True)
+    fake_compute: ComputeDeviceProbe = FakeComputeDeviceProbe(
+        ComputeDeviceStatus(device=ComputeDevice.CUDA, cuda_device_count=1, warning=None)
+    )
     app.dependency_overrides[get_media_probe] = lambda: fake_probe
+    app.dependency_overrides[get_compute_device_probe] = lambda: fake_compute
 
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://testserver"
@@ -59,6 +90,11 @@ async def test_capabilities_reports_ffmpeg_and_locally_cached_models(tmp_path: P
             {"name": "large-v3", "available": False},
             {"name": "large-v3-turbo", "available": False},
         ],
+        "compute_device": "cuda",
+        "cuda_device_count": 1,
+        "compute_warning": None,
+        "storage_dir": str(storage_dir),
+        "max_upload_size_bytes": 250 * 1024 * 1024,
     }
 
 
@@ -66,7 +102,11 @@ async def test_capabilities_reports_ffmpeg_unavailable(tmp_path: Path) -> None:
     settings = Settings(whisper_cache_dir=tmp_path)
     app = create_app(settings)
     fake_probe: MediaProbe = FakeMediaProbe(ffmpeg_available=False)
+    fake_compute: ComputeDeviceProbe = FakeComputeDeviceProbe(
+        ComputeDeviceStatus(device=ComputeDevice.CPU, cuda_device_count=0, warning=None)
+    )
     app.dependency_overrides[get_media_probe] = lambda: fake_probe
+    app.dependency_overrides[get_compute_device_probe] = lambda: fake_compute
 
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://testserver"
@@ -77,7 +117,142 @@ async def test_capabilities_reports_ffmpeg_unavailable(tmp_path: Path) -> None:
     data = response.json()
     assert data["ffmpeg_available"] is False
     assert data["whisper_cache_dir"] == str(tmp_path)
+    assert data["compute_device"] == "cpu"
+    assert data["cuda_device_count"] == 0
+    assert data["compute_warning"] is None
+    assert data["storage_dir"] == str(settings.storage_dir)
+    assert data["max_upload_size_bytes"] == settings.max_upload_size_bytes
     assert all(model["available"] is False for model in data["models"])
+
+
+async def test_capabilities_reports_cuda_probe_outcomes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    storage_dir = tmp_path / "storage"
+    settings = Settings(
+        whisper_cache_dir=tmp_path,
+        storage_dir=storage_dir,
+        max_upload_size_bytes=123_456,
+    )
+    app = create_app(settings)
+    app.dependency_overrides[get_media_probe] = lambda: FakeMediaProbe(ffmpeg_available=True)
+
+    def set_fake_ctranslate2(count_fn: object) -> None:
+        fake_mod = types.ModuleType("ctranslate2")
+        fake_mod.get_cuda_device_count = count_fn  # type: ignore[attr-defined]
+        monkeypatch.setitem(sys.modules, "ctranslate2", fake_mod)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        # 1. CUDA available
+        set_fake_ctranslate2(lambda: 2)
+        monkeypatch.setattr(shutil, "which", lambda _name: None)
+        res = await client.get("/api/v1/system/capabilities")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["compute_device"] == "cuda"
+        assert body["cuda_device_count"] == 2
+        assert body["compute_warning"] is None
+        assert body["storage_dir"] == str(storage_dir)
+        assert body["max_upload_size_bytes"] == 123_456
+
+        # 2. CPU-only (no nvidia-smi)
+        set_fake_ctranslate2(lambda: 0)
+        monkeypatch.setattr(shutil, "which", lambda _name: None)
+        res = await client.get("/api/v1/system/capabilities")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["compute_device"] == "cpu"
+        assert body["cuda_device_count"] == 0
+        assert body["compute_warning"] is None
+
+        # 3. nvidia-smi present without CUDA runtime
+        set_fake_ctranslate2(lambda: 0)
+        monkeypatch.setattr(
+            shutil, "which", lambda name: "/usr/bin/nvidia-smi" if name == "nvidia-smi" else None
+        )
+        res = await client.get("/api/v1/system/capabilities")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["compute_device"] == "cpu"
+        assert body["cuda_device_count"] == 0
+        assert body["compute_warning"] is not None
+        assert "nvidia-smi" in body["compute_warning"]
+
+        # 4. CUDA probe raises error
+        def _boom() -> int:
+            msg = "libcuda.so missing"
+            raise RuntimeError(msg)
+
+        set_fake_ctranslate2(_boom)
+        res = await client.get("/api/v1/system/capabilities")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["compute_device"] == "cpu"
+        assert body["cuda_device_count"] == 0
+        assert body["compute_warning"] is not None
+        assert "libcuda.so missing" in body["compute_warning"]
+
+        # 5. Prior CUDA OOM fallback on the transcription runner
+        set_fake_ctranslate2(lambda: 1)
+        monkeypatch.setattr(shutil, "which", lambda _name: None)
+        app.state.transcription_runner._cuda_oom_fallback = True
+        res = await client.get("/api/v1/system/capabilities")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["compute_device"] == "cpu"
+        assert body["cuda_device_count"] == 1
+        assert body["compute_warning"] is not None
+        assert "out-of-memory" in body["compute_warning"].lower()
+
+
+def test_ctranslate2_probe_reports_oom_fallback_even_with_zero_devices(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_mod = types.ModuleType("ctranslate2")
+    fake_mod.get_cuda_device_count = lambda: 0  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "ctranslate2", fake_mod)
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+
+    probe = CTranslate2ComputeDeviceProbe(cuda_oom_fallback=lambda: True)
+    status = probe.probe()
+    assert status.device == ComputeDevice.CPU
+    assert status.cuda_device_count == 0
+    assert status.warning is not None
+    assert "out-of-memory" in status.warning.lower()
+
+
+def test_faster_whisper_runner_records_cuda_oom_fallback_on_load_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner = FasterWhisperTranscriptionRunner(cache_dir=tmp_path)
+    assert runner.cuda_oom_fallback_occurred is False
+
+    calls: list[str] = []
+
+    class _FakeWhisperModel:
+        def __init__(self, _source: str, *, device: str, **_kwargs: object) -> None:
+            calls.append(device)
+            if device == "auto":
+                msg = "CUDA failed with error out of memory"
+                raise RuntimeError(msg)
+
+        def transcribe(self, _path: str, **_kwargs: object) -> tuple[list[object], object]:
+            return ([], object())
+
+    fake_fw = types.ModuleType("faster_whisper")
+    fake_fw.WhisperModel = _FakeWhisperModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_fw)
+
+    segments = runner.transcribe(
+        tmp_path / "audio.wav",
+        language=FileLanguage.EN,
+        model_name=TranscriptionModel.BASE,
+    )
+    assert segments == []
+    assert calls == ["auto", "cpu"]
+    assert runner.cuda_oom_fallback_occurred is True
 
 
 @pytest.mark.skipif(

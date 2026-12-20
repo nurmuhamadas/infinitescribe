@@ -44,10 +44,17 @@ export interface ModelCapability {
   available: boolean
 }
 
+export type ComputeDevice = 'cuda' | 'cpu'
+
 export interface SystemCapabilities {
   ffmpeg_available: boolean
   whisper_cache_dir: string
   models: ModelCapability[]
+  compute_device: ComputeDevice
+  cuda_device_count: number
+  compute_warning: string | null
+  storage_dir: string
+  max_upload_size_bytes: number
 }
 
 export interface FileStatusEvent {

@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.services.media import (
+    ComputeDeviceProbe,
+    CTranslate2ComputeDeviceProbe,
     FfprobeMediaProbe,
     LocalModelCacheInspector,
     MediaProbe,
@@ -28,6 +30,14 @@ def get_model_cache_inspector(request: Request) -> ModelCacheInspector:
     """Return the local cache inspector configured for the active application."""
     settings = get_app_settings(request)
     return LocalModelCacheInspector(cache_dir=settings.whisper_cache_dir)
+
+
+def get_compute_device_probe(request: Request) -> ComputeDeviceProbe:
+    """Return the compute device probe wired to the active TranscriptionRunner."""
+    runner = getattr(request.app.state, "transcription_runner", None)
+    return CTranslate2ComputeDeviceProbe(
+        cuda_oom_fallback=lambda: bool(getattr(runner, "cuda_oom_fallback_occurred", False))
+    )
 
 
 def get_transcription_worker(request: Request) -> TranscriptionWorker | None:

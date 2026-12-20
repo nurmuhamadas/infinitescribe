@@ -13,8 +13,10 @@ export { useMoveFile } from './hooks/use-move-file'
 export { useSystemCapabilities } from './hooks/use-system-capabilities'
 export {
   TRANSCRIPTION_MODELS,
+  type ComputeDevice,
   type FileDragData,
   type ProjectFile,
   type SystemCapabilities,
   type TranscriptionModel,
 } from './types/file'
+export { formatFileSize } from './utils/file-format'
