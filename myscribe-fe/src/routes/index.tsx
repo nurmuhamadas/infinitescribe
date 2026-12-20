@@ -7,6 +7,7 @@ import { NotFoundView } from '@/views/not-found'
 import { ProjectDetailView } from '@/views/project-detail'
 import { ProjectsView } from '@/views/projects'
 import { RouteErrorView } from '@/views/route-error'
+import { SettingsView } from '@/views/settings'
 
 export const routes: RouteObject[] = [
   {
@@ -36,6 +37,11 @@ export const routes: RouteObject[] = [
       {
         path: 'projects/:projectId/files/:fileId',
         element: <FileDetailView />,
+        errorElement: <RouteErrorView />,
+      },
+      {
+        path: 'settings',
+        element: <SettingsView />,
         errorElement: <RouteErrorView />,
       },
       {

@@ -403,6 +403,7 @@ describe('ProjectDetail', () => {
       if (path === '/system/capabilities') {
         return Promise.resolve({
           ffmpeg_available: true,
+          whisper_cache_dir: '/home/user/.cache/huggingface/hub',
           models: [{ name: 'base', available: true }],
         })
       }

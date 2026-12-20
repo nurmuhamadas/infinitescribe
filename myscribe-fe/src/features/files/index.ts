@@ -1,3 +1,4 @@
+export { fetchSystemCapabilities } from './api/fetch-system-capabilities'
 export {
   FileDetail,
   type FileDetailProps,
@@ -10,4 +11,15 @@ export {
 export { useFileDetail } from './hooks/use-file-detail'
 export { useFiles } from './hooks/use-files'
 export { useMoveFile } from './hooks/use-move-file'
-export type { FileDragData, ProjectFile } from './types/file'
+export {
+  systemCapabilitiesQueryKey,
+  useSystemCapabilities,
+} from './hooks/use-system-capabilities'
+export {
+  TRANSCRIPTION_MODELS,
+  type FileDragData,
+  type ModelCapability,
+  type ProjectFile,
+  type SystemCapabilities,
+  type TranscriptionModel,
+} from './types/file'

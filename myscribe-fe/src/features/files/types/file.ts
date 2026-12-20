@@ -46,6 +46,7 @@ export interface ModelCapability {
 
 export interface SystemCapabilities {
   ffmpeg_available: boolean
+  whisper_cache_dir: string
   models: ModelCapability[]
 }
 

@@ -18,6 +18,7 @@ const createCapabilitiesFixture = (
   overrides: Partial<SystemCapabilities> = {},
 ): SystemCapabilities => ({
   ffmpeg_available: true,
+  whisper_cache_dir: '/home/user/.cache/huggingface/hub',
   models: [
     { name: 'tiny', available: false },
     { name: 'base', available: true },

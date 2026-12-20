@@ -27,6 +27,11 @@ class MediaProbe(Protocol):
 class ModelCacheInspector(Protocol):
     """Boundary seam for discovering locally cached Transcription Models."""
 
+    @property
+    def cache_dir(self) -> Path:
+        """Return the resolved directory inspected for local Transcription Models."""
+        ...
+
     def available_models(self) -> dict[TranscriptionModel, bool]:
         """Return availability for every supported Transcription Model."""
         ...
@@ -112,6 +117,10 @@ class LocalModelCacheInspector:
 
     def __init__(self, cache_dir: Path | None = None) -> None:
         self._cache_dir = _resolve_hf_cache_dir(cache_dir)
+
+    @property
+    def cache_dir(self) -> Path:
+        return self._cache_dir
 
     def available_models(self) -> dict[TranscriptionModel, bool]:
         return {model: _is_model_cached(self._cache_dir, model) for model in TranscriptionModel}

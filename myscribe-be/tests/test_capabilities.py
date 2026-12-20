@@ -50,6 +50,7 @@ async def test_capabilities_reports_ffmpeg_and_locally_cached_models(tmp_path: P
     assert response.status_code == 200
     assert response.json() == {
         "ffmpeg_available": True,
+        "whisper_cache_dir": str(tmp_path),
         "models": [
             {"name": "tiny", "available": False},
             {"name": "base", "available": True},
@@ -75,6 +76,7 @@ async def test_capabilities_reports_ffmpeg_unavailable(tmp_path: Path) -> None:
     assert response.status_code == 200
     data = response.json()
     assert data["ffmpeg_available"] is False
+    assert data["whisper_cache_dir"] == str(tmp_path)
     assert all(model["available"] is False for model in data["models"])
 
 

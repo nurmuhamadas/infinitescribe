@@ -19,6 +19,7 @@ async def read_system_capabilities(
     availability = await asyncio.to_thread(model_inspector.available_models)
     return SystemCapabilitiesResponse(
         ffmpeg_available=ffmpeg_available,
+        whisper_cache_dir=str(model_inspector.cache_dir),
         models=[
             ModelCapability(name=model, available=availability.get(model, False))
             for model in TranscriptionModel

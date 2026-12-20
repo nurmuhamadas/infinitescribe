@@ -49,7 +49,8 @@ src/
 ├── features/        # domain modules
 │   ├── files/       # file upload, list, capabilities hooks, and upload dialog
 │   ├── health/      # backend liveness request, query hook, and status
-│   └── projects/    # project and folder requests, hooks, dialogs, cards, tree, and states
+│   ├── projects/    # project and folder requests, hooks, dialogs, cards, tree, and states
+│   └── settings/    # appearance preferences, transcription model status, and install guides
 ├── hooks/           # global custom hooks
 ├── lib/             # HTTP client, query client, and third-party wrappers
 ├── providers/       # global React context providers
