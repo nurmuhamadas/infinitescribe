@@ -14,10 +14,6 @@ import {
 } from './theme-context'
 
 const resolveInitialTheme = (): Theme => {
-  if (typeof window === 'undefined') {
-    return 'light'
-  }
-
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
     if (stored === 'light' || stored === 'dark') {
@@ -61,12 +57,10 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   }, [])
 
   const toggleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const next: Theme = current === 'dark' ? 'light' : 'dark'
-      persistTheme(next)
-      return next
-    })
-  }, [])
+    const next: Theme = theme === 'dark' ? 'light' : 'dark'
+    setThemeState(next)
+    persistTheme(next)
+  }, [theme])
 
   const value = useMemo<ThemeContextValue>(
     () => ({ theme, setTheme, toggleTheme }),

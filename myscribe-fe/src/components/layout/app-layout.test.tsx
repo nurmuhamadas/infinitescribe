@@ -1,28 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
+import { mockMatchMedia } from '@/test/mock-match-media'
 
 import { AppLayout } from './app-layout'
-
-const mockMatchMedia = (prefersDark: boolean) => {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    configurable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
-      matches: query === '(prefers-color-scheme: dark)' ? prefersDark : false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
-}
 
 const renderAppLayout = () => {
   return render(
@@ -102,5 +86,17 @@ describe('AppLayout', () => {
     expect(
       screen.getByRole('button', { name: 'Switch to light theme' }),
     ).toBeInTheDocument()
+  })
+
+  it('shows a tooltip describing the theme toggle action on hover', async () => {
+    renderAppLayout()
+
+    const themeButton = screen.getByRole('button', {
+      name: 'Switch to dark theme',
+    })
+    fireEvent.pointerMove(themeButton)
+    fireEvent.mouseEnter(themeButton)
+
+    expect(await screen.findByText('Switch to dark theme')).toBeInTheDocument()
   })
 })
