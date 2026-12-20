@@ -176,24 +176,18 @@ class CTranslate2ComputeDeviceProbe:
                 warning=f"Failed to probe CUDA availability: {exc}",
             )
 
+        if oom_occurred:
+            return ComputeDeviceStatus(
+                device=ComputeDevice.CPU,
+                cuda_device_count=max(cuda_count, 0),
+                warning=_CUDA_OOM_FALLBACK_WARNING,
+            )
+
         if cuda_count > 0:
-            if oom_occurred:
-                return ComputeDeviceStatus(
-                    device=ComputeDevice.CPU,
-                    cuda_device_count=cuda_count,
-                    warning=_CUDA_OOM_FALLBACK_WARNING,
-                )
             return ComputeDeviceStatus(
                 device=ComputeDevice.CUDA,
                 cuda_device_count=cuda_count,
                 warning=None,
-            )
-
-        if oom_occurred:
-            return ComputeDeviceStatus(
-                device=ComputeDevice.CPU,
-                cuda_device_count=0,
-                warning=_CUDA_OOM_FALLBACK_WARNING,
             )
 
         if shutil.which("nvidia-smi") is not None:

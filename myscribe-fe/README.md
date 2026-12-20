@@ -34,8 +34,12 @@ pnpm preview       # serve the production build locally
 ```
 
 `pnpm check` runs the required gates: `format:check`, `lint`, `typecheck`,
-`test`, then `build`. Run it before opening a PR. When iterating on new test
-files, run `pnpm lint` first to catch strict ESLint rules faster.
+`test`, then `build`. Run `pnpm format` before `pnpm check` so formatting
+issues do not short-circuit the later gates, and run `pnpm check` before
+opening a PR. For a single test file, use `pnpm exec vitest run <path>`
+(`pnpm test -- <path>` forwards `--` literally and runs the full suite). When
+iterating on new test files, run `pnpm lint` first to catch strict ESLint rules
+faster.
 
 ## Structure
 
