@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowClockwiseIcon, LockSimpleIcon } from '@phosphor-icons/react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { Link } from 'react-router'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { InlineAlert } from '@/components/common/inline-alert'
@@ -27,6 +28,10 @@ import {
   type ModelCapability,
   type TranscriptionModel,
 } from '../../types/file'
+import {
+  readTranscriptionDefaults,
+  type TranscriptionDefaults,
+} from '../../utils/transcription-defaults'
 import { FileDropZone } from './file-drop-zone'
 import { useVoiceRecorder } from './use-voice-recorder'
 
@@ -39,24 +44,48 @@ export interface UploadFileDialogProps {
   onFileUploaded?: (() => Promise<void> | void) | undefined
 }
 
-const defaultValues: UploadFileFormValues = {
+const buildInitialFormValues = (
+  defaults: TranscriptionDefaults,
+): UploadFileFormValues => ({
   file: null,
-  language: 'en',
+  language: defaults.defaultLanguage,
   modelName: null,
-}
+})
 
-const getPrerequisiteMessage = (
+const getPrerequisiteDescription = (
   ffmpegAvailable: boolean,
   hasAvailableModels: boolean,
-): string | null => {
+  onSettingsClick: () => void,
+): ReactNode => {
+  const settingsLink = (
+    <Link to="/settings" className="font-medium" onClick={onSettingsClick}>
+      Settings
+    </Link>
+  )
+
   if (!ffmpegAvailable && !hasAvailableModels) {
-    return 'ffmpeg is unavailable and no local Transcription Models were found. Visit the Setup Help guide to install prerequisites before transcribing.'
+    return (
+      <>
+        ffmpeg is unavailable and no local Transcription Models were found. Open{' '}
+        {settingsLink} to install prerequisites before transcribing.
+      </>
+    )
   }
   if (!ffmpegAvailable) {
-    return 'ffmpeg is unavailable on this host. Visit the Setup Help guide for installation instructions before transcribing.'
+    return (
+      <>
+        ffmpeg is unavailable on this host. Open {settingsLink} for installation
+        instructions before transcribing.
+      </>
+    )
   }
   if (!hasAvailableModels) {
-    return 'No local Transcription Models are available. Visit the Setup Help guide to download a model before transcribing.'
+    return (
+      <>
+        No local Transcription Models are available. Open {settingsLink} to
+        download a model before transcribing.
+      </>
+    )
   }
   return null
 }
@@ -71,6 +100,8 @@ export function UploadFileDialog({
 }: UploadFileDialogProps) {
   const languageId = useId()
   const modelId = useId()
+  const wasOpenRef = useRef(false)
+  const hasAppliedDefaultModelRef = useRef(false)
 
   const {
     control,
@@ -83,7 +114,7 @@ export function UploadFileDialog({
   } = useForm<UploadFileFormValues, unknown, UploadFileValidatedValues>({
     resolver: zodResolver(uploadFileSchema),
     mode: 'onChange',
-    defaultValues,
+    defaultValues: buildInitialFormValues(readTranscriptionDefaults()),
   })
 
   const {
@@ -130,13 +161,37 @@ export function UploadFileDialog({
 
   useEffect(() => {
     if (!open) {
+      wasOpenRef.current = false
+      hasAppliedDefaultModelRef.current = false
       resetVoiceRecorder()
-      reset(defaultValues)
+      reset(buildInitialFormValues(readTranscriptionDefaults()))
       resetUploadMutation()
       return
     }
 
+    const defaults = readTranscriptionDefaults()
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true
+      setValue('language', defaults.defaultLanguage, { shouldValidate: true })
+    }
+
     if (capabilities === undefined) {
+      return
+    }
+
+    if (!hasAppliedDefaultModelRef.current) {
+      hasAppliedDefaultModelRef.current = true
+      const preferredModel =
+        defaults.defaultModel === 'auto' ? null : defaults.defaultModel
+      const isPreferredAvailable =
+        preferredModel !== null &&
+        orderedModels.some(
+          (item) => item.name === preferredModel && item.available,
+        )
+      const resolvedModel = isPreferredAvailable
+        ? preferredModel
+        : firstAvailableModel
+      setValue('modelName', resolvedModel, { shouldValidate: true })
       return
     }
 
@@ -166,7 +221,9 @@ export function UploadFileDialog({
   const ffmpegAvailable = capabilities?.ffmpeg_available ?? false
   const prerequisiteWarning =
     capabilities !== undefined
-      ? getPrerequisiteMessage(ffmpegAvailable, hasAvailableModels)
+      ? getPrerequisiteDescription(ffmpegAvailable, hasAvailableModels, () => {
+          onOpenChange(false)
+        })
       : null
 
   const isPrerequisitesBlocked =

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { selectOption } from '@/test/select-option'
@@ -8,6 +9,7 @@ import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
 import * as fetchCapabilitiesModule from '../../api/fetch-system-capabilities'
 import * as uploadFileModule from '../../api/upload-file'
 import type { ProjectFile } from '../../types/file'
+import { writeTranscriptionDefaults } from '../../utils/transcription-defaults'
 import {
   UploadFileDialog,
   type UploadFileDialogProps,
@@ -131,16 +133,18 @@ const renderDialog = (overrides: Partial<UploadFileDialogProps> = {}) => {
   const onOpenChange = vi.fn()
 
   const result = render(
-    <QueryClientProvider client={queryClient}>
-      <UploadFileDialog
-        open
-        onOpenChange={onOpenChange}
-        projectId={PROJECT_ID}
-        activeFolderId={null}
-        activeFolderName={null}
-        {...overrides}
-      />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <UploadFileDialog
+          open
+          onOpenChange={onOpenChange}
+          projectId={PROJECT_ID}
+          activeFolderId={null}
+          activeFolderName={null}
+          {...overrides}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 
   return { ...result, onOpenChange }
@@ -415,15 +419,17 @@ describe('UploadFileDialog voice recording', () => {
     const onOpenChange = vi.fn()
 
     const { rerender } = render(
-      <QueryClientProvider client={queryClient}>
-        <UploadFileDialog
-          open
-          onOpenChange={onOpenChange}
-          projectId={PROJECT_ID}
-          activeFolderId={null}
-          activeFolderName={null}
-        />
-      </QueryClientProvider>,
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <UploadFileDialog
+            open
+            onOpenChange={onOpenChange}
+            projectId={PROJECT_ID}
+            activeFolderId={null}
+            activeFolderName={null}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>,
     )
 
     const dialog = await screen.findByRole('dialog', { name: /upload file/i })
@@ -433,18 +439,157 @@ describe('UploadFileDialog voice recording', () => {
     await within(dialog).findByRole('button', { name: /stop recording/i })
 
     rerender(
-      <QueryClientProvider client={queryClient}>
-        <UploadFileDialog
-          open={false}
-          onOpenChange={onOpenChange}
-          projectId={PROJECT_ID}
-          activeFolderId={null}
-          activeFolderName={null}
-        />
-      </QueryClientProvider>,
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <UploadFileDialog
+            open={false}
+            onOpenChange={onOpenChange}
+            projectId={PROJECT_ID}
+            activeFolderId={null}
+            activeFolderName={null}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>,
     )
 
     expect(FakeMediaRecorder.instances[0]?.stop).toHaveBeenCalledTimes(1)
     expect(media.trackStop).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('UploadFileDialog transcription defaults and prerequisite links', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    vi.restoreAllMocks()
+    vi.spyOn(
+      fetchCapabilitiesModule,
+      'fetchSystemCapabilities',
+    ).mockResolvedValue(createCapabilitiesFixture())
+    vi.spyOn(uploadFileModule, 'uploadFile').mockResolvedValue(
+      createFileFixture(),
+    )
+  })
+
+  it('pre-populates language and Transcription Model from saved Transcription Defaults', async () => {
+    writeTranscriptionDefaults({
+      defaultModel: 'small',
+      defaultLanguage: 'id',
+    })
+
+    renderDialog()
+
+    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
+    const languageTrigger = within(dialog).getByRole('combobox', {
+      name: /language/i,
+    })
+    const modelTrigger = within(dialog).getByRole('combobox', {
+      name: /transcription model/i,
+    })
+
+    expect(languageTrigger).toHaveTextContent('Indonesian')
+    await vi.waitFor(() => {
+      expect(modelTrigger).toHaveTextContent('small')
+    })
+  })
+
+  it('silently falls back to the first available Transcription Model when saved default is unavailable', async () => {
+    writeTranscriptionDefaults({
+      defaultModel: 'medium',
+      defaultLanguage: 'id',
+    })
+
+    renderDialog()
+
+    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
+    const modelTrigger = within(dialog).getByRole('combobox', {
+      name: /transcription model/i,
+    })
+
+    await vi.waitFor(() => {
+      expect(modelTrigger).toHaveTextContent('base')
+    })
+    expect(
+      within(dialog).getByRole('combobox', { name: /language/i }),
+    ).toHaveTextContent('Indonesian')
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('selects no Transcription Model when no local models are installed', async () => {
+    writeTranscriptionDefaults({
+      defaultModel: 'small',
+      defaultLanguage: 'en',
+    })
+    vi.spyOn(
+      fetchCapabilitiesModule,
+      'fetchSystemCapabilities',
+    ).mockResolvedValue(
+      createCapabilitiesFixture({
+        models: [
+          { name: 'tiny', available: false },
+          { name: 'base', available: false },
+          { name: 'small', available: false },
+          { name: 'medium', available: false },
+          { name: 'large-v3', available: false },
+          { name: 'large-v3-turbo', available: false },
+        ],
+      }),
+    )
+
+    renderDialog()
+
+    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
+    expect(
+      await within(dialog).findByText(/no local transcription models/i),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('combobox', { name: /transcription model/i }),
+    ).toHaveTextContent('No models available')
+  })
+
+  it('links missing-prerequisite warnings to /settings and closes the dialog on click', async () => {
+    vi.spyOn(
+      fetchCapabilitiesModule,
+      'fetchSystemCapabilities',
+    ).mockResolvedValue(createCapabilitiesFixture({ ffmpeg_available: false }))
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    })
+    const onOpenChange = vi.fn()
+
+    render(
+      <MemoryRouter initialEntries={['/projects/1']}>
+        <QueryClientProvider client={queryClient}>
+          <Routes>
+            <Route
+              path="/projects/:projectId"
+              element={
+                <UploadFileDialog
+                  open
+                  onOpenChange={onOpenChange}
+                  projectId={PROJECT_ID}
+                  activeFolderId={null}
+                  activeFolderName={null}
+                />
+              }
+            />
+            <Route path="/settings" element={<div>Settings destination</div>} />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+
+    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
+    const alert = await within(dialog).findByRole('alert')
+    const settingsLink = within(alert).getByRole('link', { name: /settings/i })
+    expect(settingsLink).toHaveAttribute('href', '/settings')
+    expect(alert).not.toHaveTextContent(/setup help guide/i)
+
+    fireEvent.click(settingsLink)
+
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(await screen.findByText('Settings destination')).toBeInTheDocument()
   })
 })
