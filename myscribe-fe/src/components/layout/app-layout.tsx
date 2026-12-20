@@ -1,7 +1,19 @@
-import { FolderSimpleIcon, WaveformIcon } from '@phosphor-icons/react'
+import {
+  FolderSimpleIcon,
+  MoonIcon,
+  SunIcon,
+  WaveformIcon,
+} from '@phosphor-icons/react'
 import { Link, NavLink, Outlet } from 'react-router'
 
+import { Button } from '@/components/ui/button'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { useTheme } from '@/providers'
 
 const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -12,6 +24,12 @@ const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
   )
 
 export function AppLayout() {
+  const { theme, toggleTheme } = useTheme()
+  const isDark = theme === 'dark'
+  const themeActionLabel = isDark
+    ? 'Switch to light theme'
+    : 'Switch to dark theme'
+
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur-md">
@@ -36,6 +54,27 @@ export function AppLayout() {
               <FolderSimpleIcon className="size-4" aria-hidden="true" />
               Projects
             </NavLink>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={toggleTheme}
+                    aria-label={themeActionLabel}
+                    className="text-muted-foreground hover:text-foreground"
+                  />
+                }
+              >
+                {isDark ? (
+                  <SunIcon className="size-4" aria-hidden="true" />
+                ) : (
+                  <MoonIcon className="size-4" aria-hidden="true" />
+                )}
+              </TooltipTrigger>
+              <TooltipContent>{themeActionLabel}</TooltipContent>
+            </Tooltip>
           </nav>
         </div>
       </header>
