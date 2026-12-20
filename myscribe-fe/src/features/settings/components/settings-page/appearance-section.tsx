@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { CheckCircleIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 
 import { cn } from '@/lib/utils'
@@ -27,6 +28,30 @@ const THEME_OPTIONS: readonly ThemeOption[] = [
 
 export function AppearanceSection() {
   const { theme, setTheme } = useTheme()
+  const radioRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  const handleKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex: number | null = null
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % THEME_OPTIONS.length
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + THEME_OPTIONS.length) % THEME_OPTIONS.length
+    }
+
+    if (nextIndex === null) {
+      return
+    }
+
+    event.preventDefault()
+    const nextOption = THEME_OPTIONS[nextIndex]
+    if (nextOption) {
+      setTheme(nextOption.value)
+      radioRefs.current[nextIndex]?.focus()
+    }
+  }
 
   return (
     <section
@@ -52,16 +77,23 @@ export function AppearanceSection() {
           aria-labelledby="settings-appearance-heading"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
-          {THEME_OPTIONS.map((option) => {
+          {THEME_OPTIONS.map((option, index) => {
             const Icon = option.icon
             const isSelected = theme === option.value
 
             return (
               <button
                 key={option.value}
+                ref={(node) => {
+                  radioRefs.current[index] = node
+                }}
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onKeyDown={(event) => {
+                  handleKeyDown(event, index)
+                }}
                 onClick={() => {
                   setTheme(option.value)
                 }}

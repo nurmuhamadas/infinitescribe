@@ -16,21 +16,20 @@ import {
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/providers'
 
-const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
+const navItemClassName = (isActive: boolean, extraClassName: string) =>
   cn(
-    'relative inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
+    'relative inline-flex items-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
     isActive
       ? 'bg-primary/10 text-primary'
       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+    extraClassName,
   )
 
+const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
+  navItemClassName(isActive, 'h-8 gap-1.5 px-3 text-sm font-medium')
+
 const navIconLinkClassName = ({ isActive }: { isActive: boolean }) =>
-  cn(
-    'relative inline-flex size-7 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
-    isActive
-      ? 'bg-primary/10 text-primary'
-      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-  )
+  navItemClassName(isActive, 'size-7 justify-center')
 
 export function AppLayout() {
   const { theme, toggleTheme } = useTheme()
