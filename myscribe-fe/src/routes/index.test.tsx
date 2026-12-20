@@ -2,6 +2,9 @@ import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { ThemeProvider } from '@/providers'
+
 import { routes } from './index'
 
 describe('routes', () => {
@@ -10,7 +13,13 @@ describe('routes', () => {
       initialEntries: ['/unknown-route'],
     })
 
-    render(<RouterProvider router={memoryRouter} />)
+    render(
+      <ThemeProvider>
+        <TooltipProvider>
+          <RouterProvider router={memoryRouter} />
+        </TooltipProvider>
+      </ThemeProvider>,
+    )
 
     expect(screen.getByText('MyScribe')).toBeInTheDocument()
     expect(
