@@ -23,7 +23,7 @@ Python 3.12 managed with `uv` in `myscribe-be/`. See `myscribe-be/README.md` for
 
 ### Frontend
 
-Run `pnpm` commands directly from `myscribe-fe/` (requires Node 24.24.0 / pnpm 12.28.0; if `node -v` differs, prepend `~/.nvm/versions/node/v24.24.0/bin` to `PATH`), use `npx` instead of `pnpm dlx` for one-off CLI packages, and run `pnpm check` as the final verification gate. See `myscribe-fe/README.md` for commands, gates, conventions, and the TypeScript 6/7 and ESLint 9 toolchain notes.
+Run `pnpm` and `npx` commands directly from `myscribe-fe/` (requires Node 24.24.0 / pnpm 12.28.0; if `node -v` differs, prepend `~/.nvm/versions/node/v24.24.0/bin` to `PATH`), use `npx` instead of `pnpm dlx` for one-off CLI packages, and run `pnpm check` as the final verification gate. See `myscribe-fe/README.md` for commands, gates, conventions, and the TypeScript 6/7 and ESLint 9 toolchain notes.
 
 ### Coding standards
 
