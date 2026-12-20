@@ -72,6 +72,13 @@ class FasterWhisperTranscriptionRunner:
         self._cache_dir = cache_dir
         self._models: dict[TranscriptionModel, object] = {}
         self._lock = Lock()
+        self._cuda_oom_fallback = False
+
+    @property
+    def cuda_oom_fallback_occurred(self) -> bool:
+        """Whether this runner has fallen back from CUDA to CPU due to CUDA OOM."""
+        with self._lock:
+            return self._cuda_oom_fallback
 
     def _resolve_model_source(self, model_name: TranscriptionModel) -> str:
         if self._cache_dir is not None:
@@ -123,6 +130,7 @@ class FasterWhisperTranscriptionRunner:
                 except RuntimeError as exc:
                     if not _is_cuda_oom_error(exc):
                         raise
+                    self._cuda_oom_fallback = True
                     logger.warning(
                         "CUDA out of memory loading model %s; falling back to CPU (int8)",
                         model_name.value,
@@ -210,6 +218,8 @@ class FasterWhisperTranscriptionRunner:
         except RuntimeError as exc:
             if not _is_cuda_oom_error(exc):
                 raise
+            with self._lock:
+                self._cuda_oom_fallback = True
             logger.warning(
                 "CUDA out of memory transcribing %s with model %s; retrying on CPU (int8)",
                 audio_path.name,
