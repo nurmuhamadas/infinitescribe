@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -72,6 +72,21 @@ describe('routes', () => {
     )
     expect(
       await screen.findByText('/home/user/.cache/huggingface/hub'),
+    ).toBeInTheDocument()
+
+    // Two-way sync between navbar Theme Switcher and Settings Appearance radios.
+    const darkRadio = screen.getByRole('radio', { name: /Dark/i })
+    const lightRadio = screen.getByRole('radio', { name: /Light/i })
+    expect(lightRadio).toHaveAttribute('aria-checked', 'true')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Switch to dark theme' }),
+    )
+    expect(darkRadio).toHaveAttribute('aria-checked', 'true')
+
+    fireEvent.click(lightRadio)
+    expect(
+      screen.getByRole('button', { name: 'Switch to dark theme' }),
     ).toBeInTheDocument()
   })
 })
