@@ -100,13 +100,13 @@ function CommandBlock({ label, hint, command }: CommandBlockProps) {
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-xs font-medium text-foreground">{label}</span>
         <span className="text-xs text-muted-foreground">{hint}</span>
       </div>
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
-        <pre className="min-w-0 flex-1 overflow-x-auto font-mono text-xs leading-relaxed text-foreground">
+      <div className="flex min-w-0 items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
+        <pre className="scrollbar-subtle min-w-0 flex-1 overflow-x-auto pb-1 font-mono text-xs leading-relaxed text-foreground">
           <code>{command}</code>
         </pre>
         <Button
@@ -147,14 +147,14 @@ export function ModelInstallDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg">
+      <DialogContent className="max-h-[calc(100svh-2rem)] grid-cols-1 overflow-x-hidden overflow-y-auto sm:max-w-xl">
+        <DialogHeader className="min-w-0 pr-8">
+          <DialogTitle className="flex items-center gap-2 text-lg leading-snug">
             <TerminalWindowIcon
-              className="size-5 text-primary"
+              className="size-5 shrink-0 text-primary"
               aria-hidden="true"
             />
-            <span>
+            <span className="min-w-0 break-words">
               Install <span className="font-mono">{model ?? ''}</span> model
             </span>
           </DialogTitle>
@@ -165,11 +165,11 @@ export function ModelInstallDialog({
         </DialogHeader>
 
         {model !== null ? (
-          <div className="flex flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-5">
             <Tabs
-              key={`${model}-${String(open)}`}
+              key={model}
               defaultValue={defaultOs}
-              className="gap-4"
+              className="min-w-0 gap-4"
             >
               <TabsList aria-label="Operating system">
                 {OS_GUIDES.map((guide) => (
@@ -183,9 +183,9 @@ export function ModelInstallDialog({
                 <TabsContent
                   key={guide.value}
                   value={guide.value}
-                  className="flex flex-col gap-4"
+                  className="flex min-w-0 flex-col gap-4"
                 >
-                  <div className="flex flex-col gap-3">
+                  <div className="flex min-w-0 flex-col gap-3">
                     <CommandBlock
                       label="Option 1: Hugging Face CLI"
                       hint={guide.shellLabel}
@@ -206,7 +206,7 @@ export function ModelInstallDialog({
                       MYSCRIBE_WHISPER_CACHE_DIR
                     </code>{' '}
                     (for example{' '}
-                    <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
+                    <code className="rounded bg-muted px-1 py-0.5 font-mono break-all text-foreground">
                       {guide.envExample}
                     </code>
                     ) before starting the backend.
@@ -215,7 +215,7 @@ export function ModelInstallDialog({
               ))}
             </Tabs>
 
-            <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/30 px-3.5 py-3">
+            <div className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-muted/30 px-3.5 py-3">
               <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                 <FolderSimpleIcon
                   className="size-3.5 text-muted-foreground"

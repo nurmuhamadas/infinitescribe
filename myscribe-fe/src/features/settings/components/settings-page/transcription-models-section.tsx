@@ -41,6 +41,7 @@ export function TranscriptionModelsSection() {
   const [selectedModel, setSelectedModel] = useState<TranscriptionModel | null>(
     null,
   )
+  const [isInstallDialogOpen, setIsInstallDialogOpen] = useState(false)
   const { data, isPending, isError, isFetching, refetch } =
     useSystemCapabilities()
 
@@ -216,6 +217,7 @@ export function TranscriptionModelsSection() {
                               size="sm"
                               onClick={() => {
                                 setSelectedModel(model)
+                                setIsInstallDialogOpen(true)
                               }}
                             >
                               <TerminalWindowIcon
@@ -236,13 +238,9 @@ export function TranscriptionModelsSection() {
 
       <ModelInstallDialog
         model={selectedModel}
-        open={selectedModel !== null}
+        open={isInstallDialogOpen}
         whisperCacheDir={data?.whisper_cache_dir}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedModel(null)
-          }
-        }}
+        onOpenChange={setIsInstallDialogOpen}
       />
     </section>
   )

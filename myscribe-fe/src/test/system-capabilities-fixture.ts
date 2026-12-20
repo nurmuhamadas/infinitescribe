@@ -1,0 +1,19 @@
+import type { SystemCapabilities } from '@/features/files'
+
+export const DEFAULT_WHISPER_CACHE_DIR = '/home/user/.cache/huggingface/hub'
+
+export const createCapabilitiesFixture = (
+  overrides: Partial<SystemCapabilities> = {},
+): SystemCapabilities => ({
+  ffmpeg_available: true,
+  whisper_cache_dir: DEFAULT_WHISPER_CACHE_DIR,
+  models: [
+    { name: 'tiny', available: false },
+    { name: 'base', available: true },
+    { name: 'small', available: true },
+    { name: 'medium', available: false },
+    { name: 'large-v3', available: false },
+    { name: 'large-v3-turbo', available: false },
+  ],
+  ...overrides,
+})

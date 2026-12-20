@@ -34,7 +34,8 @@ pnpm preview       # serve the production build locally
 ```
 
 `pnpm check` runs the required gates: `format:check`, `lint`, `typecheck`,
-`test`, then `build`. Run it before opening a PR.
+`test`, then `build`. Run it before opening a PR. When iterating on new test
+files, run `pnpm lint` first to catch strict ESLint rules faster.
 
 ## Structure
 
@@ -56,7 +57,7 @@ src/
 ├── providers/       # global React context providers
 ├── routes/          # the single browser router and its route tree
 ├── store/           # global client state
-├── test/            # shared Vitest setup and helpers (selectOption for Base UI Select)
+├── test/            # shared Vitest setup and helpers (selectOption, mockMatchMedia, createCapabilitiesFixture)
 ├── types/           # global TypeScript types
 ├── utils/           # shared pure helpers (api-error, route-error)
 └── views/           # thin page compositions used by routes

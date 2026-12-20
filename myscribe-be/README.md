@@ -51,10 +51,16 @@ The async SQLAlchemy, asyncpg, and PostgreSQL 18 choice is recorded in [ADR-0001
 ## Checks
 
 ```bash
-uv run pytest
+make check
+```
+
+Runs the same gates as CI in order:
+
+```bash
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
+uv run pytest
 ```
 
 `uv run pytest -m "not database"` runs the unit tests without PostgreSQL. Tests

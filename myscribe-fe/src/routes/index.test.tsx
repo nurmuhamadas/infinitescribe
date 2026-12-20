@@ -6,6 +6,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { httpClient } from '@/lib/http-client'
 import { ThemeProvider } from '@/providers'
+import {
+  createCapabilitiesFixture,
+  DEFAULT_WHISPER_CACHE_DIR,
+} from '@/test/system-capabilities-fixture'
 
 import { routes } from './index'
 
@@ -33,18 +37,18 @@ describe('routes', () => {
   })
 
   it('renders Settings inside AppLayout for /settings', async () => {
-    vi.spyOn(httpClient, 'get').mockResolvedValue({
-      ffmpeg_available: true,
-      whisper_cache_dir: '/home/user/.cache/huggingface/hub',
-      models: [
-        { name: 'tiny', available: false },
-        { name: 'base', available: true },
-        { name: 'small', available: false },
-        { name: 'medium', available: false },
-        { name: 'large-v3', available: false },
-        { name: 'large-v3-turbo', available: false },
-      ],
-    })
+    vi.spyOn(httpClient, 'get').mockResolvedValue(
+      createCapabilitiesFixture({
+        models: [
+          { name: 'tiny', available: false },
+          { name: 'base', available: true },
+          { name: 'small', available: false },
+          { name: 'medium', available: false },
+          { name: 'large-v3', available: false },
+          { name: 'large-v3-turbo', available: false },
+        ],
+      }),
+    )
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -71,7 +75,7 @@ describe('routes', () => {
       'page',
     )
     expect(
-      await screen.findByText('/home/user/.cache/huggingface/hub'),
+      await screen.findByText(DEFAULT_WHISPER_CACHE_DIR),
     ).toBeInTheDocument()
 
     // Two-way sync between navbar Theme Switcher and Settings Appearance radios.
