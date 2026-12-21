@@ -1,0 +1,52 @@
+---
+title: Introduction
+description: Overview of MyScribe, its offline transcription workflow, and core concepts.
+---
+
+MyScribe is a self-hosted web app for transcribing audio and video recordings
+into text locally using open-weight speech-to-text models. Your recordings stay
+on your own machine—no cloud uploads, accounts, or per-minute billing.
+
+## What MyScribe ships today
+
+- **Projects and nested Folders:** Create, rename, move, search, and delete
+  **Projects** and nested **Folders** (up to 3 levels deep).
+- **Files and media playback:** Upload audio or video **Files** (up to 500 MB),
+  search within a **Project** or **Folder**, stream stored audio with HTTP Range
+  support, and download original recordings.
+- **Local transcription:** Transcribe **Files** in the background using
+  `faster-whisper` with six **Transcription Models** (`tiny`, `base`, `small`,
+  `medium`, `large-v3`, and `large-v3-turbo`), CUDA GPU acceleration with
+  automatic CPU fallback, live progress over Server-Sent Events (SSE), and retry
+  support for failed jobs.
+- **Review and editing:** Play back recordings alongside synchronized
+  **Transcript** text, click any **Segment** to seek, and edit **Segment** text
+  inline.
+- **Export and re-segmentation:** Export completed **Transcripts** to `TXT`,
+  `CSV`, or `SRT` with configurable re-segmentation (`max_words`,
+  `max_duration`, `max_chars`, and `sentence_aware`) powered by stored
+  word-level timestamps.
+- **Settings and diagnostics:** Switch between light and dark themes and inspect
+  local **Transcription Model** and media capability checks.
+
+## Core concepts
+
+MyScribe uses a small, consistent set of terms across the app and documentation:
+
+| Term                    | Meaning                                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Project**             | A named container for a body of transcription work, with an optional description.                     |
+| **Folder**              | A named container inside a **Project** that organizes **Files** and can hold nested **Folders**.      |
+| **File**                | An audio or video recording placed inside a **Project**, either at the root or inside a **Folder**.   |
+| **Transcript**          | The text output generated from a **File**, composed of an ordered list of **Segments**.               |
+| **Segment**             | A timestamped passage of text within a **Transcript**, corresponding to a time range in its **File**. |
+| **Transcription Model** | A speech-to-text model used to produce a **Transcript** from a **File**.                              |
+
+## Current scope
+
+MyScribe currently targets single-user local development. Authentication,
+multi-user deployments, audio trimming/cutting, and production container
+packaging are not yet implemented.
+
+To follow development or report an issue, visit the
+[MyScribe GitHub repository](https://github.com/nurmuhamadas/myscribe).
