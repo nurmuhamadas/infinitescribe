@@ -1,0 +1,103 @@
+---
+title: Projects & Folders
+description: Create Projects, organize nested Folders up to 3 levels deep, and upload, record, move, search, or download audio and video Files.
+---
+
+MyScribe organizes all transcription work in a clear hierarchy: **Projects**
+contain **Folders** and **Files**, and every **File** produces a single
+**Transcript** composed of ordered **Segments**.
+
+## Projects
+
+A **Project** is a named container for a body of transcription work, with an
+optional description.
+
+- **Create a Project:** Open the Projects view, click to create a new
+  **Project**, and give it a name (plus an optional description).
+- **Search and sort:** Filter **Projects** by name and browse paginated
+  results.
+- **Edit or delete:** Rename a **Project**, update its description, or delete
+  it when you no longer need it. Deleting a **Project** removes its **Folders**,
+  **Files**, and stored media from disk.
+
+## Folders
+
+A **Folder** is a named container inside a **Project** that organizes **Files**
+and can hold nested **Folders**.
+
+### Nesting limit
+
+**Folders** can be nested up to **3 levels deep** (`MAX_FOLDER_DEPTH = 3`):
+
+```text
+Project root (level 0)
+└── Interviews (level 1)
+    └── Season 1 (level 2)
+        └── Raw Audio (level 3 — maximum depth)
+```
+
+- Attempting to create a **Folder** inside a level-3 **Folder** is rejected.
+- Moving a **Folder** that has nested **Folders** checks the combined height
+  of the moved subtree against the destination depth so the total depth never
+  exceeds 3.
+- You cannot move a **Folder** into itself or any of its descendants.
+
+### Naming and managing Folders
+
+- Sibling **Folder** names within the same parent (or **Project** root) must
+  be unique, compared case-insensitively.
+- You can create, rename, move (via drag-and-drop or the move dialog), search,
+  expand/collapse, and delete **Folders**.
+- Deleting a **Folder** cascades to all nested **Folders** and **Files**
+  inside it, removing their stored media from disk.
+
+## Files
+
+A **File** is an audio or video recording placed inside a **Project**, either at
+the root or inside a **Folder**.
+
+### Supported media formats and size limit
+
+MyScribe accepts 10 audio and video extensions:
+
+| Category | Supported extensions                      |
+| -------- | ----------------------------------------- |
+| Audio    | `mp3`, `wav`, `m4a`, `ogg`, `flac`, `aac` |
+| Video    | `webm`, `mp4`, `mov`, `mkv`               |
+
+- **Default upload limit:** **500 MB** per **File** (`524288000` bytes). You
+  can change this with `MYSCRIBE_MAX_UPLOAD_SIZE_BYTES` in `myscribe-be/.env`.
+- **Media validation:** On upload, the backend uses `ffprobe` to confirm the
+  recording is valid media with a positive, finite duration. If `ffmpeg` /
+  `ffprobe` is missing, see
+  [Settings & Troubleshooting](/docs/reference/settings-and-troubleshooting/#ffmpeg-and-ffprobe).
+
+### Uploading or recording a File
+
+Open a **Project** (or navigate into a **Folder**) and open the upload dialog:
+
+1. Drag and drop a recording, choose a file from disk, or switch to the voice
+   recording panel to record directly in the browser.
+2. Choose a **Transcription Model** and language (`en` or `id`). Defaults come
+   from your [Transcription Defaults in Settings](/docs/reference/settings-and-troubleshooting/#transcription-defaults).
+3. Submit to upload. MyScribe stores the media under `MYSCRIBE_STORAGE_DIR`
+   (default: `storage`), creates the **File** in `queued` status, and enqueues
+   it for background transcription.
+
+See [Transcription Models & Languages](/docs/guides/transcription-models-and-languages/)
+for model guidance and live progress tracking.
+
+### Organizing, searching, and downloading Files
+
+Within a **Project** or **Folder**, you can:
+
+- **Search** **Files** by name (`q`).
+- **Rename** a **File** without modifying the original stored media.
+- **Move** a **File** to the **Project** root or any **Folder** in the same
+  **Project**.
+- **Download** the original recording via `GET /api/v1/projects/{project_id}/files/{file_id}/download`.
+- **Delete** a **File** to remove its database row, **Transcript**, and stored
+  media from disk.
+
+Once a **File** reaches `completed` status, open it to continue with
+[Reviewing & Editing Transcripts](/docs/guides/reviewing-and-editing-transcripts/).

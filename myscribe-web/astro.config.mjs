@@ -32,6 +32,27 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Guides',
+          items: [
+            {
+              label: 'Projects & Folders',
+              slug: 'docs/guides/projects-and-folders',
+            },
+            {
+              label: 'Transcription Models & Languages',
+              slug: 'docs/guides/transcription-models-and-languages',
+            },
+            {
+              label: 'Reviewing & Editing Transcripts',
+              slug: 'docs/guides/reviewing-and-editing-transcripts',
+            },
+            {
+              label: 'Export & Re-segmentation',
+              slug: 'docs/guides/export-and-resegmentation',
+            },
+          ],
+        },
+        {
           label: 'Reference',
           items: [
             {
