@@ -21,26 +21,35 @@ function collectHtmlFiles(dir) {
   return results
 }
 
-function resolveInternalTarget(rawHref) {
+function resolveInternalTarget(rawHref, sourceFile) {
   const cleanHref = rawHref.split('#')[0].split('?')[0]
-  if (!cleanHref || !cleanHref.startsWith('/')) return null
+  if (!cleanHref) return sourceFile
 
-  const normalized = cleanHref.slice(1)
-  if (!normalized) {
-    return path.join(distDir, 'index.html')
+  const candidate = cleanHref.startsWith('/')
+    ? path.join(distDir, cleanHref.slice(1))
+    : path.resolve(path.dirname(sourceFile), cleanHref)
+
+  if (existsSync(candidate) && statSync(candidate).isFile()) {
+    return candidate
   }
 
-  const directPath = path.join(distDir, normalized)
-  if (existsSync(directPath) && statSync(directPath).isFile()) {
-    return directPath
-  }
-
-  const indexPath = path.join(directPath, 'index.html')
+  const indexPath = path.join(candidate, 'index.html')
   if (existsSync(indexPath) && statSync(indexPath).isFile()) {
     return indexPath
   }
 
   return null
+}
+
+function isExternalOrIgnoredHref(rawHref) {
+  return (
+    !rawHref ||
+    rawHref.startsWith('#') ||
+    rawHref.startsWith('//') ||
+    /^(https?|mailto|tel|data|javascript):/i.test(rawHref) ||
+    rawHref.startsWith('/_astro/') ||
+    rawHref.startsWith('/pagefind/')
+  )
 }
 
 assert.ok(existsSync(distDir), `Build output directory not found: ${distDir}`)
@@ -69,14 +78,14 @@ const brokenLinks = []
 
 for (const htmlFile of htmlFiles) {
   const html = readFileSync(htmlFile, 'utf8')
-  const hrefMatches = html.matchAll(/\shref="(\/[^"]*)"/g)
+  const hrefMatches = html.matchAll(/\shref="([^"]*)"/g)
 
   for (const match of hrefMatches) {
     const rawHref = match[1]
-    if (rawHref.startsWith('/_astro/') || rawHref.startsWith('/pagefind/')) {
+    if (isExternalOrIgnoredHref(rawHref)) {
       continue
     }
-    if (!resolveInternalTarget(rawHref)) {
+    if (!resolveInternalTarget(rawHref, htmlFile)) {
       brokenLinks.push(`${path.relative(distDir, htmlFile)} -> ${rawHref}`)
     }
   }
