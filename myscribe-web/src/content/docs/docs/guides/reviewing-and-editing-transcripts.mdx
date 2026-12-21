@@ -1,0 +1,69 @@
+---
+title: Reviewing & Editing Transcripts
+description: Play back recordings with synchronized audio controls, adjust playback speed from 0.5× to 2×, click any Segment to seek, and edit Segment text inline.
+---
+
+When a **File** reaches `completed` status, open its detail view to listen to
+the recording alongside its **Transcript** and correct any wording before
+exporting.
+
+## Synchronized audio playback
+
+The built-in audio player streams the stored recording from:
+
+```text
+GET /api/v1/projects/{project_id}/files/{file_id}/audio
+```
+
+The endpoint serves `Accept-Ranges: bytes` (HTTP Range support), so you can
+scrub or jump to any timestamp in long recordings without waiting for the whole
+**File** to download.
+
+### Playback speed
+
+Use the playback speed selector in the player controls to match your review
+pace:
+
+- `0.5×`
+- `0.75×`
+- `1×` (default)
+- `1.25×`
+- `1.5×`
+- `2×`
+
+As audio plays, the **Segment** matching the current playback position is
+automatically highlighted so you can follow along visually.
+
+## Clicking a Segment to seek
+
+Every **Segment** displays its start and end timestamps next to its text. Click
+the timestamp button on any **Segment** to jump the audio player directly to
+that **Segment**'s start time and begin playback.
+
+## Editing Segment text inline
+
+To fix a typo, name, or phrasing error:
+
+1. Click the edit button (pencil icon) on the **Segment**.
+2. Update the text in the inline editor.
+3. Save or cancel using the buttons or keyboard shortcuts:
+
+| Action | Button     | Keyboard shortcut          |
+| ------ | ---------- | -------------------------- |
+| Save   | **Save**   | `Ctrl+Enter` / `Cmd+Enter` |
+| Cancel | **Cancel** | `Escape`                   |
+
+Saving sends `PATCH /api/v1/projects/{project_id}/files/{file_id}/segments/{segment_id}`
+with trimmed, non-empty text and marks the **Segment** with an **Edited** badge
+(`is_edited: true`).
+
+:::note[How edits affect export timing]
+When you export a **Transcript**, unedited **Segments** use the exact
+word-level timestamps produced by `faster-whisper`. After a **Segment** is
+edited, its words may no longer match the original tokens, so export
+re-segmentation evenly interpolates word timestamps by character length across
+that **Segment**'s time range.
+:::
+
+When your **Transcript** is ready, continue to
+[Export & Re-segmentation](/docs/guides/export-and-resegmentation/).

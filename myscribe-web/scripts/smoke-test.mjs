@@ -11,6 +11,22 @@ const requiredRoutes = [
     heading: 'Installation & Local Setup',
   },
   {
+    file: 'docs/guides/projects-and-folders/index.html',
+    heading: 'Projects & Folders',
+  },
+  {
+    file: 'docs/guides/transcription-models-and-languages/index.html',
+    heading: 'Transcription Models & Languages',
+  },
+  {
+    file: 'docs/guides/reviewing-and-editing-transcripts/index.html',
+    heading: 'Reviewing & Editing Transcripts',
+  },
+  {
+    file: 'docs/guides/export-and-resegmentation/index.html',
+    heading: 'Export & Re-segmentation',
+  },
+  {
     file: 'docs/reference/settings-and-troubleshooting/index.html',
     heading: 'Settings & Troubleshooting',
   },
