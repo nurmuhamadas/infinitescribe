@@ -8,10 +8,6 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'MyScribe Docs',
-      logo: {
-        src: './src/assets/cobalt-waveform.svg',
-        alt: 'MyScribe Cobalt Ink waveform mark',
-      },
       favicon: '/favicon.svg',
       social: [
         {

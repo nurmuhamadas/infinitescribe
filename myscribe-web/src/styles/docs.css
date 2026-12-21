@@ -34,7 +34,8 @@
   --color-gray-950: oklch(0.14 0.012 262);
 }
 
-:root {
+:root,
+:root[data-theme='light'] {
   --sl-font: 'IBM Plex Sans Variable', sans-serif;
   --sl-color-bg: oklch(0.982 0.004 264);
   --sl-color-bg-nav: oklch(1 0 0);
@@ -63,20 +64,10 @@
   --sl-color-accent-low: oklch(0.275 0.024 262);
 }
 
-:root[data-theme='light'] {
-  --sl-color-bg: oklch(0.982 0.004 264);
-  --sl-color-bg-nav: oklch(1 0 0);
-  --sl-color-bg-sidebar: oklch(1 0 0);
-  --sl-color-bg-inline-code: oklch(0.955 0.008 264);
-  --sl-color-hairline-light: oklch(0.922 0.009 264);
-  --sl-color-hairline: oklch(0.922 0.009 264);
-  --sl-color-text: oklch(0.21 0.02 262);
-  --sl-color-text-accent: oklch(0.495 0.195 262.5);
-  --sl-color-accent: oklch(0.495 0.195 262.5);
-  --sl-color-accent-high: oklch(0.365 0.14 262.5);
-  --sl-color-accent-low: oklch(0.95 0.014 262);
-}
-
+h1,
+h2,
+h3,
+h4,
 .sl-markdown-content h1,
 .sl-markdown-content h2,
 .sl-markdown-content h3,
