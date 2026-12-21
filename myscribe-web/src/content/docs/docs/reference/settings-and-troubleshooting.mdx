@@ -1,0 +1,182 @@
+---
+title: Settings & Troubleshooting
+description: Reference for the /settings capability checks, local Transcription Model caching, compute device diagnostics, and CUDA OOM CPU fallback.
+---
+
+The `/settings` view in `myscribe-fe` inspects your local MyScribe backend
+environment via `GET /api/v1/system/capabilities` and lets you configure
+appearance and default **Transcription Model** preferences before uploading a
+**File**.
+
+## Settings sections
+
+### Appearance
+
+Switches between light and dark themes in the browser.
+
+### Transcription Defaults
+
+Selects the default **Transcription Model** and language pre-filled when you
+upload a **File** into a **Project** or **Folder**. The model selector defaults
+to **Auto (first available)** and lists only **Transcription Models** currently
+found in your local cache.
+
+### Transcription Models
+
+Reports availability for the six supported multilingual `faster-whisper`
+**Transcription Models**:
+
+- `tiny`
+- `base`
+- `small`
+- `medium`
+- `large-v3`
+- `large-v3-turbo`
+
+The backend inspects local disk only (without making network requests) in this
+resolution order:
+
+1. `MYSCRIBE_WHISPER_CACHE_DIR`
+2. `HF_HUB_CACHE`
+3. `$HF_HOME/hub`
+4. `~/.cache/huggingface/hub`
+
+A model is marked **available** when a `model.bin` file exists under:
+
+- `<cache_dir>/<model>/model.bin`
+- `<cache_dir>/faster-whisper-<model>/model.bin`
+- `<cache_dir>/models--Systran--faster-whisper-<model>/snapshots/*/model.bin`
+
+After downloading a new **Transcription Model**, click **Refresh** in
+`/settings` to re-run the check—no backend restart is needed.
+
+### System Requirements & Runtime
+
+Displays live status from `GET /api/v1/system/capabilities` and `GET /health`:
+
+| Check                | Source / Env Variable            | What it verifies                                                                              |
+| -------------------- | -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `ffmpeg` / `ffprobe` | `PATH` on backend host           | Both binaries are installed and executable for media validation and duration probing.         |
+| Processing Unit      | CTranslate2 + `nvidia-smi` probe | Active compute device (`cuda` or `cpu`), detected CUDA device count, and diagnostic warnings. |
+| Storage directory    | `MYSCRIBE_STORAGE_DIR`           | Directory used to store uploaded audio and video **Files** (default: `storage`).              |
+| Max upload size      | `MYSCRIBE_MAX_UPLOAD_SIZE_BYTES` | Maximum allowed upload size per **File** (default: 500 MB / `524288000` bytes).               |
+| Backend API          | `GET /health`                    | Connectivity between `myscribe-fe` and the FastAPI backend.                                   |
+
+## `ffmpeg` and `ffprobe`
+
+If `/settings` reports **`ffmpeg / ffprobe` Missing**, install both binaries on
+the machine running `myscribe-be`:
+
+### Linux
+
+```bash
+# Debian / Ubuntu
+sudo apt update && sudo apt install -y ffmpeg
+
+# Fedora
+sudo dnf install ffmpeg
+
+# Arch
+sudo pacman -S ffmpeg
+```
+
+### macOS
+
+```bash
+brew install ffmpeg
+```
+
+### Windows (PowerShell)
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+Verify both binaries are available on your `PATH`:
+
+```bash
+ffmpeg -version && ffprobe -version
+```
+
+If your `PATH` changed after installation, open a new terminal, restart
+`myscribe-be`, and click **Refresh** on `/settings`.
+
+## Processing Unit (CUDA vs. CPU)
+
+MyScribe probes `ctranslate2.get_cuda_device_count()` to choose between NVIDIA
+GPU acceleration (`cuda`) and `cpu`.
+
+### Check CUDA detection
+
+```bash
+# Confirm your NVIDIA driver and GPU are visible
+nvidia-smi
+
+# Run from myscribe-be/ to verify CTranslate2 sees CUDA devices
+uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"
+```
+
+### `nvidia-smi` works, but CTranslate2 reports `0` devices
+
+`faster-whisper` / CTranslate2 requires NVIDIA drivers with **CUDA 12** and
+**cuDNN 9** runtime libraries available:
+
+- **Linux:** Install the CUDA 12 toolkit and cuDNN 9 runtime packages (for
+  example `libcudnn9-cuda-12`), ensure `LD_LIBRARY_PATH` includes them, and
+  restart the backend.
+- **Windows:** Install the NVIDIA CUDA 12 Toolkit and cuDNN 9, add their `bin`
+  directories to `PATH`, open a new PowerShell window, and restart the backend.
+
+### macOS runs on CPU
+
+CTranslate2 does not support Apple Silicon GPU (Metal/MPS) or CUDA on macOS.
+Transcription runs on CPU using `int8` quantization. For faster transcription
+on macOS, prefer smaller **Transcription Models** such as `base`, `small`, or
+`large-v3-turbo`.
+
+## CUDA out-of-memory (OOM) CPU fallback
+
+When a **Transcription Model** fails to load or runs out of VRAM during
+transcription with a CUDA out-of-memory `RuntimeError`, MyScribe automatically
+retries on CPU with `int8` quantization instead of crashing the job:
+
+- The backend logs a warning indicating the fallback from CUDA to CPU (`int8`).
+- The `/settings` **Processing Unit** row switches to **CPU** and displays a
+  warning telling you that a previous transcription fell back due to CUDA OOM.
+
+To recover and re-enable CUDA:
+
+1. Select a smaller **Transcription Model** (for example `small` or `medium`
+   instead of `large-v3`) when uploading new **Files**.
+2. Close other GPU-heavy processes to free VRAM.
+3. Restart `myscribe-be` to clear the in-memory fallback flag and re-enable CUDA
+   detection.
+
+## Common setup issues
+
+### Database port `5432` is already in use
+
+If another PostgreSQL instance already binds port `5432`, `docker compose up -d`
+fails with an `address already in use` bind error. Find what holds the port:
+
+```bash
+ss -ltnp | grep ':5432'
+```
+
+Resolve it in either of two ways:
+
+- **Free the port:** stop the host service (`sudo systemctl stop postgresql`) or
+  the conflicting container (`docker stop <container>`).
+- **Change MyScribe's port:** update `MYSCRIBE_DB_PORT` in `myscribe-be/.env`,
+  then restart PostgreSQL and `myscribe-be`. Both Docker Compose and FastAPI
+  read that setting while the container-internal port stays `5432`.
+
+### Cannot reach the backend capabilities endpoint
+
+If `/settings` shows **Could not check system requirements**:
+
+- Confirm `myscribe-be` is running at `http://localhost:8000` and
+  `http://localhost:8000/health` returns `{"status":"ok"}`.
+- If you set `VITE_API_BASE_URL` in `myscribe-fe/.env` to an absolute origin,
+  verify that your frontend origin is included in `MYSCRIBE_CORS_ORIGINS` in
+  `myscribe-be/.env`.

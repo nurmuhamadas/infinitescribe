@@ -23,7 +23,22 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Getting Started',
-          items: [{ label: 'Introduction', slug: 'docs' }],
+          items: [
+            { label: 'Introduction', slug: 'docs' },
+            {
+              label: 'Installation & Local Setup',
+              slug: 'docs/getting-started/installation',
+            },
+          ],
+        },
+        {
+          label: 'Reference',
+          items: [
+            {
+              label: 'Settings & Troubleshooting',
+              slug: 'docs/reference/settings-and-troubleshooting',
+            },
+          ],
         },
       ],
       pagefind: true,
