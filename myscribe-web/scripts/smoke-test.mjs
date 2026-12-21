@@ -142,8 +142,8 @@ assert.ok(
 )
 for (const stageId of ['upload', 'transcribe', 'review', 'export']) {
   assert.ok(
-    landingHtml.includes(`id="walkthrough-tab-${stageId}"`),
-    `Expected landing page to render walkthrough tab for stage "${stageId}"`,
+    landingHtml.includes(`data-walkthrough-stage="${stageId}"`),
+    `Expected landing page to render walkthrough stage "${stageId}"`,
   )
 }
 
