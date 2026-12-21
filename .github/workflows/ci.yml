@@ -30,6 +30,31 @@ jobs:
 
       - run: pnpm check
 
+  web:
+    name: Web & docs checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: myscribe-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: myscribe-web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: myscribe-web/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm check
+        env:
+          ASTRO_TELEMETRY_DISABLED: 1
+
   backend:
     name: Backend checks
     runs-on: ubuntu-latest

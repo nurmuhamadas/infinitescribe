@@ -4,7 +4,16 @@ Judgement calls that lint, typing, and tests cannot settle. Mechanical rules
 (naming, feature boundaries, formatting) live in the frontend linter; this file
 exists for what a reviewer has to weigh.
 
-## Frontend
+## Shared
+
+### Use canonical Tailwind v4 class syntax
+
+Prefer Tailwind v4's canonical shorthand over bracketed arbitrary values when a
+built-in scale exists (for example, `bg-destructive/4` instead of
+`bg-destructive/[0.04]`, `bg-primary/8` instead of `bg-primary/[0.08]`, or
+`text-(--sl-color-text)` instead of `text-[var(--sl-color-text)]`).
+
+## Frontend (`myscribe-fe`)
 
 ### Documented structure is real
 
@@ -92,12 +101,6 @@ manual `useState` field validation.
 Use `src/components/ui/` primitives (for example `Table`, `Badge`, `Tabs`,
 `Select`, `Alert`) for standard UI elements instead of raw HTML markup; install
 missing primitives with `npx shadcn@latest add <name>`.
-
-### Use canonical Tailwind v4 class syntax
-
-Prefer Tailwind v4's canonical shorthand over bracketed arbitrary values when a
-built-in scale exists (for example, `bg-destructive/4` instead of
-`bg-destructive/[0.04]`, `bg-primary/8` instead of `bg-primary/[0.08]`).
 
 ## Review
 
