@@ -35,6 +35,14 @@ describe('walkthrough-data helpers', () => {
       maxWords: 5,
     })
     assert.ok(passagesTight.length > passagesDefault.length)
+
+    const passagesShortDuration = resegmentTranscript(INITIAL_MOCK_SEGMENTS, {
+      maxWords: 50,
+      maxChars: 500,
+      maxDuration: 2.5,
+      sentenceAware: false,
+    })
+    assert.ok(passagesShortDuration.length > INITIAL_MOCK_SEGMENTS.length)
   })
 
   it('formats SRT, CSV, and TXT outputs', () => {

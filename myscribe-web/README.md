@@ -20,9 +20,10 @@ pnpm format       # format files with Prettier
 pnpm format:check # verify formatting
 pnpm lint         # run ESLint (--max-warnings 0)
 pnpm typecheck    # run astro check
+pnpm test:unit    # run unit tests for landing helpers
 pnpm build        # build static site + Pagefind index into dist/
 pnpm test:smoke   # verify required routes, internal links, and Pagefind index
-pnpm check        # full gate: format:check, lint, typecheck, build, test:smoke
+pnpm check        # full gate: format:check, lint, typecheck, test:unit, build, test:smoke
 ```
 
 ## Vercel Deployment

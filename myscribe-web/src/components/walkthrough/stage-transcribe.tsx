@@ -18,7 +18,32 @@ interface StageTranscribeProps {
   reducedMotion: boolean
 }
 
-const STREAM_THRESHOLDS = [24, 52, 78, 96] as const
+const SSE_MILESTONES = [
+  {
+    threshold: 0,
+    status: 'queued',
+    percent: 0,
+    note: 'Enqueued on local TranscriptionWorker',
+  },
+  {
+    threshold: 25,
+    status: 'processing',
+    percent: 25,
+    note: 'Loaded faster-whisper (local_files_only)',
+  },
+  {
+    threshold: 65,
+    status: 'processing',
+    percent: 65,
+    note: 'Generating word-level timestamps',
+  },
+  {
+    threshold: 100,
+    status: 'completed',
+    percent: 100,
+    note: 'Transcript and Segments saved to PostgreSQL',
+  },
+] as const
 
 export function StageTranscribe({
   segments,
@@ -142,46 +167,69 @@ export function StageTranscribe({
         </div>
       </div>
 
-      {/* Live streaming Segments */}
+      {/* Live SSE status events & saved Segments on completion */}
       <div className="rounded-lg border border-border bg-background/70 p-3">
         <div className="flex items-center justify-between border-b border-border pb-2 text-xs">
           <span className="font-medium text-foreground">
-            Word-level Segments
+            {isCompleted
+              ? 'Saved Transcript Segments'
+              : 'Live file_status SSE events'}
           </span>
           <span className="text-muted-foreground tabular-nums">
-            {
-              segments.filter(
-                (_, index) => progress >= (STREAM_THRESHOLDS[index] ?? 100),
-              ).length
-            }{' '}
-            of {segments.length} saved
+            {isCompleted
+              ? `${segments.length} Segments saved`
+              : `${progress}% transcribed`}
           </span>
         </div>
 
-        <ul className="mt-2.5 space-y-2">
-          {segments.map((segment, index) => {
-            const visible = progress >= (STREAM_THRESHOLDS[index] ?? 100)
-            return (
+        {isCompleted ? (
+          <ul className="mt-2.5 space-y-2">
+            {segments.map((segment) => (
               <motion.li
                 key={segment.id}
-                initial={false}
-                animate={{
-                  opacity: visible ? 1 : 0.25,
-                  y: visible || reducedMotion ? 0 : 4,
-                }}
-                transition={{ duration: reducedMotion ? 0 : 0.22 }}
+                initial={reducedMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.2 }}
                 className="flex items-start gap-3 rounded-md border border-border/70 bg-card px-3 py-2 text-xs"
               >
                 <span className="shrink-0 pt-0.5 font-medium text-primary tabular-nums">
                   {formatSegmentTime(segment.startSeconds)}
                 </span>
                 <p className="leading-relaxed text-foreground">
-                  {visible ? segment.text : 'Decoding speech frames locally…'}
+                  {segment.text}
                 </p>
               </motion.li>
-            )
-          })}
-        </ul>
+            ))}
+          </ul>
+        ) : (
+          <ul className="mt-2.5 space-y-2">
+            {SSE_MILESTONES.map((event) => {
+              const reached = progress >= event.threshold
+              return (
+                <li
+                  key={event.note}
+                  className={`flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-xs transition-opacity ${
+                    reached
+                      ? 'border-border/80 bg-card opacity-100'
+                      : 'border-border/50 bg-card/50 opacity-40'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
+                      {event.status}
+                    </span>
+                    <span className="truncate text-foreground">
+                      {event.note}
+                    </span>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                    {event.percent}%
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
     </div>
   )

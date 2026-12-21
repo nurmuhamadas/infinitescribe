@@ -20,7 +20,7 @@ interface StageReviewProps {
   onEditingChange: (isEditing: boolean) => void
 }
 
-const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2] as const
+const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
 
 const WAVEFORM_BARS = [
   32, 48, 64, 42, 76, 88, 54, 40, 62, 74, 92, 68, 44, 36, 58, 82, 95, 70, 48,
@@ -36,7 +36,7 @@ export function StageReview({
     segments[0]?.startSeconds ?? 0.4,
   )
   const [isPlaying, setIsPlaying] = useState(false)
-  const [speedIndex, setSpeedIndex] = useState(1) // 1x default
+  const [speedIndex, setSpeedIndex] = useState(2) // 1x default
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftText, setDraftText] = useState('')
 

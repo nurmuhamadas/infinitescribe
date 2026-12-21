@@ -29,7 +29,50 @@ const ALL_FORMATS: readonly { id: ExportFormat; label: string }[] = [
 ]
 
 const MAX_WORDS_PRESETS = [5, 8, 12] as const
+const MAX_DURATION_PRESETS = [4, 10] as const
 const MAX_CHARS_PRESETS = [42, 80] as const
+
+interface OptionPillGroupProps<T extends number> {
+  label: string
+  options: readonly T[]
+  value: T
+  formatLabel?: (option: T) => string
+  onChange: (next: T) => void
+}
+
+function OptionPillGroup<T extends number>({
+  label,
+  options,
+  value,
+  formatLabel,
+  onChange,
+}: OptionPillGroupProps<T>) {
+  return (
+    <div>
+      <span className="block text-[11px] text-muted-foreground">{label}</span>
+      <div className="mt-1 flex gap-1.5">
+        {options.map((option) => {
+          const active = value === option
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(option)}
+              className={`rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                active
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border bg-background text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {formatLabel ? formatLabel(option) : option}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 export function StageExport({ segments }: StageExportProps) {
   const [selectedFormats, setSelectedFormats] = useState<ExportFormat[]>([
@@ -121,61 +164,33 @@ export function StageExport({ segments }: StageExportProps) {
             Re-segmentation rules
           </span>
 
-          <div>
-            <span className="block text-[11px] text-muted-foreground">
-              Max words per passage
-            </span>
-            <div className="mt-1 flex gap-1.5">
-              {MAX_WORDS_PRESETS.map((value) => {
-                const active = options.maxWords === value
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      setOptions((prev) => ({ ...prev, maxWords: value }))
-                    }
-                    className={`rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
-                      active
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border bg-background text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {value}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <OptionPillGroup
+            label="Max words per passage"
+            options={MAX_WORDS_PRESETS}
+            value={options.maxWords as (typeof MAX_WORDS_PRESETS)[number]}
+            onChange={(maxWords) =>
+              setOptions((prev) => ({ ...prev, maxWords }))
+            }
+          />
 
-          <div>
-            <span className="block text-[11px] text-muted-foreground">
-              Max characters
-            </span>
-            <div className="mt-1 flex gap-1.5">
-              {MAX_CHARS_PRESETS.map((value) => {
-                const active = options.maxChars === value
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      setOptions((prev) => ({ ...prev, maxChars: value }))
-                    }
-                    className={`rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
-                      active
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border bg-background text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {value}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <OptionPillGroup
+            label="Max duration"
+            options={MAX_DURATION_PRESETS}
+            value={options.maxDuration as (typeof MAX_DURATION_PRESETS)[number]}
+            formatLabel={(secs) => `${secs}s`}
+            onChange={(maxDuration) =>
+              setOptions((prev) => ({ ...prev, maxDuration }))
+            }
+          />
+
+          <OptionPillGroup
+            label="Max characters"
+            options={MAX_CHARS_PRESETS}
+            value={options.maxChars as (typeof MAX_CHARS_PRESETS)[number]}
+            onChange={(maxChars) =>
+              setOptions((prev) => ({ ...prev, maxChars }))
+            }
+          />
 
           <button
             type="button"
