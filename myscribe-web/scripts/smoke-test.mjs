@@ -6,6 +6,14 @@ const distDir = path.resolve('dist')
 const requiredRoutes = [
   { file: 'index.html', heading: 'Local audio and video transcription' },
   { file: 'docs/index.html', heading: 'Introduction' },
+  {
+    file: 'docs/getting-started/installation/index.html',
+    heading: 'Installation & Local Setup',
+  },
+  {
+    file: 'docs/reference/settings-and-troubleshooting/index.html',
+    heading: 'Settings & Troubleshooting',
+  },
 ]
 
 function collectHtmlFiles(dir) {
@@ -66,7 +74,11 @@ for (const route of requiredRoutes) {
   )
 
   const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)
-  const h1Text = h1Match?.[1]?.replace(/<[^>]+>/g, '').trim() ?? ''
+  const h1Text =
+    h1Match?.[1]
+      ?.replace(/<[^>]+>/g, '')
+      .replaceAll('&amp;', '&')
+      .trim() ?? ''
   assert.ok(
     h1Text.includes(route.heading),
     `Expected <h1> in ${route.file} to include "${route.heading}", got "${h1Text}"`,
