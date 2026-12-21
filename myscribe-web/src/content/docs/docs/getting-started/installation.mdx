@@ -11,14 +11,15 @@ machine.
 
 Install these tools before setting up the repository:
 
-- **Node.js `24.24.0` and `pnpm` `12.28.0`** — pinned in `myscribe-fe/.nvmrc`
-  and `myscribe-fe/package.json`. Run `nvm use` inside `myscribe-fe/`; the
-  preinstall script rejects other Node versions.
-- **Python `3.12` and [`uv`](https://docs.astral.sh/uv/)** — pinned in
-  `myscribe-be/.python-version`. `uv` manages the backend virtual environment
-  and dependencies automatically.
-- **Docker Engine with Compose** — runs PostgreSQL 18 from
-  `myscribe-be/compose.yaml`. A host PostgreSQL installation is not required.
+- **[Node.js `24.24.0`](https://nodejs.org/) and `pnpm` `12.28.0`** — pinned in
+  `myscribe-fe/.nvmrc` and `myscribe-fe/package.json`. Run `nvm use` inside
+  `myscribe-fe/`; the preinstall script rejects other Node versions.
+- **[Python `3.12`](https://www.python.org/downloads/) and
+  [`uv`](https://docs.astral.sh/uv/)** — pinned in `myscribe-be/.python-version`.
+  `uv` manages the backend virtual environment and dependencies automatically.
+- **[Docker Engine with Compose](https://docs.docker.com/engine/install/)** —
+  runs PostgreSQL 18 from `myscribe-be/compose.yaml`. A host PostgreSQL
+  installation is not required.
 - **`ffmpeg` and `ffprobe`** — required on the backend host to validate and
   decode uploaded audio and video **Files**. See
   [Install `ffmpeg` and `ffprobe`](/docs/reference/settings-and-troubleshooting/#ffmpeg-and-ffprobe)
@@ -29,7 +30,8 @@ Install these tools before setting up the repository:
 
 ## Environment setup
 
-Clone the repository and copy the example environment files:
+Clone the [repository](https://github.com/nurmuhamadas/myscribe) and copy the
+example environment files:
 
 ```bash
 git clone https://github.com/nurmuhamadas/myscribe.git
