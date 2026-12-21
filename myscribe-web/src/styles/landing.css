@@ -1,0 +1,106 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource-variable/instrument-sans';
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  /* Studio Paper & Cobalt Ink — Light */
+  --background: oklch(0.982 0.004 264);
+  --foreground: oklch(0.21 0.02 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 262);
+  --primary: oklch(0.495 0.195 262.5);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.008 264);
+  --secondary-foreground: oklch(0.25 0.02 262);
+  --muted: oklch(0.955 0.007 264);
+  --muted-foreground: oklch(0.51 0.024 262);
+  --accent: oklch(0.95 0.014 262);
+  --accent-foreground: oklch(0.21 0.02 262);
+  --destructive: oklch(0.545 0.195 23.5);
+  --border: oklch(0.922 0.009 264);
+  --input: oklch(0.905 0.011 264);
+  --ring: oklch(0.495 0.195 262.5);
+  --radius: 0.5rem;
+}
+
+:root[data-theme='dark'],
+.dark {
+  /* Studio Paper & Cobalt Ink — Dark */
+  --background: oklch(0.17 0.014 262);
+  --foreground: oklch(0.965 0.006 264);
+  --card: oklch(0.215 0.017 262);
+  --card-foreground: oklch(0.965 0.006 264);
+  --popover: oklch(0.215 0.017 262);
+  --popover-foreground: oklch(0.965 0.006 264);
+  --primary: oklch(0.66 0.175 262);
+  --primary-foreground: oklch(0.16 0.015 262);
+  --secondary: oklch(0.265 0.018 262);
+  --secondary-foreground: oklch(0.965 0.006 264);
+  --muted: oklch(0.255 0.017 262);
+  --muted-foreground: oklch(0.68 0.024 262);
+  --accent: oklch(0.275 0.024 262);
+  --accent-foreground: oklch(0.965 0.006 264);
+  --destructive: oklch(0.64 0.195 23.5);
+  --border: oklch(0.3 0.02 262);
+  --input: oklch(0.32 0.02 262);
+  --ring: oklch(0.66 0.175 262);
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Variable', sans-serif;
+  --font-heading: 'Instrument Sans Variable', sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

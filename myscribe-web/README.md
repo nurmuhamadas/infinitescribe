@@ -1,0 +1,34 @@
+# myscribe-web
+
+Public landing page (`/`) and searchable Starlight documentation (`/docs`) for
+MyScribe. Built as a standalone static site so it can deploy independently of
+the local `myscribe-fe` application.
+
+## Prerequisites
+
+- **Node.js `24.24.0` and pnpm `12.28.0`** (pinned in `.nvmrc` and
+  `package.json`).
+
+## Commands
+
+Run from `myscribe-web/`:
+
+```bash
+pnpm install      # install dependencies
+pnpm dev          # start local dev server
+pnpm format       # format files with Prettier
+pnpm format:check # verify formatting
+pnpm lint         # run ESLint (--max-warnings 0)
+pnpm typecheck    # run astro check
+pnpm build        # build static site + Pagefind index into dist/
+pnpm test:smoke   # verify required routes, internal links, and Pagefind index
+pnpm check        # full gate: format:check, lint, typecheck, build, test:smoke
+```
+
+## Vercel Deployment
+
+Create a Vercel project targeting this repository with:
+
+- **Framework Preset:** Astro
+- **Root Directory:** `myscribe-web`
+- **Output Directory:** `dist` (default)

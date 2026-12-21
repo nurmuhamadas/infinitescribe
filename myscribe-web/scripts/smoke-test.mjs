@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import path from 'node:path'
+
+const distDir = path.resolve('dist')
+const requiredRoutes = [
+  { file: 'index.html', heading: 'Local audio and video transcription' },
+  { file: 'docs/index.html', heading: 'Introduction' },
+]
+
+function collectHtmlFiles(dir) {
+  const results = []
+  for (const entry of readdirSync(dir)) {
+    const fullPath = path.join(dir, entry)
+    if (statSync(fullPath).isDirectory()) {
+      results.push(...collectHtmlFiles(fullPath))
+    } else if (entry.endsWith('.html')) {
+      results.push(fullPath)
+    }
+  }
+  return results
+}
+
+function resolveInternalTarget(rawHref) {
+  const cleanHref = rawHref.split('#')[0].split('?')[0]
+  if (!cleanHref || !cleanHref.startsWith('/')) return null
+
+  const normalized = cleanHref.slice(1)
+  if (!normalized) {
+    return path.join(distDir, 'index.html')
+  }
+
+  const directPath = path.join(distDir, normalized)
+  if (existsSync(directPath) && statSync(directPath).isFile()) {
+    return directPath
+  }
+
+  const indexPath = path.join(directPath, 'index.html')
+  if (existsSync(indexPath) && statSync(indexPath).isFile()) {
+    return indexPath
+  }
+
+  return null
+}
+
+assert.ok(existsSync(distDir), `Build output directory not found: ${distDir}`)
+
+for (const route of requiredRoutes) {
+  const filePath = path.join(distDir, route.file)
+  assert.ok(existsSync(filePath), `Missing generated route: ${route.file}`)
+
+  const html = readFileSync(filePath, 'utf8')
+  const titleMatch = html.match(/<title>([^<]+)<\/title>/i)
+  assert.ok(
+    titleMatch?.[1]?.trim(),
+    `Missing non-empty <title> in ${route.file}`,
+  )
+
+  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)
+  const h1Text = h1Match?.[1]?.replace(/<[^>]+>/g, '').trim() ?? ''
+  assert.ok(
+    h1Text.includes(route.heading),
+    `Expected <h1> in ${route.file} to include "${route.heading}", got "${h1Text}"`,
+  )
+}
+
+const htmlFiles = collectHtmlFiles(distDir)
+const brokenLinks = []
+
+for (const htmlFile of htmlFiles) {
+  const html = readFileSync(htmlFile, 'utf8')
+  const hrefMatches = html.matchAll(/\shref="(\/[^"]*)"/g)
+
+  for (const match of hrefMatches) {
+    const rawHref = match[1]
+    if (rawHref.startsWith('/_astro/') || rawHref.startsWith('/pagefind/')) {
+      continue
+    }
+    if (!resolveInternalTarget(rawHref)) {
+      brokenLinks.push(`${path.relative(distDir, htmlFile)} -> ${rawHref}`)
+    }
+  }
+}
+
+assert.deepEqual(
+  brokenLinks,
+  [],
+  `Broken internal links detected:\n${brokenLinks.join('\n')}`,
+)
+
+const pagefindDir = path.join(distDir, 'pagefind')
+assert.ok(
+  existsSync(path.join(pagefindDir, 'pagefind.js')),
+  'Missing Pagefind bundle: dist/pagefind/pagefind.js',
+)
+assert.ok(
+  existsSync(path.join(pagefindDir, 'pagefind-entry.json')),
+  'Missing Pagefind index metadata: dist/pagefind/pagefind-entry.json',
+)
+
+console.log(
+  `Smoke test passed: ${requiredRoutes.length} required routes, ${htmlFiles.length} HTML files checked, Pagefind index present.`,
+)
