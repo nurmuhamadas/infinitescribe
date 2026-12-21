@@ -135,6 +135,18 @@ assert.ok(
   'Missing Pagefind index metadata: dist/pagefind/pagefind-entry.json',
 )
 
+const landingHtml = readFileSync(path.join(distDir, 'index.html'), 'utf8')
+assert.ok(
+  landingHtml.includes('id="walkthrough"'),
+  'Expected landing page to render the #walkthrough section',
+)
+for (const stageId of ['upload', 'transcribe', 'review', 'export']) {
+  assert.ok(
+    landingHtml.includes(`id="walkthrough-tab-${stageId}"`),
+    `Expected landing page to render walkthrough tab for stage "${stageId}"`,
+  )
+}
+
 console.log(
   `Smoke test passed: ${requiredRoutes.length} required routes, ${htmlFiles.length} HTML files checked, Pagefind index present.`,
 )
