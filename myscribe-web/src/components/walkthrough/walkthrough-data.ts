@@ -50,7 +50,7 @@ export const WALKTHROUGH_STAGES: readonly WalkthroughStage[] = [
     shortLabel: 'Transcribe',
     title: 'Watch offline transcription stream in real time',
     description:
-      'MyScribe runs faster-whisper locally on CUDA GPU or CPU with zero external uploads, pushing live progress percentages over Server-Sent Events as Segments are generated.',
+      'MyScribe runs faster-whisper locally on CUDA GPU or CPU with zero external uploads, pushing live status and progress over Server-Sent Events until the Transcript is saved.',
     docHref: '/docs/guides/transcription-models-and-languages/',
     docLabel: 'Transcription Models guide',
   },
@@ -84,7 +84,6 @@ export const MOCK_FILE = {
   sizeLabel: '18.4 MB',
   durationSeconds: 18.6,
   model: 'large-v3-turbo',
-  language: 'English (en)',
 } as const
 
 export const INITIAL_MOCK_SEGMENTS: readonly MockSegment[] = [

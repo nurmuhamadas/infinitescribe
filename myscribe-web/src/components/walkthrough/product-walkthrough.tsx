@@ -28,6 +28,13 @@ import {
 const AUTOPLAY_INTERVAL_MS = 6000
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)'
 
+function isDesktopViewport(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia(DESKTOP_MEDIA_QUERY).matches
+  )
+}
+
 export function ProductWalkthrough() {
   const prefersReducedMotion = useReducedMotion() ?? false
   const runwayRef = useRef<HTMLDivElement | null>(null)
@@ -72,10 +79,7 @@ export function ProductWalkthrough() {
     ) {
       return
     }
-    if (
-      typeof window === 'undefined' ||
-      !window.matchMedia(DESKTOP_MEDIA_QUERY).matches
-    ) {
+    if (!isDesktopViewport()) {
       return
     }
 
@@ -90,13 +94,8 @@ export function ProductWalkthrough() {
       Math.max(0, Math.floor(latest * WALKTHROUGH_STAGES.length)),
     )
 
-    setActiveIndex((current) => {
-      if (current !== nextIndex) {
-        setIsAutoPlaying(false)
-        return nextIndex
-      }
-      return current
-    })
+    setIsAutoPlaying(false)
+    setActiveIndex(nextIndex)
   })
 
   useEffect(() => {
@@ -113,12 +112,7 @@ export function ProductWalkthrough() {
       setActiveIndex(index)
       setIsAutoPlaying(false)
 
-      if (
-        prefersReducedMotion ||
-        typeof window === 'undefined' ||
-        !runwayRef.current ||
-        !window.matchMedia(DESKTOP_MEDIA_QUERY).matches
-      ) {
+      if (prefersReducedMotion || !runwayRef.current || !isDesktopViewport()) {
         return
       }
 
