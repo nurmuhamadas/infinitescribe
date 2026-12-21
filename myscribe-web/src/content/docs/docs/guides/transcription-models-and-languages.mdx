@@ -47,8 +47,9 @@ MyScribe loads **Transcription Models** with `device="auto"` and
 
 - When CTranslate2 detects one or more CUDA devices, transcription runs on your
   NVIDIA GPU.
-- When no CUDA device is available (including macOS), transcription runs on CPU
-  using `int8` quantization.
+- When no CUDA device is available (including macOS), CTranslate2 falls back to
+  CPU using its `default` compute type. Explicit `int8` quantization is used
+  when recovering from a CUDA out-of-memory error (see below).
 
 ### Automatic CUDA out-of-memory fallback
 

@@ -58,11 +58,10 @@ with trimmed, non-empty text and marks the **Segment** with an **Edited** badge
 (`is_edited: true`).
 
 :::note[How edits affect export timing]
-When you export a **Transcript**, unedited **Segments** use the exact
-word-level timestamps produced by `faster-whisper`. After a **Segment** is
-edited, its words may no longer match the original tokens, so export
-re-segmentation evenly interpolates word timestamps by character length across
-that **Segment**'s time range.
+Editing a **Segment** switches its export timing from stored word-level
+timestamps to interpolated timings. See
+[Unedited vs. edited Segments](/docs/guides/export-and-resegmentation/#unedited-vs-edited-segments)
+for details.
 :::
 
 When your **Transcript** is ready, continue to
