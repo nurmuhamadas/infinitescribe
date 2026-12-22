@@ -1,11 +1,9 @@
 import { MotionConfig } from 'motion/react'
 import { useRef } from 'react'
 
+import { GITHUB_URL, INSTALLATION_HREF } from '../../lib/site-links'
 import { AcousticCanvas } from './acoustic-canvas'
 import { HeroVisualFrame } from './hero-visual-frame'
-
-const GITHUB_URL = 'https://github.com/nurmuhamadas/myscribe'
-const INSTALLATION_HREF = '/docs/getting-started/installation/'
 
 export function LandingHero() {
   const sectionRef = useRef<HTMLElement | null>(null)

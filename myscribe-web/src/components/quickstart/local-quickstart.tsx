@@ -6,9 +6,8 @@ import {
 } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 
+import { INSTALLATION_HREF } from '../../lib/site-links'
 import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
-
-const INSTALLATION_HREF = '/docs/getting-started/installation/'
 
 export function LocalQuickstart() {
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -64,7 +63,7 @@ export function LocalQuickstart() {
             className="flex flex-wrap items-center gap-2.5"
           >
             {QUICKSTART_BADGES.map((badge) => {
-              const isLicense = badge.code === 'MIT'
+              const isLicense = badge.kind === 'license'
               return (
                 <li
                   key={badge.id}
