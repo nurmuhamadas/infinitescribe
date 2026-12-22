@@ -105,15 +105,15 @@ export function ExportDemo() {
                         sentenceAware: !current.sentenceAware,
                       }))
                     }
-                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none ${
                       options.sentenceAware ? 'bg-primary' : 'bg-input'
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`inline-block size-4 rounded-full bg-card shadow-sm transition-transform motion-reduce:transition-none ${
+                      className={`inline-block size-5 rounded-full bg-card shadow-sm transition-transform motion-reduce:transition-none ${
                         options.sentenceAware
-                          ? 'translate-x-4.5'
+                          ? 'translate-x-5.5'
                           : 'translate-x-0.5'
                       }`}
                     />
@@ -131,7 +131,7 @@ export function ExportDemo() {
                 type="button"
                 onClick={() => setOptions(DEFAULT_DEMO_OPTIONS)}
                 disabled={isDefault}
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-45"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-45"
               >
                 <ArrowCounterClockwiseIcon
                   className="size-4"

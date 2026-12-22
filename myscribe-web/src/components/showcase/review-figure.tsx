@@ -154,7 +154,7 @@ export function ReviewFigure() {
                 type="button"
                 aria-pressed={speed === option}
                 onClick={() => setSpeed(option)}
-                className={`rounded-sm px-2 py-0.5 text-xs tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                className={`inline-flex min-h-8 min-w-9 items-center justify-center rounded-sm px-2.5 py-1 text-xs tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
                   speed === option
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -189,7 +189,7 @@ export function ReviewFigure() {
                 type="button"
                 onClick={() => seekTo(segment)}
                 aria-label={`Play from ${formatClock(segment.start)}`}
-                className={`h-fit rounded-sm text-xs tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                className={`inline-flex h-fit min-h-7 items-center rounded-sm px-1 text-xs tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
                   isActive
                     ? 'font-medium text-primary'
                     : 'text-muted-foreground'
@@ -217,7 +217,7 @@ export function ReviewFigure() {
                       type="button"
                       onClick={saveEdit}
                       disabled={!draft.trim()}
-                      className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+                      className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
                     >
                       <CheckIcon className="size-3.5" aria-hidden="true" />
                       Save
@@ -225,7 +225,7 @@ export function ReviewFigure() {
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="inline-flex h-9 items-center rounded-md px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       Cancel
                     </button>
@@ -248,7 +248,7 @@ export function ReviewFigure() {
                     type="button"
                     onClick={() => startEditing(segment)}
                     aria-label={`Edit Segment at ${formatClock(segment.start)}`}
-                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     <PencilSimpleIcon className="size-4" aria-hidden="true" />
                   </button>

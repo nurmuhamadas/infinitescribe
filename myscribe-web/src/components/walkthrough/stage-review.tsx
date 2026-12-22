@@ -78,11 +78,6 @@ export function StageReview({
     setIsPlaying(true)
   }
 
-  function handleScrubBar(index: number) {
-    const ratio = index / Math.max(1, WAVEFORM_BARS.length - 1)
-    setCurrentTime(Number((ratio * MOCK_FILE.durationSeconds).toFixed(1)))
-  }
-
   function handleStartEdit(segment: MockSegment) {
     setEditingId(segment.id)
     setDraftText(segment.text)
@@ -145,33 +140,37 @@ export function StageReview({
             </div>
 
             {/* Interactive waveform scrubber */}
-            <div
-              className="mt-2 flex h-7 items-end gap-0.5"
-              role="group"
-              aria-label="Audio timeline scrubber"
-            >
-              {WAVEFORM_BARS.map((height, index) => {
-                const barRatio = index / Math.max(1, WAVEFORM_BARS.length - 1)
-                const isPlayed = barRatio <= progressRatio
-                return (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={() => handleScrubBar(index)}
-                    aria-label={`Seek to ${Math.round(barRatio * 100)}%`}
-                    className="group flex h-full flex-1 items-end focus-visible:outline-none"
-                  >
+            <div className="relative mt-2 h-8 rounded-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-card">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none flex h-full items-end gap-0.5 py-0.5"
+              >
+                {WAVEFORM_BARS.map((height, index) => {
+                  const barRatio = index / Math.max(1, WAVEFORM_BARS.length - 1)
+                  const isPlayed = barRatio <= progressRatio
+                  return (
                     <span
+                      key={index}
                       style={{ height: `${height}%` }}
-                      className={`block w-full rounded-xs transition-colors ${
-                        isPlayed
-                          ? 'bg-primary'
-                          : 'bg-border group-hover:bg-muted-foreground/60'
+                      className={`block flex-1 rounded-xs transition-colors ${
+                        isPlayed ? 'bg-primary' : 'bg-border'
                       }`}
                     />
-                  </button>
-                )
-              })}
+                  )
+                })}
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={MOCK_FILE.durationSeconds}
+                step={0.1}
+                value={Number(currentTime.toFixed(1))}
+                onChange={(event) => setCurrentTime(Number(event.target.value))}
+                aria-label="Audio timeline scrubber"
+                aria-valuetext={`${formatPlayerTime(currentTime)} of ${formatPlayerTime(MOCK_FILE.durationSeconds)}`}
+                data-waveform-slider="true"
+                className="absolute inset-0 h-full w-full cursor-pointer touch-none appearance-none opacity-0 focus-visible:outline-none"
+              />
             </div>
           </div>
 
@@ -181,7 +180,7 @@ export function StageReview({
               setSpeedIndex((idx) => (idx + 1) % SPEED_OPTIONS.length)
             }
             aria-label={`Playback speed ${playbackSpeed}x. Click to change.`}
-            className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground tabular-nums transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="inline-flex min-h-9 min-w-11 shrink-0 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground tabular-nums transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {playbackSpeed}×
           </button>
@@ -218,7 +217,7 @@ export function StageReview({
                     type="button"
                     onClick={() => handleSeekToSegment(segment)}
                     aria-label={`Seek to Segment starting at ${formatSegmentTime(segment.startSeconds)}`}
-                    className={`shrink-0 rounded px-1.5 py-0.5 font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                    className={`inline-flex min-h-7 shrink-0 items-center rounded px-1.5 py-0.5 font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
                       isActive
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted text-muted-foreground hover:bg-primary/12 hover:text-primary'
@@ -254,7 +253,7 @@ export function StageReview({
                             <button
                               type="button"
                               onClick={handleCancelEdit}
-                              className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                              className="inline-flex min-h-8 items-center gap-1 rounded border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                             >
                               <XIcon className="size-3" aria-hidden="true" />
                               Cancel
@@ -263,7 +262,7 @@ export function StageReview({
                               type="button"
                               onClick={() => handleSaveEdit(segment.id)}
                               disabled={!draftText.trim()}
-                              className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+                              className="inline-flex min-h-8 items-center gap-1 rounded bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
                             >
                               <CheckIcon
                                 className="size-3"
@@ -293,7 +292,7 @@ export function StageReview({
                             type="button"
                             onClick={() => handleStartEdit(segment)}
                             aria-label={`Edit Segment ${formatSegmentTime(segment.startSeconds)}`}
-                            className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            className="inline-flex size-9 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                           >
                             <PencilSimpleIcon
                               className="size-3.5"
