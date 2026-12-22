@@ -18,6 +18,7 @@
     type AcousticCanvasBudget,
     type AcousticParticle,
   } from './acoustic-field'
+  import { scheduleHeroIdle } from './schedule-hero-idle'
 
   interface CobaltPalette {
     wavePrimary: string
@@ -257,14 +258,20 @@
       startOrDrawStatic()
     }
 
-    function handleVisibilityChange() {
-      isPageVisible = !document.hidden
-      if (canAnimate() && rafId === null) {
-        lastRenderTimestamp = 0
-        rafId = window.requestAnimationFrame(tick)
-      } else if (!isPageVisible) {
+    function syncLoop() {
+      if (canAnimate()) {
+        if (rafId === null) {
+          lastRenderTimestamp = 0
+          rafId = window.requestAnimationFrame(tick)
+        }
+      } else {
         stopLoop()
       }
+    }
+
+    function handleVisibilityChange() {
+      isPageVisible = !document.hidden
+      syncLoop()
     }
 
     syncSize()
@@ -283,12 +290,7 @@
       (entries) => {
         const entry = entries[0]
         isVisible = entry?.isIntersecting ?? true
-        if (canAnimate() && rafId === null) {
-          lastRenderTimestamp = 0
-          rafId = window.requestAnimationFrame(tick)
-        } else if (!isVisible) {
-          stopLoop()
-        }
+        syncLoop()
       },
       { threshold: 0.01 },
     )
@@ -314,27 +316,5 @@
     reducedMotionQuery.addEventListener('change', handleReducedMotionChange)
   }
 
-  function scheduleIdleInit() {
-    const start = () => {
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(initAcousticCanvas, { timeout: 1500 })
-      } else {
-        globalThis.setTimeout(initAcousticCanvas, 120)
-      }
-    }
-
-    if (document.readyState === 'complete') {
-      window.requestAnimationFrame(start)
-    } else {
-      window.addEventListener(
-        'load',
-        () => {
-          window.requestAnimationFrame(start)
-        },
-        { once: true },
-      )
-    }
-  }
-
-  scheduleIdleInit()
+  scheduleHeroIdle(initAcousticCanvas, true)
 </script>

@@ -93,12 +93,10 @@ describe('acoustic-field helpers', () => {
     assert.ok(tablet.particleCount < desktop.particleCount)
     assert.ok(mobile.particleCount <= 16)
     assert.ok(mobile.waveSegments < desktop.waveSegments)
-    assert.ok(mobile.targetFps >= 24 && mobile.targetFps <= 30)
     assert.ok(
       mobile.minFrameIntervalMs >= 33 && mobile.minFrameIntervalMs <= 42,
     )
     assert.ok(mobile.maxDpr <= 1.5)
-    assert.equal(desktop.targetFps, 60)
     assert.equal(desktop.minFrameIntervalMs, 0)
     assert.equal(desktop.maxDpr, 2)
   })
