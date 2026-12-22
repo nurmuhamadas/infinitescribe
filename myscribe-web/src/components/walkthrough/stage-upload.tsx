@@ -21,7 +21,8 @@ const INPUT_MODES = ['upload', 'record'] as const
 export function StageUpload({ reducedMotion }: StageUploadProps) {
   const baseId = useId()
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const [inputMode, setInputMode] = useState<'upload' | 'record'>('upload')
+  const [inputMode, setInputMode] =
+    useState<(typeof INPUT_MODES)[number]>('upload')
   const [selectedModel, setSelectedModel] =
     useState<(typeof MODELS)[number]>('large-v3-turbo')
   const [selectedLanguage, setSelectedLanguage] = useState<'en' | 'id'>('en')

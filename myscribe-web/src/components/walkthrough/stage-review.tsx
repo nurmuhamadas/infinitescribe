@@ -140,7 +140,7 @@ export function StageReview({
             </div>
 
             {/* Interactive waveform scrubber */}
-            <div className="relative mt-2 h-8 rounded-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-card">
+            <div className="relative mt-2 h-8 rounded-sm has-focus-visible:ring-2 has-focus-visible:ring-ring/50 has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-card">
               <div
                 aria-hidden="true"
                 className="pointer-events-none flex h-full items-end gap-0.5 py-0.5"
