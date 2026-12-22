@@ -2,7 +2,15 @@
 import '../styles/landing.css'
 
 import cobaltWaveform from '../assets/cobalt-waveform.svg?raw'
+import SeoMeta from '../components/seo-meta.astro'
 import { ThemeToggle } from '../components/theme-toggle'
+import {
+  buildLandingJsonLd,
+  canonicalUrl,
+  SITE_NAME,
+  SITEMAP_PATH,
+} from '../lib/seo'
+import { GITHUB_URL } from '../lib/site-links'
 
 interface Props {
   title: string
@@ -10,7 +18,8 @@ interface Props {
 }
 
 const { title, description } = Astro.props
-const githubUrl = 'https://github.com/nurmuhamadas/myscribe'
+const pageUrl = canonicalUrl(Astro.url.pathname)
+const schemas = buildLandingJsonLd()
 ---
 
 <!doctype html>
@@ -19,8 +28,18 @@ const githubUrl = 'https://github.com/nurmuhamadas/myscribe'
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <link rel="sitemap" href={SITEMAP_PATH} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="en" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
+    <SeoMeta title={title} description={description} schemas={schemas} />
     <script is:inline>
       ;(() => {
         const stored = window.localStorage.getItem('starlight-theme')
@@ -60,7 +79,7 @@ const githubUrl = 'https://github.com/nurmuhamadas/myscribe'
             Docs
           </a>
           <a
-            href={githubUrl}
+            href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
             class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex h-8 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
@@ -84,7 +103,7 @@ const githubUrl = 'https://github.com/nurmuhamadas/myscribe'
             Documentation
           </a>
           <a
-            href={githubUrl}
+            href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
             class="hover:text-foreground transition-colors"

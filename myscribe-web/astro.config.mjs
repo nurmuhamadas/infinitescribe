@@ -3,8 +3,11 @@ import starlight from '@astrojs/starlight'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
 
+import { SITE_URL, STARLIGHT_SIDEBAR } from './src/lib/site-config.ts'
+import { GITHUB_URL } from './src/lib/site-links.ts'
+
 export default defineConfig({
-  site: 'https://myscribe.dev',
+  site: SITE_URL,
   integrations: [
     starlight({
       title: 'MyScribe Docs',
@@ -13,55 +16,15 @@ export default defineConfig({
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/nurmuhamadas/myscribe',
+          href: GITHUB_URL,
         },
       ],
       customCss: ['./src/styles/docs.css'],
       components: {
+        Head: './src/components/starlight/Head.astro',
         SiteTitle: './src/components/starlight/SiteTitle.astro',
       },
-      sidebar: [
-        {
-          label: 'Getting Started',
-          items: [
-            { label: 'Introduction', slug: 'docs' },
-            {
-              label: 'Installation & Local Setup',
-              slug: 'docs/getting-started/installation',
-            },
-          ],
-        },
-        {
-          label: 'Guides',
-          items: [
-            {
-              label: 'Projects & Folders',
-              slug: 'docs/guides/projects-and-folders',
-            },
-            {
-              label: 'Transcription Models & Languages',
-              slug: 'docs/guides/transcription-models-and-languages',
-            },
-            {
-              label: 'Reviewing & Editing Transcripts',
-              slug: 'docs/guides/reviewing-and-editing-transcripts',
-            },
-            {
-              label: 'Export & Re-segmentation',
-              slug: 'docs/guides/export-and-resegmentation',
-            },
-          ],
-        },
-        {
-          label: 'Reference',
-          items: [
-            {
-              label: 'Settings & Troubleshooting',
-              slug: 'docs/reference/settings-and-troubleshooting',
-            },
-          ],
-        },
-      ],
+      sidebar: STARLIGHT_SIDEBAR,
       pagefind: true,
     }),
     react(),

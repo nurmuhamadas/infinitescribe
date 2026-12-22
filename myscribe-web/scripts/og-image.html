@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Instrument Sans Variable';
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: block;
+        src: url('../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2')
+          format('woff2');
+      }
+
+      @font-face {
+        font-family: 'IBM Plex Sans Variable';
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: block;
+        src: url('../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2')
+          format('woff2');
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #f8f9fc;
+        color: #141926;
+        font-family: 'IBM Plex Sans Variable', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .canvas {
+        display: grid;
+        grid-template-columns: 690px 510px;
+        width: 1200px;
+        height: 630px;
+      }
+
+      /* Left — Studio Paper editorial column */
+      .editorial {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 60px 56px 56px 64px;
+        background: #f8f9fc;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .brand-name {
+        font-family: 'Instrument Sans Variable', sans-serif;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        color: #141926;
+      }
+
+      .copy {
+        max-width: 560px;
+      }
+
+      h1 {
+        font-family: 'Instrument Sans Variable', sans-serif;
+        font-size: 62px;
+        font-weight: 700;
+        line-height: 1.03;
+        letter-spacing: -0.036em;
+        color: #141926;
+        margin-bottom: 24px;
+      }
+
+      .lead {
+        font-size: 23px;
+        font-weight: 400;
+        line-height: 1.42;
+        color: #4f5870;
+        max-width: 470px;
+      }
+
+      .meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 22px;
+        border-top: 1px solid #e1e5ef;
+        font-size: 18px;
+        font-weight: 500;
+        color: #5c657d;
+      }
+
+      .meta-domain {
+        color: #141926;
+        letter-spacing: -0.01em;
+      }
+
+      /* Right — Solid Cobalt Ink surface holding the real product artifact */
+      .artifact-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        padding: 48px 0 48px 44px;
+        background: #2b53d6;
+        overflow: hidden;
+      }
+
+      .sheet {
+        width: 100%;
+        background: #ffffff;
+        border-radius: 14px 0 0 14px;
+        padding: 28px 32px 28px 28px;
+        border: 1px solid rgba(20, 25, 38, 0.08);
+        border-right: none;
+      }
+
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #e8ebf2;
+        margin-bottom: 18px;
+      }
+
+      .file-name {
+        font-family: 'Instrument Sans Variable', sans-serif;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: #141926;
+      }
+
+      .format-label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #5c657d;
+      }
+
+      .scrubber {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+
+      .play-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        background: #2b53d6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .wave-row {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 26px;
+        flex: 1;
+      }
+
+      .w {
+        width: 3px;
+        border-radius: 999px;
+        background: #d5dceb;
+      }
+
+      .w.played {
+        background: #2b53d6;
+      }
+
+      .segments {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .segment {
+        display: grid;
+        grid-template-columns: 52px 1fr;
+        gap: 14px;
+        padding: 13px 16px 13px 14px;
+        border-radius: 8px;
+        border-left: 3px solid transparent;
+      }
+
+      .segment.active {
+        background: #eef2fd;
+        border-left-color: #2b53d6;
+        border-radius: 2px 8px 8px 2px;
+      }
+
+      .ts {
+        font-size: 15px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: #707991;
+        padding-top: 2px;
+      }
+
+      .segment.active .ts {
+        color: #2b53d6;
+        font-weight: 600;
+      }
+
+      .seg-text {
+        font-size: 17px;
+        line-height: 1.42;
+        color: #3a4257;
+      }
+
+      .segment.active .seg-text {
+        color: #141926;
+        font-weight: 500;
+      }
+
+      .word-focus {
+        background: #d8e2fb;
+        border-radius: 3px;
+        padding: 0 2px;
+      }
+
+      .sheet-foot {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid #e8ebf2;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #5c657d;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="canvas">
+      <section class="editorial">
+        <div class="brand">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 32 32"
+            width="38"
+            height="38"
+            fill="none"
+          >
+            <rect width="32" height="32" rx="7" fill="#2b53d6" />
+            <g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
+              <line x1="8" y1="13" x2="8" y2="19" />
+              <line x1="12" y1="9" x2="12" y2="23" />
+              <line x1="16" y1="11.5" x2="16" y2="20.5" />
+              <line x1="20" y1="7.5" x2="20" y2="24.5" />
+              <line x1="24" y1="13" x2="24" y2="19" />
+            </g>
+          </svg>
+          <span class="brand-name">MyScribe</span>
+        </div>
+
+        <div class="copy">
+          <h1>Unlimited offline transcription, on your own machine.</h1>
+          <p class="lead">
+            Turn audio and video recordings into editable, timestamped
+            transcripts with faster-whisper.
+          </p>
+        </div>
+
+        <div class="meta">
+          <span class="meta-domain">myscribe.nurmuhamadas.dev</span>
+          <span>Open source, MIT license</span>
+        </div>
+      </section>
+
+      <section class="artifact-stage" aria-hidden="true">
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="file-name">interview-04.wav</span>
+            <span class="format-label">SRT, CSV, TXT</span>
+          </div>
+
+          <div class="scrubber">
+            <div class="play-btn">
+              <svg
+                width="10"
+                height="12"
+                viewBox="0 0 10 12"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path d="M1.5 1.2L8.8 6L1.5 10.8V1.2Z" fill="#ffffff" />
+              </svg>
+            </div>
+            <div class="wave-row">
+              <div class="w played" style="height: 8px"></div>
+              <div class="w played" style="height: 16px"></div>
+              <div class="w played" style="height: 12px"></div>
+              <div class="w played" style="height: 22px"></div>
+              <div class="w played" style="height: 14px"></div>
+              <div class="w played" style="height: 20px"></div>
+              <div class="w played" style="height: 10px"></div>
+              <div class="w played" style="height: 24px"></div>
+              <div class="w played" style="height: 18px"></div>
+              <div class="w played" style="height: 11px"></div>
+              <div class="w played" style="height: 15px"></div>
+              <div class="w played" style="height: 21px"></div>
+              <div class="w played" style="height: 13px"></div>
+              <div class="w played" style="height: 9px"></div>
+              <div class="w played" style="height: 19px"></div>
+              <div class="w played" style="height: 23px"></div>
+              <div class="w played" style="height: 16px"></div>
+              <div class="w played" style="height: 12px"></div>
+              <div class="w played" style="height: 20px"></div>
+              <div class="w played" style="height: 14px"></div>
+              <div class="w" style="height: 9px"></div>
+              <div class="w" style="height: 17px"></div>
+              <div class="w" style="height: 24px"></div>
+              <div class="w" style="height: 15px"></div>
+              <div class="w" style="height: 11px"></div>
+              <div class="w" style="height: 21px"></div>
+              <div class="w" style="height: 18px"></div>
+              <div class="w" style="height: 12px"></div>
+              <div class="w" style="height: 15px"></div>
+              <div class="w" style="height: 10px"></div>
+              <div class="w" style="height: 19px"></div>
+              <div class="w" style="height: 13px"></div>
+              <div class="w" style="height: 8px"></div>
+              <div class="w" style="height: 16px"></div>
+              <div class="w" style="height: 22px"></div>
+              <div class="w" style="height: 14px"></div>
+              <div class="w" style="height: 10px"></div>
+              <div class="w" style="height: 18px"></div>
+              <div class="w" style="height: 12px"></div>
+              <div class="w" style="height: 7px"></div>
+              <div class="w" style="height: 14px"></div>
+              <div class="w" style="height: 11px"></div>
+              <div class="w" style="height: 16px"></div>
+              <div class="w" style="height: 9px"></div>
+            </div>
+          </div>
+
+          <div class="segments">
+            <div class="segment">
+              <span class="ts">00:04</span>
+              <p class="seg-text">
+                Let's review the wording before exporting the transcript.
+              </p>
+            </div>
+            <div class="segment active">
+              <span class="ts">00:09</span>
+              <p class="seg-text">
+                Every recording stays
+                <span class="word-focus">offline</span> right on this machine.
+              </p>
+            </div>
+            <div class="segment">
+              <span class="ts">00:14</span>
+              <p class="seg-text">
+                Click any timestamp to seek, edit inline, and re-segment.
+              </p>
+            </div>
+          </div>
+
+          <div class="sheet-foot">
+            <span>English &amp; Indonesian</span>
+            <span>CUDA or CPU</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

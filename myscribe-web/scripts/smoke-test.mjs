@@ -3,37 +3,120 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 const distDir = path.resolve('dist')
+const SITE_ORIGIN = 'https://myscribe.nurmuhamadas.dev'
+const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.png`
+
 const requiredRoutes = [
   {
     file: 'index.html',
+    canonical: `${SITE_ORIGIN}/`,
     heading: 'Unlimited offline transcription, on your own machine',
+    expectedJsonLdTypes: ['SoftwareApplication', 'WebSite', 'HowTo'],
   },
-  { file: 'docs/index.html', heading: 'Introduction' },
+  {
+    file: 'docs/index.html',
+    canonical: `${SITE_ORIGIN}/docs/`,
+    heading: 'Introduction',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
   {
     file: 'docs/getting-started/installation/index.html',
+    canonical: `${SITE_ORIGIN}/docs/getting-started/installation/`,
     heading: 'Installation & Local Setup',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/guides/projects-and-folders/index.html',
+    canonical: `${SITE_ORIGIN}/docs/guides/projects-and-folders/`,
     heading: 'Projects & Folders',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/guides/transcription-models-and-languages/index.html',
+    canonical: `${SITE_ORIGIN}/docs/guides/transcription-models-and-languages/`,
     heading: 'Transcription Models & Languages',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/guides/reviewing-and-editing-transcripts/index.html',
+    canonical: `${SITE_ORIGIN}/docs/guides/reviewing-and-editing-transcripts/`,
     heading: 'Reviewing & Editing Transcripts',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/guides/export-and-resegmentation/index.html',
+    canonical: `${SITE_ORIGIN}/docs/guides/export-and-resegmentation/`,
     heading: 'Export & Re-segmentation',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/reference/settings-and-troubleshooting/index.html',
+    canonical: `${SITE_ORIGIN}/docs/reference/settings-and-troubleshooting/`,
     heading: 'Settings & Troubleshooting',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
 ]
+
+function countMetaTag(html, attr, key) {
+  const escapedKey = key.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(
+    `<meta[^>]*\\s${attr}="${escapedKey}"[^>]*\\scontent="[^"]+"[^>]*>|<meta[^>]*\\scontent="[^"]+"[^>]*\\s${attr}="${escapedKey}"[^>]*>`,
+    'gi',
+  )
+  return [...html.matchAll(re)].length
+}
+
+function countLinkTag(html, rel) {
+  const escapedRel = rel.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`<link[^>]*\\srel="${escapedRel}"[^>]*>`, 'gi')
+  return [...html.matchAll(re)].length
+}
+
+function extractMetaContent(html, attr, key) {
+  const escapedKey = key.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(
+    `<meta[^>]*\\s${attr}="${escapedKey}"[^>]*\\scontent="([^"]+)"[^>]*>`,
+    'i',
+  )
+  const altRe = new RegExp(
+    `<meta[^>]*\\scontent="([^"]+)"[^>]*\\s${attr}="${escapedKey}"[^>]*>`,
+    'i',
+  )
+  return html.match(re)?.[1] ?? html.match(altRe)?.[1] ?? null
+}
+
+function extractJsonLdPayloads(html, routeFile) {
+  const matches = [
+    ...html.matchAll(
+      /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi,
+    ),
+  ]
+  return matches.map((match) => {
+    const raw = match[1]?.trim() ?? ''
+    try {
+      return JSON.parse(raw)
+    } catch (error) {
+      throw new Error(
+        `Invalid JSON-LD in ${routeFile}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      )
+    }
+  })
+}
+
+function readPngDimensions(filePath) {
+  const buf = readFileSync(filePath)
+  const signature = '89504e470d0a1a0a'
+  assert.equal(
+    buf.subarray(0, 8).toString('hex'),
+    signature,
+    `Invalid PNG signature for ${filePath}`,
+  )
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+  }
+}
 
 function collectHtmlFiles(dir) {
   const results = []
@@ -102,6 +185,105 @@ for (const route of requiredRoutes) {
     h1Text.includes(route.heading),
     `Expected <h1> in ${route.file} to include "${route.heading}", got "${h1Text}"`,
   )
+
+  assert.equal(
+    countLinkTag(html, 'canonical'),
+    1,
+    `Expected exactly 1 canonical link in ${route.file}`,
+  )
+  const canonicalMatch = html.match(
+    /<link[^>]*\srel="canonical"[^>]*\shref="([^"]+)"[^>]*>/i,
+  )
+  assert.equal(
+    canonicalMatch?.[1],
+    route.canonical,
+    `Unexpected canonical URL in ${route.file}`,
+  )
+  assert.equal(
+    countLinkTag(html, 'sitemap'),
+    1,
+    `Expected exactly 1 sitemap link in ${route.file}`,
+  )
+  assert.match(
+    html,
+    /<link[^>]*\srel="sitemap"[^>]*\shref="\/sitemap-index\.xml"[^>]*>/i,
+    `Missing sitemap link in ${route.file}`,
+  )
+  assert.ok(
+    extractMetaContent(html, 'name', 'theme-color'),
+    `Missing theme-color meta tag in ${route.file}`,
+  )
+
+  for (const ogProp of [
+    'og:type',
+    'og:site_name',
+    'og:title',
+    'og:description',
+    'og:url',
+    'og:image',
+    'og:image:width',
+    'og:image:height',
+    'og:image:alt',
+  ]) {
+    assert.equal(
+      countMetaTag(html, 'property', ogProp),
+      1,
+      `Expected exactly 1 ${ogProp} meta tag in ${route.file}`,
+    )
+    assert.ok(
+      extractMetaContent(html, 'property', ogProp),
+      `Missing ${ogProp} meta tag in ${route.file}`,
+    )
+  }
+  assert.equal(
+    extractMetaContent(html, 'property', 'og:url'),
+    route.canonical,
+    `Unexpected og:url in ${route.file}`,
+  )
+  assert.equal(
+    extractMetaContent(html, 'property', 'og:image'),
+    OG_IMAGE_URL,
+    `Unexpected og:image in ${route.file}`,
+  )
+
+  for (const twitterName of [
+    'twitter:card',
+    'twitter:title',
+    'twitter:description',
+    'twitter:image',
+    'twitter:image:alt',
+  ]) {
+    assert.equal(
+      countMetaTag(html, 'name', twitterName),
+      1,
+      `Expected exactly 1 ${twitterName} meta tag in ${route.file}`,
+    )
+    assert.ok(
+      extractMetaContent(html, 'name', twitterName),
+      `Missing ${twitterName} meta tag in ${route.file}`,
+    )
+  }
+  assert.equal(
+    extractMetaContent(html, 'name', 'twitter:image'),
+    OG_IMAGE_URL,
+    `Unexpected twitter:image in ${route.file}`,
+  )
+
+  const jsonLdPayloads = extractJsonLdPayloads(html, route.file)
+  const jsonLdTypes = jsonLdPayloads.map((item) => {
+    assert.equal(
+      item['@context'],
+      'https://schema.org',
+      `Unexpected JSON-LD @context in ${route.file}`,
+    )
+    return item['@type']
+  })
+  for (const expectedType of route.expectedJsonLdTypes) {
+    assert.ok(
+      jsonLdTypes.includes(expectedType),
+      `Expected JSON-LD @type "${expectedType}" in ${route.file}, found [${jsonLdTypes.join(', ')}]`,
+    )
+  }
 }
 
 const htmlFiles = collectHtmlFiles(distDir)
@@ -208,6 +390,66 @@ for (const param of [
   )
 }
 
+const ogImagePath = path.join(distDir, 'og-image.png')
+assert.ok(
+  existsSync(ogImagePath),
+  'Missing social preview image: dist/og-image.png',
+)
+const ogDimensions = readPngDimensions(ogImagePath)
+assert.deepEqual(
+  ogDimensions,
+  { width: 1200, height: 630 },
+  `Expected dist/og-image.png to be 1200x630, got ${ogDimensions.width}x${ogDimensions.height}`,
+)
+
+const sitemapIndexPath = path.join(distDir, 'sitemap-index.xml')
+const sitemapZeroPath = path.join(distDir, 'sitemap-0.xml')
+assert.ok(existsSync(sitemapIndexPath), 'Missing dist/sitemap-index.xml')
+assert.ok(existsSync(sitemapZeroPath), 'Missing dist/sitemap-0.xml')
+assert.ok(
+  readFileSync(sitemapIndexPath, 'utf8').includes(SITE_ORIGIN),
+  'Expected sitemap-index.xml to reference canonical site origin',
+)
+assert.ok(
+  readFileSync(sitemapZeroPath, 'utf8').includes(SITE_ORIGIN),
+  'Expected sitemap-0.xml to reference canonical site origin',
+)
+
+const robotsPath = path.join(distDir, 'robots.txt')
+assert.ok(existsSync(robotsPath), 'Missing dist/robots.txt')
+const robotsTxt = readFileSync(robotsPath, 'utf8')
+assert.ok(
+  robotsTxt.includes(`Sitemap: ${SITE_ORIGIN}/sitemap-index.xml`),
+  'Expected robots.txt to include canonical sitemap URL',
+)
+for (const bot of [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ClaudeBot',
+  'PerplexityBot',
+  'Google-Extended',
+]) {
+  assert.match(
+    robotsTxt,
+    new RegExp(`User-agent:\\s*${bot}\\s+Allow:\\s*/`, 'i'),
+    `Expected robots.txt to explicitly allow ${bot}`,
+  )
+}
+
+for (const llmFile of ['llms.txt', 'llms-full.txt']) {
+  const llmPath = path.join(distDir, llmFile)
+  assert.ok(existsSync(llmPath), `Missing dist/${llmFile}`)
+  const content = readFileSync(llmPath, 'utf8')
+  assert.ok(
+    content.includes(SITE_ORIGIN),
+    `Expected ${llmFile} to include canonical ${SITE_ORIGIN} links`,
+  )
+  assert.ok(
+    !content.includes('https://myscribe.dev'),
+    `Found placeholder domain in ${llmFile}`,
+  )
+}
+
 console.log(
-  `Smoke test passed: ${requiredRoutes.length} required routes, ${htmlFiles.length} HTML files checked, Pagefind index present.`,
+  `Smoke test passed: ${requiredRoutes.length} required routes, ${htmlFiles.length} HTML files checked, Pagefind index, SEO metadata, JSON-LD, OG image, sitemap, robots.txt, and llms*.txt verified.`,
 )

@@ -1,0 +1,20 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro'
+
+import { buildDocJsonLd, DEFAULT_DESCRIPTION } from '../../lib/seo'
+import SeoMeta from '../seo-meta.astro'
+
+const { entry } = Astro.locals.starlightRoute
+const title = entry.data.title
+const description = entry.data.description ?? DEFAULT_DESCRIPTION
+const schemas = buildDocJsonLd({
+  title,
+  description,
+  pathname: Astro.url.pathname,
+})
+---
+
+<Default>
+  <slot />
+</Default>
+<SeoMeta title={title} description={description} schemas={schemas} />
