@@ -258,7 +258,7 @@ export function StageExport({ segments }: StageExportProps) {
           </span>
         </div>
 
-        <pre className="mt-2.5 max-h-60 overflow-auto rounded-md border border-border/80 bg-card p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground tabular-nums">
+        <pre className="themed-scroll mt-2.5 max-h-60 overflow-auto rounded-md border border-border/80 bg-card p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-foreground tabular-nums">
           {previewText}
         </pre>
       </div>
