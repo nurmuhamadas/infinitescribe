@@ -20,6 +20,7 @@
     "typecheck": "astro check",
     "test:unit": "node --test \"src/**/*.test.ts\"",
     "test:smoke": "node scripts/smoke-test.mjs",
+    "generate:og": "node scripts/generate-og-image.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && pnpm test:smoke"
   },
   "dependencies": {
