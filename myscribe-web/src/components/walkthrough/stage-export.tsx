@@ -7,10 +7,10 @@ import {
 } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 
+import { renderExport } from '../../lib/resegment'
 import {
   DEFAULT_RESEGMENT_OPTIONS,
   MOCK_FILE,
-  formatExportPreview,
   getExportDownloadFilename,
   resegmentTranscript,
   type ExportFormat,
@@ -93,7 +93,7 @@ export function StageExport({ segments }: StageExportProps) {
     : selectedFormats[0]
 
   const previewText = useMemo(
-    () => formatExportPreview(passages, activePreviewFormat),
+    () => renderExport(passages, activePreviewFormat),
     [passages, activePreviewFormat],
   )
 

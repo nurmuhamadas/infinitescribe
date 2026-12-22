@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
+import { renderExport } from '../../lib/resegment.ts'
 import {
   DEFAULT_RESEGMENT_OPTIONS,
   INITIAL_MOCK_SEGMENTS,
-  formatExportPreview,
   formatPlayerTime,
   formatSegmentTime,
   getExportDownloadFilename,
@@ -50,16 +50,16 @@ describe('walkthrough-data helpers', () => {
       [INITIAL_MOCK_SEGMENTS[0]],
       DEFAULT_RESEGMENT_OPTIONS,
     )
-    const srt = formatExportPreview(passages, 'srt')
+    const srt = renderExport(passages, 'srt')
     assert.match(
       srt,
       /^1\n\d{2}:\d{2}:\d{2},\d{3} --> \d{2}:\d{2}:\d{2},\d{3}\n/,
     )
 
-    const csv = formatExportPreview(passages, 'csv')
+    const csv = renderExport(passages, 'csv')
     assert.ok(csv.startsWith('start,end,text\r\n'))
 
-    const txt = formatExportPreview(passages, 'txt')
+    const txt = renderExport(passages, 'txt')
     assert.equal(txt.trimEnd().split('\n').length, passages.length)
   })
 

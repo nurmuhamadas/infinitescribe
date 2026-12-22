@@ -1,5 +1,4 @@
 import {
-  renderExport,
   resegmentWords,
   type ExportFormat,
   type Passage,
@@ -163,13 +162,6 @@ export function resegmentTranscript(
   options: ResegmentOptions,
 ): Passage[] {
   return resegmentWords(segments.flatMap(segmentToTimedWords), options)
-}
-
-export function formatExportPreview(
-  passages: readonly Passage[],
-  format: ExportFormat,
-): string {
-  return renderExport(passages, format)
 }
 
 export function getExportDownloadFilename(

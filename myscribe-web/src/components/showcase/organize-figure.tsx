@@ -1,5 +1,4 @@
 import {
-  DotsSixVerticalIcon,
   FileAudioIcon,
   FileVideoIcon,
   FolderSimpleIcon,
@@ -115,10 +114,6 @@ export function OrganizeFigure() {
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                     {node.size}
                   </span>
-                  <DotsSixVerticalIcon
-                    className="size-4 shrink-0 text-muted-foreground/60"
-                    aria-hidden="true"
-                  />
                 </>
               )}
             </motion.li>
@@ -131,7 +126,7 @@ export function OrganizeFigure() {
         aria-live="polite"
       >
         {matchCount === null
-          ? 'Drag a File onto any Folder to move it. Files can be up to 500 MB.'
+          ? 'In MyScribe, drag a File onto any Folder or use the move dialog. Files can be up to 500 MB.'
           : matchCount === 0
             ? `No Files match “${query.trim()}”. Try another name.`
             : `${matchCount} ${matchCount === 1 ? 'File matches' : 'Files match'} “${query.trim()}”.`}
