@@ -11,9 +11,9 @@ export function FeatureShowcase() {
       <section
         id="features"
         aria-labelledby="features-heading"
-        className="overflow-x-clip border-b border-border"
+        className="border-b border-border"
       >
-        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
+        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28 lg:pb-16">
           <div className="max-w-2xl">
             <h2
               id="features-heading"
@@ -28,7 +28,7 @@ export function FeatureShowcase() {
             </p>
           </div>
 
-          <div className="mt-20 space-y-24 sm:mt-24 sm:space-y-32">
+          <div className="mt-12 space-y-12 sm:mt-16 sm:space-y-16 lg:mt-10 lg:space-y-0">
             <FeatureRow
               id="offline"
               title="Transcription that never leaves your machine"
