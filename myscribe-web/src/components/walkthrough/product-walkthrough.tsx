@@ -126,10 +126,6 @@ export function ProductWalkthrough() {
     [],
   )
 
-  const handleEditingChange = useCallback((editing: boolean) => {
-    setIsEditingSegment(editing)
-  }, [])
-
   const activeStage = WALKTHROUGH_STAGES[activeIndex]
 
   return (
@@ -206,7 +202,7 @@ export function ProductWalkthrough() {
                           segments={segments}
                           reducedMotion={false}
                           onUpdateSegment={handleUpdateSegment}
-                          onEditingChange={handleEditingChange}
+                          onEditingChange={setIsEditingSegment}
                         />
                       </motion.div>
                     </AnimatePresence>
@@ -266,7 +262,7 @@ export function ProductWalkthrough() {
                       segments={segments}
                       reducedMotion={prefersReducedMotion}
                       onUpdateSegment={handleUpdateSegment}
-                      onEditingChange={handleEditingChange}
+                      onEditingChange={setIsEditingSegment}
                     />
                   </div>
                 </div>
