@@ -3,6 +3,10 @@ import { describe, it } from 'node:test'
 
 import { FAQ_ITEMS } from './faq-data.ts'
 
+const COMBINED_FAQ_COPY = FAQ_ITEMS.map(
+  (item) => `${item.question} ${item.answer}`,
+).join('\n')
+
 describe('faq-data', () => {
   it('defines six unique, well-formed Q&A items covering all required topics', () => {
     assert.equal(FAQ_ITEMS.length, 6)
@@ -16,30 +20,22 @@ describe('faq-data', () => {
       assert.ok(item.answer.trim().length > 40)
     }
 
-    const combined = FAQ_ITEMS.map(
-      (item) => `${item.question} ${item.answer}`,
-    ).join('\n')
-
-    assert.match(combined, /offline/i)
-    assert.match(combined, /local_files_only=True/)
-    assert.match(combined, /MIT License/)
-    assert.match(combined, /Transcription Models/)
-    assert.match(combined, /English/)
-    assert.match(combined, /Indonesian/)
-    assert.match(combined, /CUDA/)
-    assert.match(combined, /CPU/)
-    assert.match(combined, /MP3/)
-    assert.match(combined, /MP4/)
-    assert.match(combined, /SRT/)
-    assert.match(combined, /CSV/)
-    assert.match(combined, /TXT/)
+    assert.match(COMBINED_FAQ_COPY, /offline/i)
+    assert.match(COMBINED_FAQ_COPY, /local_files_only=True/)
+    assert.match(COMBINED_FAQ_COPY, /MIT License/)
+    assert.match(COMBINED_FAQ_COPY, /Transcription Models/)
+    assert.match(COMBINED_FAQ_COPY, /English/)
+    assert.match(COMBINED_FAQ_COPY, /Indonesian/)
+    assert.match(COMBINED_FAQ_COPY, /CUDA/)
+    assert.match(COMBINED_FAQ_COPY, /CPU/)
+    assert.match(COMBINED_FAQ_COPY, /MP3/)
+    assert.match(COMBINED_FAQ_COPY, /MP4/)
+    assert.match(COMBINED_FAQ_COPY, /SRT/)
+    assert.match(COMBINED_FAQ_COPY, /CSV/)
+    assert.match(COMBINED_FAQ_COPY, /TXT/)
   })
 
   it('uses GLOSSARY.md terminology and avoids deprecated synonyms', () => {
-    const combined = FAQ_ITEMS.map(
-      (item) => `${item.question} ${item.answer}`,
-    ).join('\n')
-
     for (const avoided of [
       /\bworkspace\b/i,
       /\bcollection\b/i,
@@ -51,12 +47,13 @@ describe('faq-data', () => {
       /\bcaption\b/i,
       /\bsubtitle\b/i,
       /\bchunk\b/i,
+      /\bline\b/i,
       /\bcue\b/i,
       /\bengine\b/i,
       /\bpreset\b/i,
     ]) {
       assert.doesNotMatch(
-        combined,
+        COMBINED_FAQ_COPY,
         avoided,
         `FAQ copy must not use avoided glossary term matching ${avoided}`,
       )
