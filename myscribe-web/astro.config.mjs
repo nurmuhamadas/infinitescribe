@@ -8,6 +8,9 @@ import { GITHUB_URL } from './src/lib/site-links.ts'
 
 export default defineConfig({
   site: SITE_URL,
+  build: {
+    inlineStylesheets: 'always',
+  },
   integrations: [
     starlight({
       title: 'MyScribe Docs',
