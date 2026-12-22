@@ -32,9 +32,11 @@ describe('acoustic-field helpers', () => {
       height: 500,
       deltaSeconds: 0.5,
       elapsedSeconds: 1.2,
-      pointerX: 0.25,
-      pointerY: -0.15,
-      scrollProgress: 0.3,
+      interaction: {
+        pointerX: 0.25,
+        pointerY: -0.15,
+        scrollProgress: 0.3,
+      },
     })
 
     let movedCount = 0
@@ -56,9 +58,11 @@ describe('acoustic-field helpers', () => {
       amplitude: 28,
       frequency: 2,
       phase: 0,
-      pointerX: 0,
-      pointerY: 0,
-      scrollProgress: 0,
+      interaction: {
+        pointerX: 0,
+        pointerY: 0,
+        scrollProgress: 0,
+      },
     })
     const nudged = sampleWaveY({
       xNormalized: 0.5,
@@ -66,9 +70,11 @@ describe('acoustic-field helpers', () => {
       amplitude: 28,
       frequency: 2,
       phase: 0,
-      pointerX: 0.6,
-      pointerY: 0.5,
-      scrollProgress: 0.4,
+      interaction: {
+        pointerX: 0.6,
+        pointerY: 0.5,
+        scrollProgress: 0.4,
+      },
     })
 
     assert.ok(Math.abs(neutral - 300) <= 60)

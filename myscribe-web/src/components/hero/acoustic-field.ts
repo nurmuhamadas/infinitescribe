@@ -10,14 +10,18 @@ export interface AcousticParticle {
   depth: number
 }
 
+export interface AcousticInteraction {
+  pointerX: number
+  pointerY: number
+  scrollProgress: number
+}
+
 export interface ParticleStepParams {
   width: number
   height: number
   deltaSeconds: number
   elapsedSeconds: number
-  pointerX: number
-  pointerY: number
-  scrollProgress: number
+  interaction: AcousticInteraction
 }
 
 export interface WaveSampleParams {
@@ -26,9 +30,7 @@ export interface WaveSampleParams {
   amplitude: number
   frequency: number
   phase: number
-  pointerX: number
-  pointerY: number
-  scrollProgress: number
+  interaction: AcousticInteraction
 }
 
 /** Deterministic PRNG (Mulberry32) so particle layouts stay reproducible. */
@@ -76,15 +78,8 @@ export function stepAcousticParticles(
   particles: AcousticParticle[],
   params: ParticleStepParams,
 ): void {
-  const {
-    width,
-    height,
-    deltaSeconds,
-    elapsedSeconds,
-    pointerX,
-    pointerY,
-    scrollProgress,
-  } = params
+  const { width, height, deltaSeconds, elapsedSeconds, interaction } = params
+  const { pointerX, pointerY, scrollProgress } = interaction
   const clampedDelta = Math.min(Math.max(deltaSeconds, 0), 0.1)
   const pad = 16
 
@@ -106,16 +101,9 @@ export function stepAcousticParticles(
 }
 
 export function sampleWaveY(params: WaveSampleParams): number {
-  const {
-    xNormalized,
-    baseY,
-    amplitude,
-    frequency,
-    phase,
-    pointerX,
-    pointerY,
-    scrollProgress,
-  } = params
+  const { xNormalized, baseY, amplitude, frequency, phase, interaction } =
+    params
+  const { pointerX, pointerY, scrollProgress } = interaction
 
   const envelope = Math.sin(xNormalized * Math.PI)
   const primary = Math.sin(

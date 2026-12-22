@@ -7,8 +7,11 @@ export interface QuickstartStep {
   readonly note: string
 }
 
+export type QuickstartBadgeKind = 'language' | 'license'
+
 export interface QuickstartBadge {
   readonly id: string
+  readonly kind: QuickstartBadgeKind
   readonly label: string
   readonly code: string
   readonly detail: string
@@ -38,7 +41,7 @@ uv run uvicorn app.main:app --reload`,
     description:
       'Download any supported model once to your local cache. MyScribe runs with local_files_only=True so recordings and models stay offline.',
     command: `hf download Systran/faster-whisper-small`,
-    note: 'Supports tiny, base, small, medium, large-v3, and large-v3-turbo on CUDA or CPU.',
+    note: 'Requires the Hugging Face CLI (hf), or use uv run python from the installation guide. Supports tiny through large-v3-turbo on CUDA or CPU.',
   },
   {
     id: 'frontend',
@@ -57,18 +60,21 @@ pnpm dev`,
 export const QUICKSTART_BADGES: readonly QuickstartBadge[] = [
   {
     id: 'lang-en',
+    kind: 'language',
     label: 'English',
     code: 'en',
     detail: 'Supported transcription language',
   },
   {
     id: 'lang-id',
+    kind: 'language',
     label: 'Indonesian',
     code: 'id',
     detail: 'Supported transcription language',
   },
   {
     id: 'license-mit',
+    kind: 'license',
     label: 'Open Source',
     code: 'MIT',
     detail: 'Permissive MIT License',

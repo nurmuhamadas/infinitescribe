@@ -89,6 +89,14 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
       particles = createAcousticParticles(count, width, height)
     }
 
+    function currentInteraction() {
+      return {
+        pointerX: pointerCurrent.x,
+        pointerY: pointerCurrent.y,
+        scrollProgress: scrollCurrent,
+      }
+    }
+
     function drawWave(
       baseYRatio: number,
       amplitude: number,
@@ -99,6 +107,7 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
     ) {
       if (!ctx) return
       const segments = 96
+      const interaction = currentInteraction()
       ctx.beginPath()
       for (let i = 0; i <= segments; i += 1) {
         const xNormalized = i / segments
@@ -109,9 +118,7 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
           amplitude,
           frequency,
           phase,
-          pointerX: pointerCurrent.x,
-          pointerY: pointerCurrent.y,
-          scrollProgress: scrollCurrent,
+          interaction,
         })
         if (i === 0) {
           ctx.moveTo(x, y)
@@ -165,9 +172,7 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
         height,
         deltaSeconds,
         elapsedSeconds,
-        pointerX: pointerCurrent.x,
-        pointerY: pointerCurrent.y,
-        scrollProgress: scrollCurrent,
+        interaction: currentInteraction(),
       })
 
       renderFrame(elapsedSeconds)

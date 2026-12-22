@@ -1,6 +1,5 @@
 ---
-const githubUrl = 'https://github.com/nurmuhamadas/myscribe'
-const installationHref = '/docs/getting-started/installation/'
+import { GITHUB_URL, INSTALLATION_HREF } from '../lib/site-links'
 ---
 
 <section
@@ -25,13 +24,13 @@ const installationHref = '/docs/getting-started/installation/'
 
       <div class="flex flex-wrap items-center gap-3">
         <a
-          href={installationHref}
+          href={INSTALLATION_HREF}
           class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           Get Started
         </a>
         <a
-          href={githubUrl}
+          href={GITHUB_URL}
           target="_blank"
           rel="noopener noreferrer"
           class="border-border bg-card text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md border px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
