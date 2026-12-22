@@ -1,0 +1,71 @@
+---
+import { FAQ_ITEMS } from './faq-data'
+---
+
+<section
+  id="faq"
+  aria-labelledby="faq-heading"
+  class="border-border border-b bg-(--surface-band)"
+>
+  <div class="mx-auto max-w-6xl px-6 py-20 sm:py-28">
+    <div class="grid gap-10 lg:grid-cols-12 lg:gap-12">
+      <div class="lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
+        <h2
+          id="faq-heading"
+          class="font-heading text-foreground text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+        >
+          Frequently asked questions
+        </h2>
+        <p class="text-muted-foreground mt-4 max-w-[38ch] text-base leading-relaxed">
+          Straight answers on offline privacy, local Transcription Models,
+          hardware support, and Transcript exports.
+        </p>
+        <a
+          href="/docs/"
+          class="text-primary focus-visible:ring-ring/50 mt-5 inline-flex min-h-10 items-center rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+        >
+          Browse the full documentation
+        </a>
+      </div>
+
+      <div class="lg:col-span-8">
+        <div class="border-border divide-border divide-y border-y">
+          {FAQ_ITEMS.map((item) => (
+            <details
+              data-faq-item={item.id}
+              class="group before:bg-primary open:bg-card/55 relative transition-colors before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:opacity-0 before:transition-opacity open:before:opacity-100 motion-reduce:transition-none motion-reduce:before:transition-none"
+            >
+              <summary class="hover:bg-card/45 focus-visible:ring-ring/50 flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 px-4 py-5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none sm:px-5 [&::-webkit-details-marker]:hidden">
+                <span class="font-heading text-foreground text-base font-medium tracking-tight">
+                  {item.question}
+                </span>
+                <span
+                  aria-hidden="true"
+                  class="border-border bg-card text-muted-foreground group-open:border-primary/40 group-open:bg-primary/8 group-open:text-primary inline-flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors motion-reduce:transition-none"
+                >
+                  <svg
+                    class="size-3.5 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
+                    viewBox="0 0 256 256"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="22"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <line x1="128" y1="48" x2="128" y2="208" />
+                    <line x1="48" y1="128" x2="208" y2="128" />
+                  </svg>
+                </span>
+              </summary>
+              <div class="px-4 pr-12 pb-5 sm:px-5 sm:pr-16">
+                <p class="text-muted-foreground max-w-[62ch] text-sm leading-relaxed sm:text-base sm:leading-relaxed">
+                  {item.answer}
+                </p>
+              </div>
+            </details>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

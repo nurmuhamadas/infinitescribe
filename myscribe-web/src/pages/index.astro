@@ -1,6 +1,7 @@
 ---
 import ClosingCta from '../components/closing-cta.astro'
 import { ExportDemo } from '../components/export-demo/export-demo'
+import LandingFaq from '../components/faq/landing-faq.astro'
 import LandingHero from '../components/hero/landing-hero.astro'
 import LocalQuickstart from '../components/quickstart/local-quickstart.astro'
 import { FeatureShowcase } from '../components/showcase/feature-showcase'
@@ -24,6 +25,8 @@ import LandingLayout from '../layouts/LandingLayout.astro'
   <ExportDemo client:visible />
 
   <LocalQuickstart />
+
+  <LandingFaq />
 
   <ClosingCta />
 </LandingLayout>

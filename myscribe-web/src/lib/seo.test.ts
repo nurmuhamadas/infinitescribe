@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
+import { FAQ_ITEMS } from '../components/faq/faq-data.ts'
 import {
   buildDocJsonLd,
   buildLandingJsonLd,
@@ -44,14 +45,15 @@ describe('seo helpers', () => {
     )
   })
 
-  it('builds valid SoftwareApplication, WebSite, and HowTo JSON-LD for /', () => {
+  it('builds valid SoftwareApplication, WebSite, HowTo, and FAQPage JSON-LD for /', () => {
     const schemas = buildLandingJsonLd()
-    assert.equal(schemas.length, 3)
+    assert.equal(schemas.length, 4)
 
     const byType = new Map(schemas.map((item) => [item['@type'], item]))
     assert.ok(byType.has('SoftwareApplication'))
     assert.ok(byType.has('WebSite'))
     assert.ok(byType.has('HowTo'))
+    assert.ok(byType.has('FAQPage'))
 
     const app = byType.get('SoftwareApplication')
     assert.equal(app?.['@context'], 'https://schema.org')
@@ -77,6 +79,26 @@ describe('seo helpers', () => {
     assert.match(String(steps[1]?.text), /faster-whisper-small/)
     assert.equal(steps[2]?.position, 3)
     assert.match(String(steps[2]?.text), /pnpm dev/)
+
+    const faqPage = byType.get('FAQPage')
+    assert.equal(faqPage?.['@context'], 'https://schema.org')
+    assert.equal(faqPage?.['@id'], 'https://myscribe.nurmuhamadas.dev/#faq')
+    assert.equal(faqPage?.url, 'https://myscribe.nurmuhamadas.dev/#faq')
+    assert.equal(faqPage?.inLanguage, 'en')
+    const mainEntity = faqPage?.mainEntity
+    assert.ok(Array.isArray(mainEntity))
+    assert.equal(mainEntity.length, FAQ_ITEMS.length)
+    assert.deepEqual(
+      mainEntity,
+      FAQ_ITEMS.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
+    )
   })
 
   it('builds valid TechArticle and BreadcrumbList JSON-LD for /docs/*', () => {
