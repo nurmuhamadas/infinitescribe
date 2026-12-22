@@ -422,6 +422,23 @@ for (const featureId of ['offline', 'organize', 'review']) {
     `Expected landing page to render feature section "${featureId}"`,
   )
 }
+assert.ok(
+  landingHtml.includes('data-surface-band="middle"'),
+  'Expected landing page to wrap the middle span in the isolated surface band',
+)
+assert.ok(
+  landingHtml.includes('data-surface-engine="css"'),
+  'Expected middle surface band to default to the pure-CSS engine',
+)
+assert.ok(
+  landingHtml.includes('data-surface-layer="backdrop"'),
+  'Expected middle surface band to expose the isolated backdrop slot',
+)
+assert.ok(
+  landingHtml.includes('data-surface-tone="recessed"') &&
+    landingHtml.includes('data-surface-tone="base"'),
+  'Expected middle sections to alternate between recessed and base surface tones',
+)
 for (const param of [
   'max_words',
   'max_duration',

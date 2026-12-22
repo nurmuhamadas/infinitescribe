@@ -4,6 +4,7 @@ import { ExportDemo } from '../components/export-demo/export-demo'
 import LandingHero from '../components/hero/landing-hero.astro'
 import LocalQuickstart from '../components/quickstart/local-quickstart.astro'
 import { FeatureShowcase } from '../components/showcase/feature-showcase'
+import MiddleSurfaceBand from '../components/surface/middle-surface-band.astro'
 import { ProductWalkthrough } from '../components/walkthrough/product-walkthrough'
 import LandingLayout from '../layouts/LandingLayout.astro'
 ---
@@ -14,9 +15,11 @@ import LandingLayout from '../layouts/LandingLayout.astro'
 >
   <LandingHero />
 
-  <ProductWalkthrough client:visible />
+  <MiddleSurfaceBand>
+    <ProductWalkthrough client:visible />
 
-  <FeatureShowcase client:visible />
+    <FeatureShowcase client:visible />
+  </MiddleSurfaceBand>
 
   <ExportDemo client:visible />
 

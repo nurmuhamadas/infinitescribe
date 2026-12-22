@@ -1,0 +1,25 @@
+---
+interface Props {
+  /** Surface rendering engine; defaults to zero-JS CSS and accepts 'canvas' later. */
+  engine?: 'css' | 'canvas'
+}
+
+const { engine = 'css' } = Astro.props
+---
+
+<div
+  data-surface-band="middle"
+  data-surface-engine={engine}
+  class="middle-surface-band relative overflow-x-clip"
+>
+  <div
+    aria-hidden="true"
+    data-surface-layer="backdrop"
+    class="middle-surface-backdrop pointer-events-none absolute inset-0 z-0"
+  >
+    <slot name="backdrop" />
+  </div>
+  <div class="relative z-10">
+    <slot />
+  </div>
+</div>

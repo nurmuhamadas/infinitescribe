@@ -33,6 +33,7 @@ export function FeatureShowcase() {
               id="offline"
               title="Transcription that never leaves your machine"
               figureSide="right"
+              surfaceTone="base"
               figure={
                 <FigureFrame label="The six local Transcription Models">
                   <OfflineFigure />
@@ -62,6 +63,7 @@ export function FeatureShowcase() {
               id="organize"
               title="Recordings filed where you expect to find them"
               figureSide="left"
+              surfaceTone="recessed"
               figure={
                 <FigureFrame label="A Project with nested Folders and Files">
                   <OrganizeFigure />
@@ -90,6 +92,7 @@ export function FeatureShowcase() {
               id="review"
               title="Listen, jump to the quote, fix the wording"
               figureSide="right"
+              surfaceTone="base"
               figure={
                 <FigureFrame label="Synchronized playback beside an editable Transcript">
                   <ReviewFigure />

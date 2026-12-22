@@ -133,7 +133,8 @@ export function ProductWalkthrough() {
       <section
         id="walkthrough"
         aria-labelledby="walkthrough-heading"
-        className="border-b border-border bg-background"
+        data-surface-tone="recessed"
+        className="surface-section-walkthrough relative isolate border-b border-border"
       >
         <h2 id="walkthrough-heading" className="sr-only">
           Product walkthrough
@@ -146,6 +147,10 @@ export function ProductWalkthrough() {
             className="mx-auto hidden max-w-6xl px-6 lg:block lg:min-h-[480vh]"
           >
             <div className="sticky top-14 flex min-h-[calc(100svh-3.5rem)] flex-col justify-center py-12">
+              <div
+                aria-hidden="true"
+                className="surface-walkthrough-aura pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2"
+              />
               <div className="grid grid-cols-[minmax(0,22rem)_1fr] items-center gap-12">
                 {/* Left: pinned narrative that swaps cleanly on scroll */}
                 <div className="flex flex-col">
@@ -217,10 +222,14 @@ export function ProductWalkthrough() {
         <div
           className={
             prefersReducedMotion
-              ? 'mx-auto max-w-6xl px-6 py-16 sm:py-20'
-              : 'mx-auto max-w-6xl px-6 py-16 sm:py-20 lg:hidden'
+              ? 'relative mx-auto max-w-6xl px-6 py-16 sm:py-20'
+              : 'relative mx-auto max-w-6xl px-6 py-16 sm:py-20 lg:hidden'
           }
         >
+          <div
+            aria-hidden="true"
+            className="surface-walkthrough-aura pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2"
+          />
           <div className="space-y-16 sm:space-y-20">
             {WALKTHROUGH_STAGES.map((stage) => (
               <motion.article
