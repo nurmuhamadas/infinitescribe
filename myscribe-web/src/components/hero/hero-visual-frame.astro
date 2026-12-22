@@ -210,6 +210,8 @@ const PREVIEW_SEGMENTS = [
 </div>
 
 <script>
+  import { scheduleHeroIdle } from './schedule-hero-idle'
+
   function initHeroParallax() {
     const hero = document.getElementById('hero')
     const frame = document.querySelector<HTMLElement>(
@@ -294,9 +296,5 @@ const PREVIEW_SEGMENTS = [
     reducedMotionQuery.addEventListener('change', updateTarget)
   }
 
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(initHeroParallax, { timeout: 1500 })
-  } else {
-    globalThis.setTimeout(initHeroParallax, 120)
-  }
+  scheduleHeroIdle(initHeroParallax)
 </script>

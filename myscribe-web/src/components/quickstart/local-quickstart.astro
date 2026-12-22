@@ -156,7 +156,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
               <div
                 aria-hidden="true"
                 data-quickstart-fade
-                class="from-background via-background/80 pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l to-transparent opacity-0 transition-opacity duration-150"
+                class="from-background via-background/80 pointer-events-none absolute top-0 right-0 bottom-2 w-10 bg-linear-to-l to-transparent opacity-0 transition-opacity duration-150"
               />
             </div>
           </div>
@@ -269,6 +269,10 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
     }
 
     syncAllOverflows()
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncAllOverflows).catch(() => {})
+    }
 
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(syncAllOverflows)
