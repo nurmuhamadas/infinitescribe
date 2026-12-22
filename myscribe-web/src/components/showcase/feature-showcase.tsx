@@ -11,7 +11,7 @@ export function FeatureShowcase() {
       <section
         id="features"
         aria-labelledby="features-heading"
-        className="border-b border-border"
+        className="overflow-x-clip border-b border-border"
       >
         <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
           <div className="max-w-2xl">

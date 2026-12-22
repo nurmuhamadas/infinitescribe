@@ -2,10 +2,11 @@ import {
   motion,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
   type Variants,
 } from 'motion/react'
-import { useRef, type ReactNode } from 'react'
+import { useRef, useSyncExternalStore, type ReactNode } from 'react'
 
 export interface FeatureFact {
   label: string
@@ -38,7 +39,26 @@ export const revealItem: Variants = {
   },
 }
 
-const PARALLAX_DISTANCE = 36
+const DESKTOP_QUERY = '(min-width: 1024px)'
+const LEFT_Y_RANGE: [number, number] = [-32, 32]
+const RIGHT_Y_RANGE: [number, number] = [44, -44]
+const HORIZONTAL_KEYFRAMES = [0, 0.42, 0.62, 1]
+const LEFT_X_RANGE = [-24, 0, 0, -10]
+const RIGHT_X_RANGE = [24, 0, 0, 10]
+
+function subscribeDesktop(onChange: () => void): () => void {
+  const media = window.matchMedia(DESKTOP_QUERY)
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
+}
+
+function getDesktopSnapshot(): boolean {
+  return window.matchMedia(DESKTOP_QUERY).matches
+}
+
+function getServerSnapshot(): boolean {
+  return false
+}
 
 export function FeatureRow({
   id,
@@ -51,16 +71,44 @@ export function FeatureRow({
   figureSide,
 }: FeatureRowProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktop,
+    getDesktopSnapshot,
+    getServerSnapshot,
+  )
+  const enableScrollMotion = isDesktop && !prefersReducedMotion
+
   const rowRef = useRef<HTMLElement | null>(null)
   const { scrollYProgress } = useScroll({
     target: rowRef,
     offset: ['start end', 'end start'],
   })
-  const figureY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    [PARALLAX_DISTANCE, -PARALLAX_DISTANCE],
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 32,
+    mass: 0.25,
+  })
+
+  const leftY = useTransform(smoothProgress, [0, 1], LEFT_Y_RANGE)
+  const rightY = useTransform(smoothProgress, [0, 1], RIGHT_Y_RANGE)
+  const leftX = useTransform(smoothProgress, HORIZONTAL_KEYFRAMES, LEFT_X_RANGE)
+  const rightX = useTransform(
+    smoothProgress,
+    HORIZONTAL_KEYFRAMES,
+    RIGHT_X_RANGE,
   )
+
+  const copyStyle = enableScrollMotion
+    ? figureSide === 'left'
+      ? { x: rightX, y: rightY }
+      : { x: leftX, y: leftY }
+    : undefined
+  const figureStyle = enableScrollMotion
+    ? figureSide === 'left'
+      ? { x: leftX, y: leftY }
+      : { x: rightX, y: rightY }
+    : undefined
+
   const headingId = `${id}-heading`
 
   return (
@@ -70,7 +118,8 @@ export function FeatureRow({
       aria-labelledby={headingId}
       className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
     >
-      <div
+      <motion.div
+        style={copyStyle}
         className={
           figureSide === 'left'
             ? 'lg:col-span-5 lg:col-start-8 lg:row-start-1'
@@ -102,10 +151,10 @@ export function FeatureRow({
         >
           {docLabel}
         </a>
-      </div>
+      </motion.div>
 
       <motion.div
-        style={prefersReducedMotion ? undefined : { y: figureY }}
+        style={figureStyle}
         className={
           figureSide === 'left'
             ? 'lg:col-span-7 lg:col-start-1 lg:row-start-1'
