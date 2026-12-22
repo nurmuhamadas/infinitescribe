@@ -1,0 +1,282 @@
+---
+import { INSTALLATION_HREF } from '../../lib/site-links'
+import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
+---
+
+<section
+  id="quickstart"
+  aria-labelledby="quickstart-heading"
+  class="border-border bg-background border-b"
+>
+  <div class="mx-auto max-w-6xl px-6 py-20 sm:py-28">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div class="max-w-2xl">
+        <h2
+          id="quickstart-heading"
+          class="font-heading text-foreground text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+        >
+          Run Locally in Minutes
+        </h2>
+        <p class="text-muted-foreground mt-4 max-w-[60ch] text-lg leading-relaxed">
+          Self-host PostgreSQL, the FastAPI backend, and the React web app on
+          your own machine. No accounts, telemetry, or cloud uploads.
+        </p>
+      </div>
+
+      <ul
+        aria-label="Supported languages and license"
+        class="flex flex-wrap items-center gap-2.5"
+      >
+        {QUICKSTART_BADGES.map((badge) => (
+          <li
+            data-quickstart-badge={badge.code}
+            title={badge.detail}
+            class="border-border bg-card text-foreground inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium"
+          >
+            {badge.kind === 'license' ? (
+              <svg
+                class="text-primary size-3.5 shrink-0"
+                viewBox="0 0 256 256"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="18"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="128" y1="40" x2="128" y2="216" />
+                <line x1="104" y1="216" x2="152" y2="216" />
+                <line x1="56" y1="88" x2="200" y2="56" />
+                <path d="M24 168c0 17.67 20 24 32 24s32-6.33 32-24L56 88Z" />
+                <path d="M168 136c0 17.67 20 24 32 24s32-6.33 32-24l-32-80Z" />
+              </svg>
+            ) : (
+              <svg
+                class="text-primary size-3.5 shrink-0"
+                viewBox="0 0 256 256"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="18"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="128" cy="128" r="96" />
+                <line x1="37.4" y1="96" x2="218.6" y2="96" />
+                <line x1="37.4" y1="160" x2="218.6" y2="160" />
+                <ellipse cx="128" cy="128" rx="40" ry="93.4" />
+              </svg>
+            )}
+            <span>{badge.label}</span>
+            <code class="bg-muted text-muted-foreground rounded-xs px-1.5 py-0.5 font-mono text-[11px]">
+              {badge.code}
+            </code>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <ol class="mt-12 grid gap-6 lg:grid-cols-3">
+      {QUICKSTART_STEPS.map((step) => (
+        <li
+          data-quickstart-step={step.id}
+          class="border-border bg-card flex min-w-0 flex-col rounded-xl border p-5"
+        >
+          <div class="flex items-baseline gap-3">
+            <span class="text-primary font-mono text-xs font-semibold tabular-nums">
+              {step.stepNumber}
+            </span>
+            <h3 class="font-heading text-foreground text-base font-semibold tracking-tight">
+              {step.title}
+            </h3>
+          </div>
+
+          <p class="text-muted-foreground mt-2.5 text-sm leading-relaxed">
+            {step.description}
+          </p>
+
+          <div class="border-border bg-background mt-4 flex flex-1 flex-col overflow-hidden rounded-lg border">
+            <div class="border-border bg-muted/45 flex items-center justify-between gap-2 border-b px-3 py-1.5">
+              <span class="text-muted-foreground font-mono text-[11px]">
+                bash
+              </span>
+              <button
+                type="button"
+                data-quickstart-copy={step.id}
+                data-copied="false"
+                aria-label={`Copy commands for step ${step.stepNumber}`}
+                class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <span data-copy-idle class="inline-flex items-center gap-1.5">
+                  <svg
+                    class="size-3.5"
+                    viewBox="0 0 256 256"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="18"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="40" y="88" width="128" height="128" rx="8" />
+                    <path d="M88 88V48a8 8 0 0 1 8-8h112a8 8 0 0 1 8 8v112a8 8 0 0 1-8 8h-40" />
+                  </svg>
+                  <span>Copy</span>
+                </span>
+                <span
+                  data-copy-done
+                  class="text-primary hidden items-center gap-1.5"
+                >
+                  <svg
+                    class="size-3.5"
+                    viewBox="0 0 256 256"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="20"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="40 144 96 200 224 72" />
+                  </svg>
+                  <span>Copied</span>
+                </span>
+              </button>
+            </div>
+
+            <div
+              data-quickstart-code-wrap
+              data-overflow-right="false"
+              class="relative flex flex-1 flex-col"
+            >
+              <pre
+                data-quickstart-pre
+                class="quickstart-code-scroll text-foreground flex-1 overflow-x-auto p-3.5 pr-8 font-mono text-xs leading-relaxed whitespace-pre"
+              ><code>{step.command}</code></pre>
+              <div
+                aria-hidden="true"
+                data-quickstart-fade
+                class="from-background via-background/80 pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l to-transparent opacity-0 transition-opacity duration-150"
+              />
+            </div>
+          </div>
+
+          <p class="text-muted-foreground mt-3 text-xs leading-relaxed">
+            {step.note}
+          </p>
+        </li>
+      ))}
+    </ol>
+
+    <div class="text-muted-foreground mt-8 flex flex-wrap items-center justify-between gap-4 text-sm">
+      <p>
+        Need <code class="text-foreground font-mono">ffmpeg</code> install
+        steps, environment variables, or GPU setup details?
+      </p>
+      <a
+        href={INSTALLATION_HREF}
+        class="text-primary focus-visible:ring-ring/50 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+      >
+        Read the full installation guide
+      </a>
+    </div>
+
+    <span data-quickstart-live class="sr-only" aria-live="polite"></span>
+  </div>
+</section>
+
+<script is:inline>
+  ;(() => {
+    const section = document.getElementById('quickstart')
+    if (!section) return
+
+    const liveRegion = section.querySelector('[data-quickstart-live]')
+    const copyButtons = Array.from(
+      section.querySelectorAll('[data-quickstart-copy]'),
+    )
+    let resetTimer = null
+
+    const setCopiedState = (activeButton) => {
+      for (const btn of copyButtons) {
+        const isActive = btn === activeButton
+        btn.setAttribute('data-copied', isActive ? 'true' : 'false')
+        const idle = btn.querySelector('[data-copy-idle]')
+        const done = btn.querySelector('[data-copy-done]')
+        if (idle) idle.classList.toggle('hidden', isActive)
+        if (idle) idle.classList.toggle('inline-flex', !isActive)
+        if (done) done.classList.toggle('hidden', !isActive)
+        if (done) done.classList.toggle('inline-flex', isActive)
+      }
+    }
+
+    for (const btn of copyButtons) {
+      btn.addEventListener('click', async () => {
+        const stepCard = btn.closest('[data-quickstart-step]')
+        const codeEl = stepCard ? stepCard.querySelector('pre code') : null
+        const command = codeEl ? (codeEl.textContent ?? '') : ''
+        if (!command || !navigator.clipboard) return
+
+        try {
+          await navigator.clipboard.writeText(command)
+          setCopiedState(btn)
+          if (liveRegion) {
+            liveRegion.textContent = 'Command copied to clipboard.'
+          }
+          if (resetTimer !== null) {
+            window.clearTimeout(resetTimer)
+          }
+          resetTimer = window.setTimeout(() => {
+            setCopiedState(null)
+            if (liveRegion) {
+              liveRegion.textContent = ''
+            }
+            resetTimer = null
+          }, 2000)
+        } catch {
+          // Clipboard API unavailable; leave command selectable.
+        }
+      })
+    }
+
+    const codeWraps = Array.from(
+      section.querySelectorAll('[data-quickstart-code-wrap]'),
+    )
+
+    const syncOverflow = (wrap) => {
+      const pre = wrap.querySelector('[data-quickstart-pre]')
+      if (!(pre instanceof HTMLElement)) return
+      const hasRightOverflow =
+        pre.scrollWidth - pre.clientWidth - pre.scrollLeft > 2
+      wrap.setAttribute(
+        'data-overflow-right',
+        hasRightOverflow ? 'true' : 'false',
+      )
+    }
+
+    const syncAllOverflows = () => {
+      for (const wrap of codeWraps) {
+        syncOverflow(wrap)
+      }
+    }
+
+    for (const wrap of codeWraps) {
+      const pre = wrap.querySelector('[data-quickstart-pre]')
+      if (pre instanceof HTMLElement) {
+        pre.addEventListener('scroll', () => syncOverflow(wrap), {
+          passive: true,
+        })
+      }
+    }
+
+    syncAllOverflows()
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncAllOverflows)
+      for (const wrap of codeWraps) {
+        ro.observe(wrap)
+      }
+    } else {
+      window.addEventListener('resize', syncAllOverflows, { passive: true })
+    }
+  })()
+</script>

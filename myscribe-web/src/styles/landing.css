@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource-variable/instrument-sans';
+@import './font-fallbacks.css';
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
 
@@ -51,8 +52,9 @@
 }
 
 @theme inline {
-  --font-sans: 'IBM Plex Sans Variable', sans-serif;
-  --font-heading: 'Instrument Sans Variable', sans-serif;
+  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Fallback', sans-serif;
+  --font-heading:
+    'Instrument Sans Variable', 'Instrument Sans Fallback', sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -103,4 +105,43 @@
   html {
     scroll-behavior: auto;
   }
+}
+
+.quickstart-code-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.quickstart-code-scroll:hover {
+  scrollbar-color: color-mix(
+      in oklch,
+      var(--muted-foreground) 45%,
+      var(--border)
+    )
+    transparent;
+}
+
+.quickstart-code-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.quickstart-code-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.quickstart-code-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: var(--border);
+}
+
+.quickstart-code-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: color-mix(
+    in oklch,
+    var(--muted-foreground) 45%,
+    var(--border)
+  );
+}
+
+[data-quickstart-code-wrap][data-overflow-right='true'] [data-quickstart-fade] {
+  opacity: 1;
 }

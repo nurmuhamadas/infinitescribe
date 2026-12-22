@@ -3,7 +3,9 @@ import { describe, it } from 'node:test'
 
 import {
   createAcousticParticles,
+  getAcousticCanvasBudget,
   sampleWaveY,
+  shouldRenderAcousticFrame,
   stepAcousticParticles,
 } from './acoustic-field.ts'
 
@@ -80,5 +82,32 @@ describe('acoustic-field helpers', () => {
     assert.ok(Math.abs(neutral - 300) <= 60)
     assert.ok(Math.abs(nudged - 300) <= 90)
     assert.notEqual(neutral, nudged)
+  })
+
+  it('budgets mobile viewports with fewer particles, fewer wave segments, and 24-30fps pacing', () => {
+    const mobile = getAcousticCanvasBudget(390)
+    const tablet = getAcousticCanvasBudget(768)
+    const desktop = getAcousticCanvasBudget(1280)
+
+    assert.ok(mobile.particleCount < tablet.particleCount)
+    assert.ok(tablet.particleCount < desktop.particleCount)
+    assert.ok(mobile.particleCount <= 16)
+    assert.ok(mobile.waveSegments < desktop.waveSegments)
+    assert.ok(mobile.targetFps >= 24 && mobile.targetFps <= 30)
+    assert.ok(
+      mobile.minFrameIntervalMs >= 33 && mobile.minFrameIntervalMs <= 42,
+    )
+    assert.ok(mobile.maxDpr <= 1.5)
+    assert.equal(desktop.targetFps, 60)
+    assert.equal(desktop.minFrameIntervalMs, 0)
+    assert.equal(desktop.maxDpr, 2)
+  })
+
+  it('throttles frame rendering according to the minimum frame interval', () => {
+    const interval = 1000 / 24
+    assert.equal(shouldRenderAcousticFrame(0, 16, interval), true)
+    assert.equal(shouldRenderAcousticFrame(100, 120, interval), false)
+    assert.equal(shouldRenderAcousticFrame(100, 142, interval), true)
+    assert.equal(shouldRenderAcousticFrame(100, 108, 0), true)
   })
 })

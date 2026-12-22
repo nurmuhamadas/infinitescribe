@@ -5,10 +5,12 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource-variable/instrument-sans';
+@import './font-fallbacks.css';
 
 @theme {
-  --font-sans: 'IBM Plex Sans Variable', sans-serif;
-  --font-heading: 'Instrument Sans Variable', sans-serif;
+  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Fallback', sans-serif;
+  --font-heading:
+    'Instrument Sans Variable', 'Instrument Sans Fallback', sans-serif;
   --color-accent-50: oklch(0.968 0.015 262.5);
   --color-accent-100: oklch(0.935 0.032 262.5);
   --color-accent-200: oklch(0.865 0.068 262.5);
@@ -36,7 +38,7 @@
 
 :root,
 :root[data-theme='light'] {
-  --sl-font: 'IBM Plex Sans Variable', sans-serif;
+  --sl-font: 'IBM Plex Sans Variable', 'IBM Plex Sans Fallback', sans-serif;
   --sl-color-bg: oklch(0.982 0.004 264);
   --sl-color-bg-nav: oklch(1 0 0);
   --sl-color-bg-sidebar: oklch(1 0 0);
@@ -73,5 +75,6 @@ h4,
 .sl-markdown-content h3,
 .sl-markdown-content h4,
 .site-title {
-  font-family: 'Instrument Sans Variable', sans-serif;
+  font-family:
+    'Instrument Sans Variable', 'Instrument Sans Fallback', sans-serif;
 }

@@ -1,54 +1,61 @@
-import { useEffect, useRef } from 'react'
+---
+// Static canvas element; Cobalt Ink acoustic field initializes after initial paint via idle callback.
+---
 
-import {
-  createAcousticParticles,
-  sampleWaveY,
-  stepAcousticParticles,
-  type AcousticParticle,
-} from './acoustic-field'
+<canvas
+  aria-hidden="true"
+  data-hero-canvas="acoustic"
+  class="pointer-events-none absolute inset-0 size-full mask-[linear-gradient(to_bottom,black_0%,black_62%,transparent_100%)]"
+></canvas>
 
-interface AcousticCanvasProps {
-  containerRef: React.RefObject<HTMLElement | null>
-}
+<script>
+  import {
+    createAcousticParticles,
+    getAcousticCanvasBudget,
+    sampleWaveY,
+    shouldRenderAcousticFrame,
+    stepAcousticParticles,
+    type AcousticCanvasBudget,
+    type AcousticParticle,
+  } from './acoustic-field'
 
-interface CobaltPalette {
-  wavePrimary: string
-  waveSecondary: string
-  waveTertiary: string
-  particleRgb: string
-  particleOpacityScale: number
-}
+  interface CobaltPalette {
+    wavePrimary: string
+    waveSecondary: string
+    waveTertiary: string
+    particleRgb: string
+    particleOpacityScale: number
+  }
 
-function readPalette(): CobaltPalette {
-  const isDark =
-    document.documentElement.dataset.theme === 'dark' ||
-    document.documentElement.classList.contains('dark')
+  function readPalette(): CobaltPalette {
+    const isDark =
+      document.documentElement.dataset.theme === 'dark' ||
+      document.documentElement.classList.contains('dark')
 
-  if (isDark) {
+    if (isDark) {
+      return {
+        wavePrimary: 'rgba(116, 152, 255, 0.24)',
+        waveSecondary: 'rgba(116, 152, 255, 0.14)',
+        waveTertiary: 'rgba(148, 176, 255, 0.08)',
+        particleRgb: '126, 160, 255',
+        particleOpacityScale: 0.95,
+      }
+    }
+
     return {
-      wavePrimary: 'rgba(116, 152, 255, 0.24)',
-      waveSecondary: 'rgba(116, 152, 255, 0.14)',
-      waveTertiary: 'rgba(148, 176, 255, 0.08)',
-      particleRgb: '126, 160, 255',
-      particleOpacityScale: 0.95,
+      wavePrimary: 'rgba(42, 82, 198, 0.17)',
+      waveSecondary: 'rgba(42, 82, 198, 0.10)',
+      waveTertiary: 'rgba(62, 102, 214, 0.06)',
+      particleRgb: '42, 82, 198',
+      particleOpacityScale: 0.8,
     }
   }
 
-  return {
-    wavePrimary: 'rgba(42, 82, 198, 0.17)',
-    waveSecondary: 'rgba(42, 82, 198, 0.10)',
-    waveTertiary: 'rgba(62, 102, 214, 0.06)',
-    particleRgb: '42, 82, 198',
-    particleOpacityScale: 0.8,
-  }
-}
-
-export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const container = containerRef.current
+  function initAcousticCanvas() {
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      'canvas[data-hero-canvas="acoustic"]',
+    )
+    const container = canvas?.closest<HTMLElement>('#hero') ?? null
     if (!canvas || !container) return
 
     const ctx = canvas.getContext('2d')
@@ -63,6 +70,9 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
     let width = 0
     let height = 0
     let dpr = 1
+    let budget: AcousticCanvasBudget = getAcousticCanvasBudget(
+      window.innerWidth,
+    )
     let particles: AcousticParticle[] = []
 
     const pointerTarget = { x: 0, y: 0 }
@@ -70,8 +80,9 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
     let scrollTarget = 0
     let scrollCurrent = 0
     let isVisible = true
+    let isPageVisible = !document.hidden
     let rafId: number | null = null
-    let lastTimestamp = 0
+    let lastRenderTimestamp = 0
     let elapsedSeconds = 0
 
     function syncSize() {
@@ -79,14 +90,14 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
       const rect = container.getBoundingClientRect()
       width = Math.max(Math.floor(rect.width), 1)
       height = Math.max(Math.floor(rect.height), 1)
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      budget = getAcousticCanvasBudget(width)
+      dpr = Math.min(window.devicePixelRatio || 1, budget.maxDpr)
 
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      const count = width < 640 ? 22 : width < 1024 ? 34 : 46
-      particles = createAcousticParticles(count, width, height)
+      particles = createAcousticParticles(budget.particleCount, width, height)
     }
 
     function currentInteraction() {
@@ -106,7 +117,7 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
       lineWidth: number,
     ) {
       if (!ctx) return
-      const segments = 96
+      const segments = budget.waveSegments
       const interaction = currentInteraction()
       ctx.beginPath()
       for (let i = 0; i <= segments; i += 1) {
@@ -149,17 +160,39 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
       }
     }
 
+    function canAnimate(): boolean {
+      return !prefersReducedMotion && isVisible && isPageVisible
+    }
+
+    function stopLoop() {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId)
+        rafId = null
+      }
+    }
+
     function tick(timestamp: number) {
-      if (prefersReducedMotion || !isVisible) {
+      if (!canAnimate()) {
         rafId = null
         return
       }
 
-      if (lastTimestamp === 0) {
-        lastTimestamp = timestamp
+      if (
+        !shouldRenderAcousticFrame(
+          lastRenderTimestamp,
+          timestamp,
+          budget.minFrameIntervalMs,
+        )
+      ) {
+        rafId = window.requestAnimationFrame(tick)
+        return
       }
-      const deltaSeconds = Math.min((timestamp - lastTimestamp) / 1000, 0.05)
-      lastTimestamp = timestamp
+
+      const deltaSeconds =
+        lastRenderTimestamp === 0
+          ? 0.016
+          : Math.min((timestamp - lastRenderTimestamp) / 1000, 0.1)
+      lastRenderTimestamp = timestamp
       elapsedSeconds += deltaSeconds
 
       // Smooth pointer and scroll easing
@@ -180,11 +213,8 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
     }
 
     function startOrDrawStatic() {
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId)
-        rafId = null
-      }
-      lastTimestamp = 0
+      stopLoop()
+      lastRenderTimestamp = 0
       if (prefersReducedMotion) {
         pointerCurrent.x = 0
         pointerCurrent.y = 0
@@ -192,7 +222,7 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
         renderFrame(0.6)
         return
       }
-      if (isVisible) {
+      if (canAnimate()) {
         rafId = window.requestAnimationFrame(tick)
       }
     }
@@ -227,6 +257,16 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
       startOrDrawStatic()
     }
 
+    function handleVisibilityChange() {
+      isPageVisible = !document.hidden
+      if (canAnimate() && rafId === null) {
+        lastRenderTimestamp = 0
+        rafId = window.requestAnimationFrame(tick)
+      } else if (!isPageVisible) {
+        stopLoop()
+      }
+    }
+
     syncSize()
     handleScroll()
     startOrDrawStatic()
@@ -243,9 +283,11 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
       (entries) => {
         const entry = entries[0]
         isVisible = entry?.isIntersecting ?? true
-        if (isVisible && !prefersReducedMotion && rafId === null) {
-          lastTimestamp = 0
+        if (canAnimate() && rafId === null) {
+          lastRenderTimestamp = 0
           rafId = window.requestAnimationFrame(tick)
+        } else if (!isVisible) {
+          stopLoop()
         }
       },
       { threshold: 0.01 },
@@ -268,31 +310,31 @@ export function AcousticCanvas({ containerRef }: AcousticCanvasProps) {
     })
     container.addEventListener('pointerleave', handlePointerLeave)
     window.addEventListener('scroll', handleScroll, { passive: true })
+    document.addEventListener('visibilitychange', handleVisibilityChange)
     reducedMotionQuery.addEventListener('change', handleReducedMotionChange)
+  }
 
-    return () => {
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId)
+  function scheduleIdleInit() {
+    const start = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(initAcousticCanvas, { timeout: 1500 })
+      } else {
+        globalThis.setTimeout(initAcousticCanvas, 120)
       }
-      resizeObserver.disconnect()
-      intersectionObserver.disconnect()
-      themeObserver.disconnect()
-      container.removeEventListener('pointermove', handlePointerMove)
-      container.removeEventListener('pointerleave', handlePointerLeave)
-      window.removeEventListener('scroll', handleScroll)
-      reducedMotionQuery.removeEventListener(
-        'change',
-        handleReducedMotionChange,
+    }
+
+    if (document.readyState === 'complete') {
+      window.requestAnimationFrame(start)
+    } else {
+      window.addEventListener(
+        'load',
+        () => {
+          window.requestAnimationFrame(start)
+        },
+        { once: true },
       )
     }
-  }, [containerRef])
+  }
 
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      data-hero-canvas="acoustic"
-      className="pointer-events-none absolute inset-0 size-full mask-[linear-gradient(to_bottom,black_0%,black_62%,transparent_100%)]"
-    />
-  )
-}
+  scheduleIdleInit()
+</script>

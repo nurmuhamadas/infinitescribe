@@ -1,8 +1,8 @@
 ---
 import ClosingCta from '../components/closing-cta.astro'
 import { ExportDemo } from '../components/export-demo/export-demo'
-import { LandingHero } from '../components/hero/landing-hero'
-import { LocalQuickstart } from '../components/quickstart/local-quickstart'
+import LandingHero from '../components/hero/landing-hero.astro'
+import LocalQuickstart from '../components/quickstart/local-quickstart.astro'
 import { FeatureShowcase } from '../components/showcase/feature-showcase'
 import { ProductWalkthrough } from '../components/walkthrough/product-walkthrough'
 import LandingLayout from '../layouts/LandingLayout.astro'
@@ -12,15 +12,15 @@ import LandingLayout from '../layouts/LandingLayout.astro'
   title="MyScribe | Unlimited offline transcription, on your own machine"
   description="Self-hosted, offline audio and video transcription using faster-whisper on your own machine."
 >
-  <LandingHero client:load />
+  <LandingHero />
 
-  <ProductWalkthrough client:load />
+  <ProductWalkthrough client:visible />
 
   <FeatureShowcase client:visible />
 
   <ExportDemo client:visible />
 
-  <LocalQuickstart client:visible />
+  <LocalQuickstart />
 
   <ClosingCta />
 </LandingLayout>

@@ -353,6 +353,50 @@ assert.ok(
   'Expected hero to render the parallax visual frame',
 )
 assert.ok(
+  !landingHtml.includes('client="load"'),
+  'Expected landing page to avoid eager client:load island hydration',
+)
+assert.ok(
+  landingHtml.includes('data-theme-toggle'),
+  'Expected landing page to render the zero-React theme toggle',
+)
+assert.ok(
+  landingHtml.includes('data-quickstart-fade'),
+  'Expected quickstart code blocks to render the right-edge overflow fade',
+)
+
+const fontPreloadMatches = Array.from(
+  landingHtml.matchAll(/<link\b[^>]*rel="preload"[^>]*>/gi),
+)
+  .map((match) => match[0])
+  .filter(
+    (tag) =>
+      /\bas="font"/i.test(tag) &&
+      /\btype="font\/woff2"/i.test(tag) &&
+      /\bcrossorigin(?==|\s|>|\/)/i.test(tag),
+  )
+
+for (const fontSlug of [
+  'ibm-plex-sans-latin-wght-normal',
+  'instrument-sans-latin-wght-normal',
+]) {
+  const preloadTag = fontPreloadMatches.find((tag) => tag.includes(fontSlug))
+  assert.ok(
+    preloadTag,
+    `Expected landing page <head> to preload latin variable woff2 font "${fontSlug}" with crossorigin`,
+  )
+  const hrefMatch = preloadTag.match(/\bhref="([^"]+)"/i)
+  assert.ok(
+    hrefMatch?.[1],
+    `Expected font preload tag for "${fontSlug}" to include an href`,
+  )
+  const preloadedAsset = path.join(distDir, hrefMatch[1].replace(/^\//, ''))
+  assert.ok(
+    existsSync(preloadedAsset),
+    `Preloaded font asset does not exist in dist: ${hrefMatch[1]}`,
+  )
+}
+assert.ok(
   landingHtml.includes('href="/docs/getting-started/installation/"'),
   'Expected landing page to link directly to /docs/getting-started/installation/',
 )
