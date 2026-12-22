@@ -115,9 +115,15 @@
 /* Base-paper rows (#offline, #review): asymmetric glow behind the figure +
  * softly vignette-masked calibration dot-grid */
 [data-surface-tone='base'] > .surface-feature-backdrop {
+  --surface-x: 50%;
+  --surface-y: 74%;
+  --surface-mask-rx: 86%;
+  --surface-mask-ry: 72%;
+  --surface-mask-y: 72%;
+
   background-image:
     radial-gradient(
-      36rem 26rem at 50% 74%,
+      36rem 26rem at var(--surface-x) var(--surface-y),
       var(--surface-glow-primary) 0%,
       var(--surface-glow-secondary) 46%,
       transparent 76%
@@ -128,13 +134,15 @@
     24px 24px;
   background-repeat: no-repeat, repeat;
   mask-image: radial-gradient(
-    ellipse 86% 72% at 50% 72%,
+    ellipse var(--surface-mask-rx) var(--surface-mask-ry) at var(--surface-x)
+      var(--surface-mask-y),
     black 0%,
     rgb(0 0 0 / 0.45) 58%,
     transparent 92%
   );
   -webkit-mask-image: radial-gradient(
-    ellipse 86% 72% at 50% 72%,
+    ellipse var(--surface-mask-rx) var(--surface-mask-ry) at var(--surface-x)
+      var(--surface-mask-y),
     black 0%,
     rgb(0 0 0 / 0.45) 58%,
     transparent 92%
@@ -142,14 +150,18 @@
 }
 
 /* Recessed alternating band (#organize): full-bleed tonal paper/slate shift
- * bounded by studio hairlines, faint acoustic rule lines, and left-anchored glow */
+ * bounded by studio hairlines, faint acoustic rule lines, and figure-anchored glow */
 [data-surface-tone='recessed'] > .surface-feature-backdrop {
+  --surface-x: 50%;
+  --surface-y: 74%;
+  --surface-fade-dir: 90deg;
+
   background-color: var(--surface-band);
   border-top: 1px solid var(--surface-band-border);
   border-bottom: 1px solid var(--surface-band-border);
   background-image:
     radial-gradient(
-      36rem 26rem at 50% 74%,
+      36rem 26rem at var(--surface-x) var(--surface-y),
       var(--surface-glow-primary) 0%,
       var(--surface-glow-secondary) 48%,
       transparent 78%
@@ -168,24 +180,31 @@
 }
 
 @media (min-width: 1024px) {
-  [data-surface-tone='base'][data-figure-side='right']
-    > .surface-feature-backdrop {
+  [data-surface-tone='base'] > .surface-feature-backdrop {
+    --surface-x: 74%;
+    --surface-y: 50%;
+    --surface-mask-rx: 58%;
+    --surface-mask-ry: 76%;
+    --surface-mask-y: 50%;
+
     background-image:
       radial-gradient(
-        46rem 32rem at 74% 50%,
+        46rem 32rem at var(--surface-x) var(--surface-y),
         var(--surface-glow-primary) 0%,
         var(--surface-glow-secondary) 45%,
         transparent 74%
       ),
       radial-gradient(var(--surface-dot) 1px, transparent 1px);
     mask-image: radial-gradient(
-      ellipse 58% 76% at 74% 50%,
+      ellipse var(--surface-mask-rx) var(--surface-mask-ry) at var(--surface-x)
+        var(--surface-mask-y),
       black 0%,
       rgb(0 0 0 / 0.5) 54%,
       transparent 88%
     );
     -webkit-mask-image: radial-gradient(
-      ellipse 58% 76% at 74% 50%,
+      ellipse var(--surface-mask-rx) var(--surface-mask-ry) at var(--surface-x)
+        var(--surface-mask-y),
       black 0%,
       rgb(0 0 0 / 0.5) 54%,
       transparent 88%
@@ -194,65 +213,33 @@
 
   [data-surface-tone='base'][data-figure-side='left']
     > .surface-feature-backdrop {
-    background-image:
-      radial-gradient(
-        46rem 32rem at 26% 50%,
-        var(--surface-glow-primary) 0%,
-        var(--surface-glow-secondary) 45%,
-        transparent 74%
-      ),
-      radial-gradient(var(--surface-dot) 1px, transparent 1px);
-    mask-image: radial-gradient(
-      ellipse 58% 76% at 26% 50%,
-      black 0%,
-      rgb(0 0 0 / 0.5) 54%,
-      transparent 88%
-    );
-    -webkit-mask-image: radial-gradient(
-      ellipse 58% 76% at 26% 50%,
-      black 0%,
-      rgb(0 0 0 / 0.5) 54%,
-      transparent 88%
-    );
+    --surface-x: 26%;
   }
 
   /* Slight vertical offset on #review so the Cobalt Ink glow hands off
    * gracefully toward #export-demo's top-left radial glow */
   [data-feature='review'][data-surface-tone='base']
     > .surface-feature-backdrop {
-    background-image:
-      radial-gradient(
-        46rem 32rem at 76% 56%,
-        var(--surface-glow-primary) 0%,
-        var(--surface-glow-secondary) 45%,
-        transparent 74%
-      ),
-      radial-gradient(var(--surface-dot) 1px, transparent 1px);
-    mask-image: radial-gradient(
-      ellipse 58% 78% at 76% 56%,
-      black 0%,
-      rgb(0 0 0 / 0.5) 54%,
-      transparent 88%
-    );
-    -webkit-mask-image: radial-gradient(
-      ellipse 58% 78% at 76% 56%,
-      black 0%,
-      rgb(0 0 0 / 0.5) 54%,
-      transparent 88%
-    );
+    --surface-x: 76%;
+    --surface-y: 56%;
+    --surface-mask-ry: 78%;
+    --surface-mask-y: 56%;
   }
 
-  [data-surface-tone='recessed'][data-figure-side='left']
-    > .surface-feature-backdrop {
+  [data-surface-tone='recessed'] > .surface-feature-backdrop {
+    --surface-x: 26%;
+    --surface-y: 50%;
+    --surface-fade-dir: 90deg;
+
     background-image:
       radial-gradient(
-        48rem 34rem at 26% 50%,
+        48rem 34rem at var(--surface-x) var(--surface-y),
         var(--surface-glow-primary) 0%,
         var(--surface-glow-secondary) 46%,
         transparent 76%
       ),
       linear-gradient(
-        90deg,
+        var(--surface-fade-dir),
         transparent 0%,
         transparent 52%,
         var(--surface-band) 76%
@@ -268,34 +255,13 @@
       100% 100%,
       100% 100%,
       100% 28px;
+    background-repeat: no-repeat, no-repeat, repeat;
   }
 
   [data-surface-tone='recessed'][data-figure-side='right']
     > .surface-feature-backdrop {
-    background-image:
-      radial-gradient(
-        48rem 34rem at 74% 50%,
-        var(--surface-glow-primary) 0%,
-        var(--surface-glow-secondary) 46%,
-        transparent 76%
-      ),
-      linear-gradient(
-        270deg,
-        transparent 0%,
-        transparent 52%,
-        var(--surface-band) 76%
-      ),
-      repeating-linear-gradient(
-        180deg,
-        transparent 0,
-        transparent 27px,
-        var(--surface-hairline) 27px,
-        var(--surface-hairline) 28px
-      );
-    background-size:
-      100% 100%,
-      100% 100%,
-      100% 28px;
+    --surface-x: 74%;
+    --surface-fade-dir: 270deg;
   }
 }
 
