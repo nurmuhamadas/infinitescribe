@@ -40,11 +40,8 @@ export const revealItem: Variants = {
 }
 
 const DESKTOP_QUERY = '(min-width: 1024px)'
-const LEFT_Y_RANGE: [number, number] = [-32, 32]
-const RIGHT_Y_RANGE: [number, number] = [44, -44]
-const HORIZONTAL_KEYFRAMES = [0, 0.42, 0.62, 1]
-const LEFT_X_RANGE = [-24, 0, 0, -10]
-const RIGHT_X_RANGE = [24, 0, 0, 10]
+const COPY_Y_RANGE: [number, number] = [40, -40]
+const FIGURE_Y_RANGE: [number, number] = [-48, 48]
 
 function subscribeDesktop(onChange: () => void): () => void {
   const media = window.matchMedia(DESKTOP_QUERY)
@@ -89,25 +86,11 @@ export function FeatureRow({
     mass: 0.25,
   })
 
-  const leftY = useTransform(smoothProgress, [0, 1], LEFT_Y_RANGE)
-  const rightY = useTransform(smoothProgress, [0, 1], RIGHT_Y_RANGE)
-  const leftX = useTransform(smoothProgress, HORIZONTAL_KEYFRAMES, LEFT_X_RANGE)
-  const rightX = useTransform(
-    smoothProgress,
-    HORIZONTAL_KEYFRAMES,
-    RIGHT_X_RANGE,
-  )
+  const copyY = useTransform(smoothProgress, [0, 1], COPY_Y_RANGE)
+  const figureY = useTransform(smoothProgress, [0, 1], FIGURE_Y_RANGE)
 
-  const copyStyle = enableScrollMotion
-    ? figureSide === 'left'
-      ? { x: rightX, y: rightY }
-      : { x: leftX, y: leftY }
-    : undefined
-  const figureStyle = enableScrollMotion
-    ? figureSide === 'left'
-      ? { x: leftX, y: leftY }
-      : { x: rightX, y: rightY }
-    : undefined
+  const copyStyle = enableScrollMotion ? { y: copyY } : undefined
+  const figureStyle = enableScrollMotion ? { y: figureY } : undefined
 
   const headingId = `${id}-heading`
 
@@ -116,7 +99,7 @@ export function FeatureRow({
       ref={rowRef}
       data-feature={id}
       aria-labelledby={headingId}
-      className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
+      className="grid items-center gap-10 py-10 sm:py-14 lg:min-h-[calc(100svh-3.5rem)] lg:grid-cols-12 lg:gap-14 lg:py-20"
     >
       <motion.div
         style={copyStyle}
