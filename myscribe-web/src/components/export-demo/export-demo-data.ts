@@ -118,3 +118,16 @@ export const SAMPLE_WORDS: readonly TimedWord[] = (
 ).map(([text, start, end]) => ({ text, start, end }))
 
 export const SAMPLE_DURATION_SECONDS = 18.6
+
+export const REFLOW_TRANSITION = {
+  layout: { type: 'spring', stiffness: 520, damping: 42, mass: 0.6 },
+} as const
+
+export function formatShortTime(seconds: number): string {
+  return `${seconds.toFixed(1)}s`
+}
+
+export function formatSplitCount(splits: number): string {
+  if (splits === 0) return 'No splits'
+  return `${splits} ${splits === 1 ? 'split' : 'splits'}`
+}
