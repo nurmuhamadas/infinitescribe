@@ -7,7 +7,7 @@ import {
   useReducedMotion,
   useScroll,
 } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { StageExport } from './stage-export'
 import { StageReview } from './stage-review'
@@ -17,12 +17,15 @@ import {
   INITIAL_MOCK_SEGMENTS,
   MOCK_FILE,
   WALKTHROUGH_STAGES,
+  getWalkthroughStageIndex,
   type MockSegment,
   type WalkthroughStageId,
 } from './walkthrough-data'
 
-const AUTOPLAY_INTERVAL_MS = 6000
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)'
+// Matches LandingLayout's sticky h-14 (3.5rem / 56px) header so progress starts
+// the moment the inner sticky panel pins below the header.
+const WALKTHROUGH_SCROLL_OFFSET = ['start 56px', 'end end'] as const
 
 function isDesktopViewport(): boolean {
   return (
@@ -89,58 +92,26 @@ function StudioWindowChrome() {
 export function ProductWalkthrough() {
   const prefersReducedMotion = useReducedMotion() ?? false
   const runwayRef = useRef<HTMLDivElement | null>(null)
-  const previousScrollProgressRef = useRef(0)
 
   const [activeIndex, setActiveIndex] = useState(0)
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true)
   const [isEditingSegment, setIsEditingSegment] = useState(false)
   const [segments, setSegments] = useState<MockSegment[]>(() => [
     ...INITIAL_MOCK_SEGMENTS,
   ])
 
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setIsAutoPlaying(false)
-    }
-  }, [prefersReducedMotion])
-
   const { scrollYProgress } = useScroll({
     target: runwayRef,
-    offset: ['start start', 'end end'],
+    offset: [...WALKTHROUGH_SCROLL_OFFSET],
   })
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    const previous = previousScrollProgressRef.current
-    previousScrollProgressRef.current = latest
-
     if (prefersReducedMotion || isEditingSegment || !isDesktopViewport()) {
       return
     }
 
-    const insideRunway = latest > 0.001 && latest < 0.999
-    const exitedFromInside = previous > 0.001 && previous < 0.999
-    if (!insideRunway && !exitedFromInside) {
-      return
-    }
-
-    const nextIndex = Math.min(
-      WALKTHROUGH_STAGES.length - 1,
-      Math.max(0, Math.floor(latest * WALKTHROUGH_STAGES.length)),
-    )
-
-    setIsAutoPlaying(false)
-    setActiveIndex(nextIndex)
+    const nextIndex = getWalkthroughStageIndex(latest)
+    setActiveIndex((current) => (current === nextIndex ? current : nextIndex))
   })
-
-  useEffect(() => {
-    if (!isAutoPlaying || isEditingSegment || prefersReducedMotion) return
-    const timer = window.setInterval(() => {
-      if (!isDesktopViewport()) return
-      setActiveIndex((current) => (current + 1) % WALKTHROUGH_STAGES.length)
-    }, AUTOPLAY_INTERVAL_MS)
-
-    return () => window.clearInterval(timer)
-  }, [isAutoPlaying, isEditingSegment, prefersReducedMotion])
 
   const handleUpdateSegment = useCallback(
     (segmentId: string, nextText: string) => {
@@ -157,9 +128,6 @@ export function ProductWalkthrough() {
 
   const handleEditingChange = useCallback((editing: boolean) => {
     setIsEditingSegment(editing)
-    if (editing) {
-      setIsAutoPlaying(false)
-    }
   }, [])
 
   const activeStage = WALKTHROUGH_STAGES[activeIndex]
@@ -179,7 +147,7 @@ export function ProductWalkthrough() {
         {!prefersReducedMotion && (
           <div
             ref={runwayRef}
-            className="mx-auto hidden max-w-6xl px-6 lg:block lg:min-h-[320vh]"
+            className="mx-auto hidden max-w-6xl px-6 lg:block lg:min-h-[480vh]"
           >
             <div className="sticky top-14 flex min-h-[calc(100svh-3.5rem)] flex-col justify-center py-12">
               <div className="grid grid-cols-[minmax(0,22rem)_1fr] items-center gap-12">

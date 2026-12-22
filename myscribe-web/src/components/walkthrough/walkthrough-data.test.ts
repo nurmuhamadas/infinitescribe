@@ -5,9 +5,11 @@ import { renderExport } from '../../lib/resegment.ts'
 import {
   DEFAULT_RESEGMENT_OPTIONS,
   INITIAL_MOCK_SEGMENTS,
+  WALKTHROUGH_STAGES,
   formatPlayerTime,
   formatSegmentTime,
   getExportDownloadFilename,
+  getWalkthroughStageIndex,
   resegmentTranscript,
 } from './walkthrough-data.ts'
 
@@ -72,5 +74,28 @@ describe('walkthrough-data helpers', () => {
       getExportDownloadFilename('interview-04', ['srt', 'txt']),
       'interview-04-transcript.zip',
     )
+  })
+
+  it('maps scroll progress to deliberate stage thresholds and clamps boundaries', () => {
+    assert.equal(WALKTHROUGH_STAGES.length, 4)
+
+    // Clamping at and beyond boundaries
+    assert.equal(getWalkthroughStageIndex(-0.5), 0)
+    assert.equal(getWalkthroughStageIndex(0), 0)
+    assert.equal(getWalkthroughStageIndex(1), 3)
+    assert.equal(getWalkthroughStageIndex(1.5), 3)
+
+    // Non-finite values stay safely clamped
+    assert.equal(getWalkthroughStageIndex(Number.NaN), 0)
+    assert.equal(getWalkthroughStageIndex(Number.NEGATIVE_INFINITY), 0)
+    assert.equal(getWalkthroughStageIndex(Number.POSITIVE_INFINITY), 3)
+
+    // Deliberate quarter-runway thresholds for 4 stages
+    assert.equal(getWalkthroughStageIndex(0.2499), 0)
+    assert.equal(getWalkthroughStageIndex(0.25), 1)
+    assert.equal(getWalkthroughStageIndex(0.4999), 1)
+    assert.equal(getWalkthroughStageIndex(0.5), 2)
+    assert.equal(getWalkthroughStageIndex(0.7499), 2)
+    assert.equal(getWalkthroughStageIndex(0.75), 3)
   })
 })

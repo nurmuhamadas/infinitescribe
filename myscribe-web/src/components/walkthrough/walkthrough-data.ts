@@ -164,6 +164,19 @@ export function resegmentTranscript(
   return resegmentWords(segments.flatMap(segmentToTimedWords), options)
 }
 
+export function getWalkthroughStageIndex(
+  progress: number,
+  stageCount: number = WALKTHROUGH_STAGES.length,
+): number {
+  if (stageCount <= 0 || Number.isNaN(progress)) {
+    return 0
+  }
+  return Math.min(
+    stageCount - 1,
+    Math.max(0, Math.floor(progress * stageCount)),
+  )
+}
+
 export function getExportDownloadFilename(
   fileStem: string,
   formats: readonly ExportFormat[],
