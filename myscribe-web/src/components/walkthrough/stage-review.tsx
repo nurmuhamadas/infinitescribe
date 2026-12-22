@@ -179,7 +179,7 @@ export function StageReview({
             onClick={() =>
               setSpeedIndex((idx) => (idx + 1) % SPEED_OPTIONS.length)
             }
-            aria-label={`Playback speed ${playbackSpeed}x. Click to change.`}
+            aria-label={`Playback speed ${playbackSpeed}×. Click to change.`}
             className="inline-flex min-h-9 min-w-11 shrink-0 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground tabular-nums transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {playbackSpeed}×
