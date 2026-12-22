@@ -4,7 +4,10 @@ import path from 'node:path'
 
 const distDir = path.resolve('dist')
 const requiredRoutes = [
-  { file: 'index.html', heading: 'Local audio and video transcription' },
+  {
+    file: 'index.html',
+    heading: 'Unlimited offline transcription, on your own machine',
+  },
   { file: 'docs/index.html', heading: 'Introduction' },
   {
     file: 'docs/getting-started/installation/index.html',
@@ -147,10 +150,44 @@ for (const stageId of ['upload', 'transcribe', 'review', 'export']) {
   )
 }
 
-for (const sectionId of ['features', 'export-demo']) {
+for (const sectionId of [
+  'hero',
+  'features',
+  'export-demo',
+  'quickstart',
+  'closing-cta',
+]) {
   assert.ok(
     landingHtml.includes(`id="${sectionId}"`),
     `Expected landing page to render the #${sectionId} section`,
+  )
+}
+assert.ok(
+  landingHtml.includes('data-hero-canvas="acoustic"'),
+  'Expected hero to render the acoustic canvas background',
+)
+assert.ok(
+  landingHtml.includes('data-hero-parallax="frame"'),
+  'Expected hero to render the parallax visual frame',
+)
+assert.ok(
+  landingHtml.includes('href="/docs/getting-started/installation/"'),
+  'Expected landing page to link directly to /docs/getting-started/installation/',
+)
+assert.ok(
+  landingHtml.includes('href="https://github.com/nurmuhamadas/myscribe"'),
+  'Expected landing page to link to the GitHub repository',
+)
+for (const stepId of ['backend', 'model', 'frontend']) {
+  assert.ok(
+    landingHtml.includes(`data-quickstart-step="${stepId}"`),
+    `Expected quickstart to render step "${stepId}"`,
+  )
+}
+for (const badgeCode of ['en', 'id', 'MIT']) {
+  assert.ok(
+    landingHtml.includes(`data-quickstart-badge="${badgeCode}"`),
+    `Expected quickstart to render badge "${badgeCode}"`,
   )
 }
 for (const featureId of ['offline', 'organize', 'review']) {

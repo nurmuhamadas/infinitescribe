@@ -1,0 +1,44 @@
+---
+const githubUrl = 'https://github.com/nurmuhamadas/myscribe'
+const installationHref = '/docs/getting-started/installation/'
+---
+
+<section
+  id="closing-cta"
+  aria-labelledby="closing-cta-heading"
+  class="bg-[radial-gradient(48rem_20rem_at_50%_0%,color-mix(in_oklch,var(--primary)_7%,transparent),transparent)]"
+>
+  <div class="mx-auto max-w-6xl px-6 py-16 sm:py-22">
+    <div class="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+      <div class="max-w-2xl">
+        <h2
+          id="closing-cta-heading"
+          class="font-heading text-foreground text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+        >
+          Keep every recording on your own machine
+        </h2>
+        <p class="text-muted-foreground mt-3 max-w-[56ch] text-base leading-relaxed sm:text-lg">
+          Follow the installation guide to launch MyScribe locally, cache a
+          Transcription Model, and start transcribing offline in minutes.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          href={installationHref}
+          class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        >
+          Get Started
+        </a>
+        <a
+          href={githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="border-border bg-card text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md border px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        >
+          View on GitHub
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
