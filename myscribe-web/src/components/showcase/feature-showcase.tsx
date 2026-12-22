@@ -78,8 +78,8 @@ export function FeatureShowcase() {
               docLabel="Learn about Projects and Folders"
             >
               <p>
-                Group audio and video Files into Projects, then nest Folders up
-                to three levels deep, like a client, a season, and its raw
+                Organize audio and video Files into Projects, then nest Folders
+                up to three levels deep, like a client, a season, and its raw
                 takes.
               </p>
               <p>

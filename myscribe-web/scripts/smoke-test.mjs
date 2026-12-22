@@ -11,7 +11,7 @@ const requiredRoutes = [
     file: 'index.html',
     canonical: `${SITE_ORIGIN}/`,
     heading: 'Unlimited offline transcription, on your own machine',
-    expectedJsonLdTypes: ['SoftwareApplication', 'WebSite', 'HowTo'],
+    expectedJsonLdTypes: ['SoftwareApplication', 'WebSite', 'HowTo', 'FAQPage'],
   },
   {
     file: 'docs/index.html',
@@ -346,6 +346,7 @@ for (const sectionId of [
   'features',
   'export-demo',
   'quickstart',
+  'faq',
   'closing-cta',
 ]) {
   assert.ok(
@@ -353,6 +354,71 @@ for (const sectionId of [
     `Expected landing page to render the #${sectionId} section`,
   )
 }
+
+const quickstartIndex = landingHtml.indexOf('id="quickstart"')
+const faqIndex = landingHtml.indexOf('id="faq"')
+const closingCtaIndex = landingHtml.indexOf('id="closing-cta"')
+assert.ok(
+  quickstartIndex < faqIndex && faqIndex < closingCtaIndex,
+  'Expected #faq section to render between #quickstart and #closing-cta',
+)
+
+const faqSectionMatch = landingHtml.match(
+  /<section[^>]*id="faq"[^>]*>([\s\S]*?)<\/section>/i,
+)
+assert.ok(faqSectionMatch?.[1], 'Expected non-empty #faq section markup')
+const faqSectionHtml = faqSectionMatch[1]
+assert.ok(
+  !/<script\b/i.test(faqSectionHtml),
+  'Expected #faq section to use zero client-side JavaScript',
+)
+
+const faqDetailsMatches = [
+  ...faqSectionHtml.matchAll(
+    /<details[^>]*data-faq-item="([^"]+)"[^>]*>[\s\S]*?<summary[^>]*>[\s\S]*?<\/summary>[\s\S]*?<\/details>/gi,
+  ),
+]
+assert.equal(
+  faqDetailsMatches.length,
+  6,
+  `Expected 6 native <details>/<summary> FAQ items in #faq, found ${faqDetailsMatches.length}`,
+)
+
+const landingJsonLd = extractJsonLdPayloads(landingHtml, 'index.html')
+const faqJsonLd = landingJsonLd.find((item) => item['@type'] === 'FAQPage')
+assert.ok(faqJsonLd, 'Expected FAQPage JSON-LD payload in dist/index.html')
+assert.equal(
+  faqJsonLd.url,
+  `${SITE_ORIGIN}/#faq`,
+  'Expected FAQPage JSON-LD to use canonical #faq URL',
+)
+assert.ok(
+  Array.isArray(faqJsonLd.mainEntity) && faqJsonLd.mainEntity.length === 6,
+  'Expected FAQPage JSON-LD mainEntity to contain 6 Question items',
+)
+for (const entity of faqJsonLd.mainEntity) {
+  assert.equal(entity['@type'], 'Question')
+  assert.equal(entity.acceptedAnswer?.['@type'], 'Answer')
+  assert.ok(
+    faqSectionHtml.includes(entity.name),
+    `Expected FAQPage Question "${entity.name}" to appear verbatim in #faq HTML`,
+  )
+  assert.ok(
+    faqSectionHtml.includes(entity.acceptedAnswer.text),
+    `Expected FAQPage Answer for "${entity.name}" to appear verbatim in #faq HTML`,
+  )
+}
+
+assert.ok(
+  landingHtml.includes('Organize audio and video Files') &&
+    !landingHtml.includes('Group audio and video Files'),
+  'Expected feature showcase copy to use "Organize audio and video Files"',
+)
+assert.ok(
+  landingHtml.includes('export templates') &&
+    !landingHtml.includes('export presets'),
+  'Expected review showcase copy to use "export templates"',
+)
 assert.ok(
   landingHtml.includes('data-hero-canvas="acoustic"'),
   'Expected hero to render the acoustic canvas background',

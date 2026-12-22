@@ -1,3 +1,4 @@
+import { FAQ_ITEMS } from '../components/faq/faq-data.ts'
 import { QUICKSTART_STEPS } from '../components/quickstart/quickstart-data.ts'
 import { DOCS_SECTIONS, SITE_URL } from './site-config.ts'
 import { GITHUB_URL, INSTALLATION_HREF } from './site-links.ts'
@@ -109,6 +110,21 @@ export function buildLandingJsonLd(): JsonLdNode[] {
         name: step.title,
         text: `${step.description} Command: ${step.command.replaceAll('\n', ' && ')} ${step.note}`,
         url: canonicalUrl(INSTALLATION_HREF),
+      })),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      '@id': `${url}#faq`,
+      url: `${url}#faq`,
+      inLanguage: 'en',
+      mainEntity: FAQ_ITEMS.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
       })),
     },
   ]

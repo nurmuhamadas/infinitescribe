@@ -113,7 +113,7 @@ export const REVIEW_SEGMENTS: readonly ReviewSegment[] = [
     id: 'r3',
     start: 10.0,
     end: 14.3,
-    text: 'We should ship the export presets before the March release.',
+    text: 'We should ship the export templates before the March release.',
     isEdited: false,
   },
   {
