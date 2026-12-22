@@ -1,51 +1,26 @@
 ---
+import ClosingCta from '../components/closing-cta.astro'
 import { ExportDemo } from '../components/export-demo/export-demo'
+import { LandingHero } from '../components/hero/landing-hero'
+import { LocalQuickstart } from '../components/quickstart/local-quickstart'
 import { FeatureShowcase } from '../components/showcase/feature-showcase'
 import { ProductWalkthrough } from '../components/walkthrough/product-walkthrough'
 import LandingLayout from '../layouts/LandingLayout.astro'
-
-const githubUrl = 'https://github.com/nurmuhamadas/myscribe'
 ---
 
 <LandingLayout
-  title="MyScribe — Local audio and video transcription"
+  title="MyScribe — Unlimited offline transcription, on your own machine"
   description="Self-hosted, offline audio and video transcription using faster-whisper on your own machine."
 >
-  <section class="border-border border-b">
-    <div class="mx-auto max-w-6xl px-6 py-20 sm:py-28">
-      <div class="max-w-2xl">
-        <h1 class="font-heading text-foreground text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-          Local audio and video transcription, on your own machine.
-        </h1>
-        <p class="text-muted-foreground mt-6 max-w-xl text-lg leading-relaxed">
-          MyScribe is a self-hosted web app for organizing recordings into
-          Projects and Folders, transcribing Files offline with faster-whisper,
-          editing timestamped Segments, and exporting Transcripts to TXT, CSV,
-          or SRT.
-        </p>
-        <div class="mt-9 flex flex-wrap items-center gap-3">
-          <a
-            href="/docs/"
-            class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          >
-            Read the documentation
-          </a>
-          <a
-            href={githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="border-border bg-card text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md border px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          >
-            View on GitHub
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
+  <LandingHero client:load />
 
   <ProductWalkthrough client:load />
 
   <FeatureShowcase client:visible />
 
   <ExportDemo client:visible />
+
+  <LocalQuickstart client:visible />
+
+  <ClosingCta />
 </LandingLayout>
