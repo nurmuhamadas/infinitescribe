@@ -164,13 +164,11 @@ export function resegmentTranscript(
   return resegmentWords(segments.flatMap(segmentToTimedWords), options)
 }
 
-export function getWalkthroughStageIndex(
-  progress: number,
-  stageCount: number = WALKTHROUGH_STAGES.length,
-): number {
-  if (stageCount <= 0 || Number.isNaN(progress)) {
+export function getWalkthroughStageIndex(progress: number): number {
+  if (Number.isNaN(progress)) {
     return 0
   }
+  const stageCount = WALKTHROUGH_STAGES.length
   return Math.min(
     stageCount - 1,
     Math.max(0, Math.floor(progress * stageCount)),
