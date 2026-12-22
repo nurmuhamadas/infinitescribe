@@ -322,6 +322,15 @@ assert.ok(
 
 const landingHtml = readFileSync(path.join(distDir, 'index.html'), 'utf8')
 assert.ok(
+  landingHtml.includes('href="#main-content"') &&
+    landingHtml.includes('Skip to main content'),
+  'Expected landing page to render a skip-to-main-content link',
+)
+assert.ok(
+  landingHtml.includes('id="main-content"'),
+  'Expected landing page <main> to have id="main-content"',
+)
+assert.ok(
   landingHtml.includes('id="walkthrough"'),
   'Expected landing page to render the #walkthrough section',
 )

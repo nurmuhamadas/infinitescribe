@@ -15,7 +15,7 @@
   --color-accent-100: oklch(0.935 0.032 262.5);
   --color-accent-200: oklch(0.865 0.068 262.5);
   --color-accent-300: oklch(0.765 0.12 262.5);
-  --color-accent-400: oklch(0.66 0.175 262);
+  --color-accent-400: oklch(0.7 0.155 262);
   --color-accent-500: oklch(0.56 0.19 262.5);
   --color-accent-600: oklch(0.495 0.195 262.5);
   --color-accent-700: oklch(0.43 0.175 262.5);
@@ -60,8 +60,8 @@
   --sl-color-hairline-light: oklch(0.3 0.02 262);
   --sl-color-hairline: oklch(0.3 0.02 262);
   --sl-color-text: oklch(0.965 0.006 264);
-  --sl-color-text-accent: oklch(0.66 0.175 262);
-  --sl-color-accent: oklch(0.66 0.175 262);
+  --sl-color-text-accent: oklch(0.7 0.155 262);
+  --sl-color-accent: oklch(0.7 0.155 262);
   --sl-color-accent-high: oklch(0.865 0.068 262.5);
   --sl-color-accent-low: oklch(0.275 0.024 262);
 }

@@ -105,7 +105,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
                 data-quickstart-copy={step.id}
                 data-copied="false"
                 aria-label={`Copy commands for step ${step.stepNumber}`}
-                class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-8 items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <span data-copy-idle class="inline-flex items-center gap-1.5">
                   <svg
@@ -175,7 +175,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
       </p>
       <a
         href={INSTALLATION_HREF}
-        class="text-primary focus-visible:ring-ring/50 rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+        class="text-primary focus-visible:ring-ring/50 inline-flex min-h-8 items-center rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
       >
         Read the full installation guide
       </a>

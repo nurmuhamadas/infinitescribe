@@ -59,7 +59,7 @@ function OptionPillGroup<T extends number>({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(option)}
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+              className={`inline-flex min-h-7 min-w-8 items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
                 active
                   ? 'border-primary bg-primary/10 text-primary'
                   : 'border-border bg-background text-muted-foreground hover:text-foreground'
@@ -134,7 +134,7 @@ export function StageExport({ segments }: StageExportProps) {
                   role="checkbox"
                   aria-checked={checked}
                   onClick={() => toggleFormat(fmt.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
                     checked
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-border bg-background text-muted-foreground hover:text-foreground'
@@ -202,7 +202,7 @@ export function StageExport({ segments }: StageExportProps) {
                 sentenceAware: !prev.sentenceAware,
               }))
             }
-            className="flex w-full items-center justify-between rounded-md border border-border bg-background px-2.5 py-1.5 text-xs transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="flex min-h-9 w-full items-center justify-between rounded-md border border-border bg-background px-2.5 py-1.5 text-xs transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <span className="font-medium text-foreground">Sentence-aware</span>
             <span
@@ -241,7 +241,7 @@ export function StageExport({ segments }: StageExportProps) {
                   key={fmt}
                   type="button"
                   onClick={() => setPreviewFormat(fmt)}
-                  className={`rounded px-2 py-0.5 text-xs font-medium uppercase transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                  className={`inline-flex min-h-7 min-w-9 items-center justify-center rounded px-2.5 py-1 text-xs font-medium uppercase transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
                     active
                       ? 'bg-primary/12 text-primary'
                       : 'text-muted-foreground hover:text-foreground'
