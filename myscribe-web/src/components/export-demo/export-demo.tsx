@@ -164,7 +164,7 @@ export function ExportDemo() {
                   <div
                     tabIndex={0}
                     aria-label="Passages"
-                    className="max-h-116 overflow-auto rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="themed-scroll max-h-116 overflow-auto rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     <PassageList passages={passages} />
                   </div>

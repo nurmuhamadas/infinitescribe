@@ -76,7 +76,7 @@ export function ExportOutput({ passages }: ExportOutputProps) {
         role="tabpanel"
         aria-labelledby={`${baseId}-tab-${format}`}
         tabIndex={0}
-        className="max-h-104 min-h-64 flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
+        className="themed-scroll max-h-104 min-h-64 flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
       >
         {output}
       </pre>

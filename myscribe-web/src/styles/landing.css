@@ -107,12 +107,12 @@
   }
 }
 
-.quickstart-code-scroll {
+.themed-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
 
-.quickstart-code-scroll:hover {
+.themed-scroll:hover {
   scrollbar-color: color-mix(
       in oklch,
       var(--muted-foreground) 45%,
@@ -121,20 +121,22 @@
     transparent;
 }
 
-.quickstart-code-scroll::-webkit-scrollbar {
+.themed-scroll::-webkit-scrollbar {
+  width: 6px;
   height: 6px;
 }
 
-.quickstart-code-scroll::-webkit-scrollbar-track {
+.themed-scroll::-webkit-scrollbar-track,
+.themed-scroll::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-.quickstart-code-scroll::-webkit-scrollbar-thumb {
+.themed-scroll::-webkit-scrollbar-thumb {
   border-radius: 9999px;
   background-color: var(--border);
 }
 
-.quickstart-code-scroll:hover::-webkit-scrollbar-thumb {
+.themed-scroll:hover::-webkit-scrollbar-thumb {
   background-color: color-mix(
     in oklch,
     var(--muted-foreground) 45%,
