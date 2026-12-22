@@ -1,0 +1,85 @@
+---
+// Zero-React theme toggle synced with Starlight's `starlight-theme` storage key.
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  aria-label="Switch to dark theme"
+  title="Switch to dark theme"
+  class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex size-8 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+>
+  <svg
+    data-theme-icon="sun"
+    class="hidden size-4 dark:block"
+    viewBox="0 0 256 256"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="128" cy="128" r="56"></circle>
+    <line x1="128" y1="36" x2="128" y2="16"></line>
+    <line x1="62.94" y1="62.94" x2="48.8" y2="48.8"></line>
+    <line x1="36" y1="128" x2="16" y2="128"></line>
+    <line x1="62.94" y1="193.06" x2="48.8" y2="207.2"></line>
+    <line x1="128" y1="220" x2="128" y2="240"></line>
+    <line x1="193.06" y1="193.06" x2="207.2" y2="207.2"></line>
+    <line x1="220" y1="128" x2="240" y2="128"></line>
+    <line x1="193.06" y1="62.94" x2="207.2" y2="48.8"></line>
+  </svg>
+  <svg
+    data-theme-icon="moon"
+    class="block size-4 dark:hidden"
+    viewBox="0 0 256 256"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M210.69 152.32A92.09 92.09 0 0 1 103.68 45.31a92.06 92.06 0 1 0 107.01 107.01Z"></path>
+  </svg>
+</button>
+
+<script is:inline>
+  ;(() => {
+    const STORAGE_KEY = 'starlight-theme'
+    const button = document.querySelector('[data-theme-toggle]')
+    if (!(button instanceof HTMLButtonElement)) return
+
+    const readTheme = () =>
+      document.documentElement.dataset.theme === 'dark' ||
+      document.documentElement.classList.contains('dark')
+        ? 'dark'
+        : 'light'
+
+    const syncLabel = (theme) => {
+      const label =
+        theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+      button.setAttribute('aria-label', label)
+      button.setAttribute('title', label)
+    }
+
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+      syncLabel(theme)
+    }
+
+    syncLabel(readTheme())
+
+    button.addEventListener('click', () => {
+      const next = readTheme() === 'dark' ? 'light' : 'dark'
+      applyTheme(next)
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next)
+      } catch {
+        // Ignore storage write errors in restricted browsing contexts.
+      }
+    })
+  })()
+</script>

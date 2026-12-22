@@ -1,9 +1,11 @@
 ---
 import '../styles/landing.css'
 
+import ibmPlexSansLatinUrl from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url'
+import instrumentSansLatinUrl from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url'
+
 import cobaltWaveform from '../assets/cobalt-waveform.svg?raw'
 import SeoMeta from '../components/seo-meta.astro'
-import { ThemeToggle } from '../components/theme-toggle'
 import {
   buildLandingJsonLd,
   canonicalUrl,
@@ -11,6 +13,7 @@ import {
   SITEMAP_PATH,
 } from '../lib/seo'
 import { GITHUB_URL } from '../lib/site-links'
+import ThemeToggle from '@/components/theme-toggle.astro'
 
 interface Props {
   title: string
@@ -38,6 +41,20 @@ const schemas = buildLandingJsonLd()
     <meta property="og:url" content={pageUrl} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={ibmPlexSansLatinUrl}
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={instrumentSansLatinUrl}
+      crossorigin
+    />
     <title>{title}</title>
     <SeoMeta title={title} description={description} schemas={schemas} />
     <script is:inline>
@@ -86,7 +103,7 @@ const schemas = buildLandingJsonLd()
           >
             GitHub
           </a>
-          <ThemeToggle client:load />
+          <ThemeToggle />
         </nav>
       </div>
     </header>

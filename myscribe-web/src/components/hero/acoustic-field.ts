@@ -33,6 +33,55 @@ export interface WaveSampleParams {
   interaction: AcousticInteraction
 }
 
+export interface AcousticCanvasBudget {
+  particleCount: number
+  waveSegments: number
+  targetFps: number
+  minFrameIntervalMs: number
+  maxDpr: number
+}
+
+export function getAcousticCanvasBudget(
+  viewportWidth: number,
+): AcousticCanvasBudget {
+  if (viewportWidth < 640) {
+    return {
+      particleCount: 12,
+      waveSegments: 48,
+      targetFps: 24,
+      minFrameIntervalMs: 1000 / 24,
+      maxDpr: 1.5,
+    }
+  }
+  if (viewportWidth < 1024) {
+    return {
+      particleCount: 24,
+      waveSegments: 72,
+      targetFps: 30,
+      minFrameIntervalMs: 1000 / 30,
+      maxDpr: 1.5,
+    }
+  }
+  return {
+    particleCount: 42,
+    waveSegments: 96,
+    targetFps: 60,
+    minFrameIntervalMs: 0,
+    maxDpr: 2,
+  }
+}
+
+export function shouldRenderAcousticFrame(
+  lastRenderTimestampMs: number,
+  currentTimestampMs: number,
+  minFrameIntervalMs: number,
+): boolean {
+  if (minFrameIntervalMs <= 0 || lastRenderTimestampMs <= 0) {
+    return true
+  }
+  return currentTimestampMs - lastRenderTimestampMs >= minFrameIntervalMs
+}
+
 /** Deterministic PRNG (Mulberry32) so particle layouts stay reproducible. */
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0

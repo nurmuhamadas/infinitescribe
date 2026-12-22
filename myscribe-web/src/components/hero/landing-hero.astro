@@ -1,0 +1,75 @@
+---
+import { GITHUB_URL, INSTALLATION_HREF } from '../../lib/site-links'
+import AcousticCanvas from './acoustic-canvas.astro'
+import HeroVisualFrame from './hero-visual-frame.astro'
+---
+
+<section
+  id="hero"
+  aria-labelledby="hero-heading"
+  class="border-border bg-background relative overflow-x-clip border-b"
+>
+  <AcousticCanvas />
+
+  <div class="relative z-10 mx-auto max-w-6xl px-6 py-16 sm:py-22 lg:py-28">
+    <div class="grid items-center gap-12 lg:grid-cols-12 lg:gap-12">
+      <div class="lg:col-span-6">
+        <h1
+          id="hero-heading"
+          class="font-heading text-foreground text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.35rem]"
+        >
+          Unlimited offline transcription, on your own machine
+        </h1>
+
+        <p class="text-muted-foreground mt-6 max-w-[54ch] text-lg leading-relaxed">
+          MyScribe is a self-hosted web app for organizing audio and video Files
+          into Projects and Folders, transcribing them locally with
+          faster-whisper Transcription Models, editing timestamped Segments, and
+          exporting clean Transcripts to SRT, CSV, or TXT.
+        </p>
+
+        <div class="mt-9 flex flex-wrap items-center gap-3">
+          <a
+            href={INSTALLATION_HREF}
+            class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            Get Started
+          </a>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="border-border bg-card/90 text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md border px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            View on GitHub
+          </a>
+        </div>
+
+        <dl class="border-border mt-10 grid max-w-lg grid-cols-3 gap-6 border-t pt-6">
+          <div>
+            <dt class="text-muted-foreground text-xs">Privacy</dt>
+            <dd class="font-heading text-foreground mt-0.5 text-sm font-semibold">
+              100% local
+            </dd>
+          </div>
+          <div>
+            <dt class="text-muted-foreground text-xs">Languages</dt>
+            <dd class="font-heading text-foreground mt-0.5 text-sm font-semibold">
+              English &amp; Indonesian
+            </dd>
+          </div>
+          <div>
+            <dt class="text-muted-foreground text-xs">License</dt>
+            <dd class="font-heading text-foreground mt-0.5 text-sm font-semibold">
+              MIT Open Source
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="lg:col-span-6 lg:pl-4">
+        <HeroVisualFrame />
+      </div>
+    </div>
+  </div>
+</section>
