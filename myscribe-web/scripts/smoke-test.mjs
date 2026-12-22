@@ -147,6 +147,30 @@ for (const stageId of ['upload', 'transcribe', 'review', 'export']) {
   )
 }
 
+for (const sectionId of ['features', 'export-demo']) {
+  assert.ok(
+    landingHtml.includes(`id="${sectionId}"`),
+    `Expected landing page to render the #${sectionId} section`,
+  )
+}
+for (const featureId of ['offline', 'organize', 'review']) {
+  assert.ok(
+    landingHtml.includes(`data-feature="${featureId}"`),
+    `Expected landing page to render feature section "${featureId}"`,
+  )
+}
+for (const param of [
+  'max_words',
+  'max_duration',
+  'max_chars',
+  'sentence_aware',
+]) {
+  assert.ok(
+    landingHtml.includes(param),
+    `Expected export demo to render the ${param} control`,
+  )
+}
+
 console.log(
   `Smoke test passed: ${requiredRoutes.length} required routes, ${htmlFiles.length} HTML files checked, Pagefind index present.`,
 )

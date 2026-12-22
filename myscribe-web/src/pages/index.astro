@@ -1,31 +1,10 @@
 ---
+import { ExportDemo } from '../components/export-demo/export-demo'
+import { FeatureShowcase } from '../components/showcase/feature-showcase'
 import { ProductWalkthrough } from '../components/walkthrough/product-walkthrough'
 import LandingLayout from '../layouts/LandingLayout.astro'
 
 const githubUrl = 'https://github.com/nurmuhamadas/myscribe'
-
-const domainConcepts = [
-  {
-    term: 'Projects & Folders',
-    description:
-      'Keep recordings structured inside named Projects with up to 3 levels of nested Folders.',
-  },
-  {
-    term: 'Local Transcription Models',
-    description:
-      'Run faster-whisper offline on your own machine (tiny through large-v3-turbo) with CUDA GPU support and CPU fallback.',
-  },
-  {
-    term: 'Transcripts & Segments',
-    description:
-      'Review synchronized audio playback, click any Segment to seek, and edit Segment text inline.',
-  },
-  {
-    term: 'Flexible export',
-    description:
-      'Export completed Transcripts to TXT, CSV, or SRT with instant word-level re-segmentation.',
-  },
-]
 ---
 
 <LandingLayout
@@ -66,18 +45,7 @@ const domainConcepts = [
 
   <ProductWalkthrough client:load />
 
-  <section class="mx-auto max-w-6xl px-6 py-16 sm:py-20">
-    <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-      {domainConcepts.map((item) => (
-        <div class="border-border border-t pt-5">
-          <h2 class="font-heading text-foreground text-base font-semibold">
-            {item.term}
-          </h2>
-          <p class="text-muted-foreground mt-2 text-sm leading-relaxed">
-            {item.description}
-          </p>
-        </div>
-      ))}
-    </div>
-  </section>
+  <FeatureShowcase client:visible />
+
+  <ExportDemo client:visible />
 </LandingLayout>

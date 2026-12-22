@@ -27,7 +27,7 @@ describe('walkthrough-data helpers', () => {
     assert.ok(passagesDefault.length > INITIAL_MOCK_SEGMENTS.length)
     for (const passage of passagesDefault) {
       assert.ok(passage.text.split(/\s+/).length <= 8)
-      assert.ok(passage.endSeconds >= passage.startSeconds)
+      assert.ok(passage.end >= passage.start)
     }
 
     const passagesTight = resegmentTranscript(INITIAL_MOCK_SEGMENTS, {
@@ -57,10 +57,10 @@ describe('walkthrough-data helpers', () => {
     )
 
     const csv = formatExportPreview(passages, 'csv')
-    assert.ok(csv.startsWith('start,end,text\n'))
+    assert.ok(csv.startsWith('start,end,text\r\n'))
 
     const txt = formatExportPreview(passages, 'txt')
-    assert.equal(txt.split('\n').length, passages.length)
+    assert.equal(txt.trimEnd().split('\n').length, passages.length)
   })
 
   it('uses direct extension for single format and .zip for multi-format bundles', () => {
