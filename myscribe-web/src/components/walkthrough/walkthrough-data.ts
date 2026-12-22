@@ -1,6 +1,15 @@
-export type WalkthroughStageId = 'upload' | 'transcribe' | 'review' | 'export'
+import {
+  renderExport,
+  resegmentWords,
+  type ExportFormat,
+  type Passage,
+  type ResegmentOptions,
+  type TimedWord,
+} from '../../lib/resegment.ts'
 
-export type ExportFormat = 'srt' | 'csv' | 'txt'
+export type { ExportFormat, ResegmentOptions }
+
+export type WalkthroughStageId = 'upload' | 'transcribe' | 'review' | 'export'
 
 export interface WalkthroughStage {
   id: WalkthroughStageId
@@ -18,19 +27,6 @@ export interface MockSegment {
   endSeconds: number
   text: string
   isEdited: boolean
-}
-
-export interface ResegmentOptions {
-  maxWords: number
-  maxDuration: number
-  maxChars: number
-  sentenceAware: boolean
-}
-
-export interface ExportPassage {
-  startSeconds: number
-  endSeconds: number
-  text: string
 }
 
 export const WALKTHROUGH_STAGES: readonly WalkthroughStage[] = [
@@ -140,123 +136,40 @@ export function formatSegmentTime(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`
 }
 
-function formatFullTime(seconds: number, decimalSeparator: ',' | '.'): string {
-  const clamped = Math.max(0, seconds)
-  const totalMs = Math.round(clamped * 1000)
-  const ms = totalMs % 1000
-  const totalSeconds = Math.floor(totalMs / 1000)
-  const secs = totalSeconds % 60
-  const totalMins = Math.floor(totalSeconds / 60)
-  const mins = totalMins % 60
-  const hours = Math.floor(totalMins / 60)
-  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}${decimalSeparator}${String(ms).padStart(3, '0')}`
-}
-
-interface TimedWord {
-  word: string
-  start: number
-  end: number
-}
-
+/**
+ * Spread a Segment's words across its time range proportionally by character
+ * length, as the backend does for edited Segments.
+ */
 function segmentToTimedWords(segment: MockSegment): TimedWord[] {
-  const words = segment.text.trim().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return []
-  const totalChars = words.reduce((acc, w) => acc + w.length, 0) || 1
-  const duration = Math.max(0.1, segment.endSeconds - segment.startSeconds)
+  const tokens = segment.text.split(/\s+/).filter(Boolean)
+  const weights = tokens.map((token) => Math.max(1, token.length))
+  const totalWeight = weights.reduce((acc, weight) => acc + weight, 0)
+  const duration = Math.max(0, segment.endSeconds - segment.startSeconds)
 
-  let cursor = segment.startSeconds
-  return words.map((word, index) => {
-    const share = (word.length / totalChars) * duration
-    const start = cursor
-    const end = index === words.length - 1 ? segment.endSeconds : cursor + share
-    cursor = end
-    return { word, start, end }
+  let cumulative = 0
+  return tokens.map((text, index) => {
+    const start = segment.startSeconds + duration * (cumulative / totalWeight)
+    cumulative += weights[index]
+    const end =
+      index === tokens.length - 1
+        ? segment.endSeconds
+        : segment.startSeconds + duration * (cumulative / totalWeight)
+    return { text, start, end }
   })
 }
-
-const SENTENCE_END_RE = /[.!?]["')\]\u201d\u2019]*$/
 
 export function resegmentTranscript(
   segments: readonly MockSegment[],
   options: ResegmentOptions,
-): ExportPassage[] {
-  const maxWords = Math.max(1, Math.floor(options.maxWords))
-  const maxChars = Math.max(1, Math.floor(options.maxChars))
-  const maxDuration = Math.max(0.5, options.maxDuration)
-
-  const timedWords = segments.flatMap(segmentToTimedWords)
-  if (timedWords.length === 0) return []
-
-  const passages: ExportPassage[] = []
-  let currentWords: TimedWord[] = []
-  let currentLength = 0
-
-  const flush = () => {
-    if (currentWords.length === 0) return
-    passages.push({
-      startSeconds: currentWords[0].start,
-      endSeconds: currentWords[currentWords.length - 1].end,
-      text: currentWords.map((w) => w.word).join(' '),
-    })
-    currentWords = []
-    currentLength = 0
-  }
-
-  for (const item of timedWords) {
-    if (currentWords.length > 0) {
-      const nextWordCount = currentWords.length + 1
-      const nextCharCount = currentLength + 1 + item.word.length
-      const nextDuration = item.end - currentWords[0].start
-
-      if (
-        nextWordCount > maxWords ||
-        nextCharCount > maxChars ||
-        nextDuration > maxDuration
-      ) {
-        flush()
-      }
-    }
-
-    currentWords.push(item)
-    currentLength =
-      currentLength === 0
-        ? item.word.length
-        : currentLength + 1 + item.word.length
-
-    if (options.sentenceAware && SENTENCE_END_RE.test(item.word)) {
-      flush()
-    }
-  }
-
-  flush()
-  return passages
+): Passage[] {
+  return resegmentWords(segments.flatMap(segmentToTimedWords), options)
 }
 
 export function formatExportPreview(
-  passages: readonly ExportPassage[],
+  passages: readonly Passage[],
   format: ExportFormat,
 ): string {
-  if (format === 'srt') {
-    return passages
-      .map(
-        (passage, index) =>
-          `${index + 1}\n${formatFullTime(passage.startSeconds, ',')} --> ${formatFullTime(passage.endSeconds, ',')}\n${passage.text}`,
-      )
-      .join('\n\n')
-  }
-
-  if (format === 'csv') {
-    const rows = passages.map((passage) => {
-      const escaped =
-        passage.text.includes(',') || passage.text.includes('"')
-          ? `"${passage.text.replaceAll('"', '""')}"`
-          : passage.text
-      return `${formatFullTime(passage.startSeconds, '.')},${formatFullTime(passage.endSeconds, '.')},${escaped}`
-    })
-    return ['start,end,text', ...rows].join('\n')
-  }
-
-  return passages.map((passage) => passage.text).join('\n')
+  return renderExport(passages, format)
 }
 
 export function getExportDownloadFilename(
