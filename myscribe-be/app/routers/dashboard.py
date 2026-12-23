@@ -5,7 +5,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_db_session
 from app.schemas.dashboard import DashboardRecentFileResponse, DashboardResponse
-from app.schemas.file import FileStatus
 from app.services.dashboard import get_dashboard_summary
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -22,14 +21,14 @@ async def read_dashboard(
         project_count=summary.project_count,
         recent_files=[
             DashboardRecentFileResponse(
-                id=item.id,
-                project_id=item.project_id,
-                project_name=item.project_name,
-                name=item.name,
-                duration_seconds=item.duration_seconds,
-                status=FileStatus(item.status),
-                created_at=item.created_at,
+                id=recent_file.id,
+                project_id=recent_file.project_id,
+                project_name=recent_file.project_name,
+                name=recent_file.name,
+                duration_seconds=recent_file.duration_seconds,
+                status=recent_file.status,
+                created_at=recent_file.created_at,
             )
-            for item in summary.recent_files
+            for recent_file in summary.recent_files
         ],
     )

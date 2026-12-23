@@ -21,7 +21,7 @@ class DashboardRecentFile:
     project_name: str
     name: str
     duration_seconds: float
-    status: str
+    status: FileStatus
     created_at: datetime
 
 
@@ -76,7 +76,7 @@ async def get_dashboard_summary(session: AsyncSession) -> DashboardSummary:
                 project_name=row[2],
                 name=row[3],
                 duration_seconds=float(row[4]),
-                status=row[5],
+                status=FileStatus(row[5]),
                 created_at=row[6],
             )
             for row in recent_rows

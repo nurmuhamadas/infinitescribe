@@ -26,19 +26,9 @@ export interface RecentFilesPanelProps {
 export function RecentFilesPanel({ files }: RecentFilesPanelProps) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
-          Recent files
-        </h2>
-        {files.length > 0 ? (
-          <Link
-            to="/projects"
-            className="rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
-          >
-            View all projects
-          </Link>
-        ) : null}
-      </div>
+      <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
+        Recent files
+      </h2>
 
       {files.length === 0 ? (
         <AppState

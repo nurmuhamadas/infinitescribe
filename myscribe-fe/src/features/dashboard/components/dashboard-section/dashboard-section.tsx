@@ -3,6 +3,7 @@ import {
   FolderSimpleIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { AppState } from '@/components/common/app-state'
@@ -13,20 +14,21 @@ import { DashboardMetrics } from './dashboard-metrics'
 import { DashboardSkeleton } from './dashboard-skeleton'
 import { RecentFilesPanel } from './recent-files-panel'
 
-export function DashboardSection() {
+export interface DashboardSectionProps {
+  headerStatus?: ReactNode
+}
+
+export function DashboardSection({ headerStatus }: DashboardSectionProps) {
   const { data, isError, isPending, refetch } = useDashboard()
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-2">
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Overview
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Completed transcription volume and recent activity across your
-            projects.
-          </p>
+          {headerStatus !== undefined ? <div>{headerStatus}</div> : null}
         </div>
         <Link to="/projects" className={buttonVariants()}>
           <FolderSimpleIcon data-icon="inline-start" aria-hidden="true" />

@@ -3,8 +3,36 @@ import {
   ClockIcon,
   FolderSimpleIcon,
 } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
 
 import { formatTranscribedHours } from '../../utils/format-transcribed-hours'
+
+interface MetricRowProps {
+  icon: ReactNode
+  label: string
+  value: number
+}
+
+function MetricRow({ icon, label, value }: MetricRowProps) {
+  return (
+    <div className="flex flex-1 items-center justify-between gap-4 px-6 py-5">
+      <div className="flex items-center gap-2.5">
+        <span
+          className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
+        <span className="text-sm font-medium text-muted-foreground">
+          {label}
+        </span>
+      </div>
+      <span className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+        {value}
+      </span>
+    </div>
+  )
+}
 
 export interface DashboardMetricsProps {
   completedDurationSeconds: number
@@ -53,39 +81,16 @@ export function DashboardMetrics({
       </div>
 
       <div className="flex flex-col divide-y divide-border">
-        <div className="flex flex-1 items-center justify-between gap-4 px-6 py-5">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-              aria-hidden="true"
-            >
-              <CheckCircleIcon className="size-4" />
-            </span>
-            <span className="text-sm font-medium text-muted-foreground">
-              Completed files
-            </span>
-          </div>
-          <span className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-            {completedFileCount}
-          </span>
-        </div>
-
-        <div className="flex flex-1 items-center justify-between gap-4 px-6 py-5">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-              aria-hidden="true"
-            >
-              <FolderSimpleIcon className="size-4" />
-            </span>
-            <span className="text-sm font-medium text-muted-foreground">
-              Projects
-            </span>
-          </div>
-          <span className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-            {projectCount}
-          </span>
-        </div>
+        <MetricRow
+          icon={<CheckCircleIcon className="size-4" />}
+          label="Completed files"
+          value={completedFileCount}
+        />
+        <MetricRow
+          icon={<FolderSimpleIcon className="size-4" />}
+          label="Projects"
+          value={projectCount}
+        />
       </div>
     </div>
   )

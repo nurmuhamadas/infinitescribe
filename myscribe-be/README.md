@@ -12,8 +12,8 @@ uv run uvicorn app.main:app --reload
 Settings load from `MYSCRIBE_*` environment variables and an optional `.env`;
 the root [runbook](../README.md#environment-setup) covers environment setup.
 `GET /health` is a database-free liveness check; the versioned API is mounted
-under `/api/v1` (serving Projects, Folders, Files, Transcript Segments, export,
-and system capabilities).
+under `/api/v1` (serving the dashboard summary, Projects, Folders, Files,
+Transcript Segments, export, and system capabilities).
 
 ## Database
 
