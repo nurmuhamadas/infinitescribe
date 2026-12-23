@@ -18,7 +18,7 @@ import LandingLayout from '../layouts/LandingLayout.astro'
 
   <div
     data-landing-surface="unified"
-    class="relative z-10 overflow-x-clip bg-(--surface-band)"
+    class="relative z-10 overflow-x-clip bg-(--surface-recessed)"
   >
     <div
       aria-hidden="true"
@@ -51,7 +51,7 @@ import LandingLayout from '../layouts/LandingLayout.astro'
 
       <ClosingCta />
 
-      <SectionSeam />
+      <SectionSeam edge="bottom" />
     </div>
   </div>
 </LandingLayout>

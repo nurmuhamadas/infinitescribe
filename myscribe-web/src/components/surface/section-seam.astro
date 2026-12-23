@@ -1,4 +1,15 @@
 ---
+interface Props {
+  /** Aligns the crosshair center to the divider border above or below the seam. */
+  edge?: 'top' | 'bottom'
+}
+
+const { edge = 'top' } = Astro.props
+const verticalOffsetClass = edge === 'bottom' ? 'top-[0.5px]' : 'top-[-0.5px]'
+const anchors = [
+  'left-[0.5px] -translate-x-1/2',
+  'right-[0.5px] translate-x-1/2',
+] as const
 ---
 
 <div
@@ -7,13 +18,13 @@
   class="pointer-events-none relative z-20 hidden h-0 w-full xl:block"
 >
   <div class="relative mx-auto max-w-6xl">
-    <span class="absolute top-[-0.5px] left-[0.5px] size-[9px] -translate-x-1/2 -translate-y-1/2">
-      <span class="bg-(--seam-tick) absolute top-1/2 left-0 h-px w-full -translate-y-1/2"></span>
-      <span class="bg-(--seam-tick) absolute top-0 left-1/2 h-full w-px -translate-x-1/2"></span>
-    </span>
-    <span class="absolute top-[-0.5px] right-[0.5px] size-[9px] translate-x-1/2 -translate-y-1/2">
-      <span class="bg-(--seam-tick) absolute top-1/2 left-0 h-px w-full -translate-y-1/2"></span>
-      <span class="bg-(--seam-tick) absolute top-0 left-1/2 h-full w-px -translate-x-1/2"></span>
-    </span>
+    {anchors.map((anchorClass) => (
+      <span
+        class={`absolute ${verticalOffsetClass} ${anchorClass} size-[9px] -translate-y-1/2`}
+      >
+        <span class="bg-(--seam-tick) absolute top-1/2 left-0 h-px w-full -translate-y-1/2" />
+        <span class="bg-(--seam-tick) absolute top-0 left-1/2 h-full w-px -translate-x-1/2" />
+      </span>
+    ))}
   </div>
 </div>
