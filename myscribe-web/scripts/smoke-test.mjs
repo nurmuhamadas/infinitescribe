@@ -701,11 +701,6 @@ assert.ok(
   'Expected landing page to highlight 100 languages',
 )
 assert.ok(
-  !landingHtml.includes('English &amp; Indonesian') &&
-    !landingHtml.includes('English & Indonesian'),
-  'Found stale "English & Indonesian" copy on landing page',
-)
-assert.ok(
   !landingHtml.includes('data-quickstart-badge="en"') &&
     !landingHtml.includes('data-quickstart-badge="id"'),
   'Found stale en/id quickstart badges on landing page',
@@ -791,6 +786,12 @@ for (const bot of [
   )
 }
 
+const staleLanguagePatterns = [
+  /English\s*(?:&amp;|&|and)\s*Indonesian/i,
+  /two supported/i,
+  /English\s*\(`?en`?\)\s*or\s*Indonesian\s*\(`?id`?\)/i,
+]
+
 for (const llmFile of ['llms.txt', 'llms-full.txt']) {
   const llmPath = path.join(distDir, llmFile)
   assert.ok(existsSync(llmPath), `Missing dist/${llmFile}`)
@@ -807,18 +808,14 @@ for (const llmFile of ['llms.txt', 'llms-full.txt']) {
     content.includes('100'),
     `Expected ${llmFile} to reference 100 supported languages`,
   )
-  assert.ok(
-    !/English\s*(?:&|and)\s*Indonesian/i.test(content) &&
-      !/two supported/i.test(content),
-    `Found stale 2-language claim in ${llmFile}`,
-  )
+  for (const pattern of staleLanguagePatterns) {
+    assert.ok(
+      !pattern.test(content),
+      `Found stale 2-language claim matching ${pattern} in ${llmFile}`,
+    )
+  }
 }
 
-const staleLanguagePatterns = [
-  /English\s*(?:&amp;|&|and)\s*Indonesian/i,
-  /two supported transcription\s+languages/i,
-  /English\s*\(`?en`?\)\s*or\s*Indonesian\s*\(`?id`?\)/i,
-]
 for (const htmlFile of htmlFiles) {
   const rel = path.relative(distDir, htmlFile)
   const html = readFileSync(htmlFile, 'utf8')
