@@ -40,6 +40,7 @@ from app.services.files import (
     FileNotFoundError,
     FileTooLargeError,
     FolderNotFoundError,
+    IncompatibleLanguageModelError,
     ModelUnavailableError,
     ProjectNotFoundError,
     SegmentNotFoundError,
@@ -172,7 +173,12 @@ async def upload_file_endpoint(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=str(exc),
         ) from exc
-    except (UnsupportedMediaFormatError, ModelUnavailableError, InvalidMediaError) as exc:
+    except (
+        UnsupportedMediaFormatError,
+        IncompatibleLanguageModelError,
+        ModelUnavailableError,
+        InvalidMediaError,
+    ) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),

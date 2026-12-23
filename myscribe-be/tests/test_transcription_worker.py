@@ -660,3 +660,74 @@ async def test_delete_processing_file_cancels_in_flight_job_and_removes_disk_fil
         await db_session.scalars(select(Segment).where(Segment.file_id == UUID(file_id)))
     )
     assert remaining_segments == []
+
+
+@pytest.mark.parametrize(
+    ("language", "model_name"),
+    [
+        (FileLanguage.JA, TranscriptionModel.BASE),
+        (FileLanguage.YUE, TranscriptionModel.LARGE_V3),
+    ],
+)
+async def test_worker_passes_newly_supported_language_codes_unchanged(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    language: FileLanguage,
+    model_name: TranscriptionModel,
+) -> None:
+    project = await _create_project(db_session)
+    storage_dir = tmp_path / "media"
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    storage_key = f"lang-{language.value}"
+    (storage_dir / storage_key).write_bytes(b"audio-data")
+
+    queued_file = File(
+        project_id=project.id,
+        name=f"sample-{language.value}.mp3",
+        original_filename=f"sample-{language.value}.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=10,
+        duration_seconds=5.0,
+        language=language.value,
+        model_name=model_name.value,
+        status=FileStatus.QUEUED.value,
+        progress_percent=0,
+        storage_key=storage_key,
+    )
+    db_session.add(queued_file)
+    await db_session.commit()
+
+    runner = FakeTranscriptionRunner(
+        segments=[
+            TranscribedSegment(
+                position=0,
+                start_seconds=0.0,
+                end_seconds=5.0,
+                text="Transcript text",
+                words=[],
+            )
+        ]
+    )
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        runner=runner,
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        completed = await _wait_for_file_status(
+            client, project.id, str(queued_file.id), {"completed"}
+        )
+        assert completed["language"] == language.value
+        assert completed["model_name"] == model_name.value
+
+    assert len(runner.calls) == 1
+    _audio_path, called_language, called_model = runner.calls[0]
+    assert called_language == language
+    assert called_model == model_name

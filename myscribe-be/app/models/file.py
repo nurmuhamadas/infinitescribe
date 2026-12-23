@@ -30,7 +30,7 @@ class File(Base):
             name="ck_files_name",
         ),
         CheckConstraint(
-            "language IN ('en', 'id')",
+            "char_length(btrim(language)) > 0",
             name="ck_files_language",
         ),
         CheckConstraint(

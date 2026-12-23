@@ -23,6 +23,7 @@ from app.services.media import InvalidMediaError, MediaProbe, ModelCacheInspecto
 SUPPORTED_MEDIA_EXTENSIONS = frozenset(
     {"mp3", "wav", "m4a", "ogg", "flac", "aac", "webm", "mp4", "mov", "mkv"}
 )
+YUE_SUPPORTED_MODELS = frozenset({TranscriptionModel.LARGE_V3, TranscriptionModel.LARGE_V3_TURBO})
 _UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1 MB
 
 logger = logging.getLogger(__name__)
@@ -74,6 +75,10 @@ class FfmpegUnavailableError(RuntimeError):
 
 class ModelUnavailableError(ValueError):
     """Raised when the requested Transcription Model is not locally cached."""
+
+
+class IncompatibleLanguageModelError(ValueError):
+    """Raised when the requested language is not supported by the Transcription Model."""
 
 
 def generate_uuidv7() -> UUID:
@@ -177,6 +182,13 @@ async def create_file(
     """Validate, probe, store on disk, and persist a new queued File."""
     await _ensure_project_and_folder(session, project_id, folder_id)
     filename = _normalize_filename(upload.filename)
+
+    if language is FileLanguage.YUE and model_name not in YUE_SUPPORTED_MODELS:
+        msg = (
+            "Cantonese (yue) is only supported with transcription models "
+            "'large-v3' and 'large-v3-turbo'"
+        )
+        raise IncompatibleLanguageModelError(msg)
 
     if not await asyncio.to_thread(media_probe.is_ffmpeg_available):
         msg = "ffmpeg is required to process media uploads"
