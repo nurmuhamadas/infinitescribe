@@ -5,7 +5,7 @@ import LandingFaq from '../components/faq/landing-faq.astro'
 import LandingHero from '../components/hero/landing-hero.astro'
 import LocalQuickstart from '../components/quickstart/local-quickstart.astro'
 import { FeatureShowcase } from '../components/showcase/feature-showcase'
-import MiddleSurfaceBand from '../components/surface/middle-surface-band.astro'
+import SectionSeam from '../components/surface/section-seam.astro'
 import { ProductWalkthrough } from '../components/walkthrough/product-walkthrough'
 import LandingLayout from '../layouts/LandingLayout.astro'
 ---
@@ -16,17 +16,42 @@ import LandingLayout from '../layouts/LandingLayout.astro'
 >
   <LandingHero />
 
-  <MiddleSurfaceBand>
-    <ProductWalkthrough client:visible />
+  <div
+    data-landing-surface="unified"
+    class="relative z-10 overflow-x-clip bg-(--surface-band)"
+  >
+    <div
+      aria-hidden="true"
+      data-surface-rails
+      class="border-border/60 pointer-events-none absolute inset-y-0 left-1/2 z-0 hidden w-full max-w-6xl -translate-x-1/2 border-x xl:block"
+    ></div>
 
-    <FeatureShowcase client:visible />
-  </MiddleSurfaceBand>
+    <div class="relative z-10">
+      <SectionSeam />
 
-  <ExportDemo client:visible />
+      <ProductWalkthrough client:visible />
 
-  <LocalQuickstart />
+      <SectionSeam />
 
-  <LandingFaq />
+      <FeatureShowcase client:visible />
 
-  <ClosingCta />
+      <SectionSeam />
+
+      <ExportDemo client:visible />
+
+      <SectionSeam />
+
+      <LocalQuickstart />
+
+      <SectionSeam />
+
+      <LandingFaq />
+
+      <SectionSeam />
+
+      <ClosingCta />
+
+      <SectionSeam />
+    </div>
+  </div>
 </LandingLayout>

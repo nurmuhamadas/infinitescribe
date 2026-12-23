@@ -52,7 +52,7 @@ export function ExportDemo() {
       <section
         id="export-demo"
         aria-labelledby="export-demo-heading"
-        className="border-b border-border bg-[radial-gradient(56rem_28rem_at_0%_0%,color-mix(in_oklch,var(--primary)_9%,transparent),transparent)]"
+        className="border-b border-border"
       >
         <div className="mx-auto max-w-6xl px-6 py-20 sm:py-28">
           <div className="max-w-2xl">

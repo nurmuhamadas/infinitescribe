@@ -6,7 +6,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
 <section
   id="quickstart"
   aria-labelledby="quickstart-heading"
-  class="border-border bg-background border-b"
+  class="border-border border-b"
 >
   <div class="mx-auto max-w-6xl px-6 py-20 sm:py-28">
     <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -95,7 +95,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
             {step.description}
           </p>
 
-          <div class="border-border bg-background mt-4 flex flex-1 flex-col overflow-hidden rounded-lg border">
+          <div class="border-border mt-4 flex flex-1 flex-col overflow-hidden rounded-lg border bg-(--surface-band)">
             <div class="border-border bg-muted/45 flex items-center justify-between gap-2 border-b px-3 py-1.5">
               <span class="text-muted-foreground font-mono text-[11px]">
                 bash
@@ -156,7 +156,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
               <div
                 aria-hidden="true"
                 data-quickstart-fade
-                class="from-background via-background/80 pointer-events-none absolute top-0 right-0 bottom-2 w-10 bg-linear-to-l to-transparent opacity-0 transition-opacity duration-150"
+                class="pointer-events-none absolute top-0 right-0 bottom-2 w-10 bg-linear-to-l from-(--surface-band) via-(--surface-band)/80 to-transparent opacity-0 transition-opacity duration-150"
               />
             </div>
           </div>

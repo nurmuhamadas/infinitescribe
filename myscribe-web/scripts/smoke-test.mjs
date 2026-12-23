@@ -712,21 +712,20 @@ for (const featureId of ['offline', 'organize', 'review']) {
   )
 }
 assert.ok(
-  landingHtml.includes('data-surface-band="middle"'),
-  'Expected landing page to wrap the middle span in the isolated surface band',
+  landingHtml.includes('data-landing-surface="unified"'),
+  'Expected landing page to wrap sections below hero in the unified surface',
 )
 assert.ok(
-  landingHtml.includes('data-surface-engine="css"'),
-  'Expected middle surface band to default to the pure-CSS engine',
+  landingHtml.includes('data-surface-rails'),
+  'Expected landing page to render architectural vertical guide rails',
 )
 assert.ok(
-  landingHtml.includes('data-surface-layer="backdrop"'),
-  'Expected middle surface band to expose the isolated backdrop slot',
+  landingHtml.includes('data-surface-seam'),
+  'Expected landing page to render architectural section seam ticks',
 )
 assert.ok(
-  landingHtml.includes('data-surface-tone="recessed"') &&
-    landingHtml.includes('data-surface-tone="base"'),
-  'Expected middle sections to alternate between recessed and base surface tones',
+  !landingHtml.includes('radial-gradient('),
+  'Expected landing page HTML to contain no decorative radial-gradient classes',
 )
 for (const param of [
   'max_words',

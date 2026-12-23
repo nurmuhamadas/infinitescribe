@@ -2,7 +2,6 @@
 @import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource-variable/instrument-sans';
 @import './font-fallbacks.css';
-@import './surface-rhythm.css';
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
 
@@ -26,6 +25,8 @@
   --border: oklch(0.922 0.009 264);
   --input: oklch(0.905 0.011 264);
   --ring: oklch(0.495 0.195 262.5);
+  --surface-band: oklch(0.962 0.007 264);
+  --seam-tick: color-mix(in oklch, var(--muted-foreground) 45%, var(--border));
   --radius: 0.5rem;
 }
 
@@ -50,6 +51,8 @@
   --border: oklch(0.3 0.02 262);
   --input: oklch(0.32 0.02 262);
   --ring: oklch(0.7 0.155 262);
+  --surface-band: oklch(0.145 0.014 262);
+  --seam-tick: color-mix(in oklch, var(--muted-foreground) 45%, var(--border));
 }
 
 @theme inline {
