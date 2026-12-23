@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
+import vm from 'node:vm'
 
 const distDir = path.resolve('dist')
 const SITE_ORIGIN = 'https://myscribe.nurmuhamadas.dev'
@@ -160,6 +161,188 @@ function isExternalOrIgnoredHref(rawHref) {
     rawHref.startsWith('/_astro/') ||
     rawHref.startsWith('/pagefind/')
   )
+}
+
+function extractInlineScripts(html) {
+  return [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+    .filter((match) => !/\btype="application\/ld\+json"/i.test(match[0]))
+    .map((match) => match[1]?.trim() ?? '')
+    .filter(Boolean)
+}
+
+function createMockClassList() {
+  const classes = new Set()
+  return {
+    add: (name) => classes.add(name),
+    remove: (name) => classes.delete(name),
+    contains: (name) => classes.has(name),
+    toggle: (name, force) => {
+      if (force === undefined) {
+        if (classes.has(name)) {
+          classes.delete(name)
+          return false
+        }
+        classes.add(name)
+        return true
+      }
+      if (force) {
+        classes.add(name)
+        return true
+      }
+      classes.delete(name)
+      return false
+    },
+  }
+}
+
+function runBootstrapScript(script, initialStoredTheme, osPrefersLight = true) {
+  const store = new Map()
+  if (initialStoredTheme !== undefined) {
+    store.set('starlight-theme', initialStoredTheme)
+  }
+  const documentElement = {
+    dataset: {},
+    classList: createMockClassList(),
+  }
+  const context = {
+    window: {
+      localStorage: {
+        getItem: (key) => (store.has(key) ? store.get(key) : null),
+        setItem: (key, value) => store.set(key, String(value)),
+      },
+      matchMedia: (query) => ({
+        matches:
+          query.includes('prefers-color-scheme: light') && osPrefersLight,
+      }),
+    },
+    document: { documentElement },
+  }
+  context.localStorage = context.window.localStorage
+  context.matchMedia = context.window.matchMedia
+  vm.runInNewContext(script, context)
+  return {
+    theme: documentElement.dataset.theme,
+    hasDarkClass: documentElement.classList.contains('dark'),
+  }
+}
+
+function verifyThemeBootstrap(html, routeFile) {
+  const scripts = extractInlineScripts(html)
+  const bootstrap = scripts.find(
+    (s) =>
+      s.includes('starlight-theme') &&
+      s.includes('dataset.theme') &&
+      !s.includes('addEventListener'),
+  )
+  assert.ok(bootstrap, `Missing inline theme bootstrap script in ${routeFile}`)
+  assert.ok(
+    !bootstrap.includes('prefers-color-scheme'),
+    `Expected theme bootstrap in ${routeFile} to ignore prefers-color-scheme`,
+  )
+
+  for (const [stored, expectedTheme, expectedDark] of [
+    [undefined, 'dark', true],
+    ['', 'dark', true],
+    ['auto', 'dark', true],
+    ['dark', 'dark', true],
+    ['light', 'light', false],
+  ]) {
+    const result = runBootstrapScript(bootstrap, stored, true)
+    assert.deepEqual(
+      result,
+      { theme: expectedTheme, hasDarkClass: expectedDark },
+      `Unexpected bootstrap result in ${routeFile} for starlight-theme=${String(stored)} with OS light`,
+    )
+  }
+}
+
+function verifyThemeToggleScript(html, routeFile, expectedButtonCount) {
+  const scripts = extractInlineScripts(html)
+  const toggleScripts = scripts.filter(
+    (s) => s.includes('data-theme-toggle') && s.includes('addEventListener'),
+  )
+  assert.equal(
+    toggleScripts.length,
+    expectedButtonCount,
+    `Expected ${expectedButtonCount} inline theme toggle script(s) in ${routeFile}, found ${toggleScripts.length}`,
+  )
+
+  const store = new Map()
+  const documentElement = {
+    dataset: { theme: 'dark' },
+    classList: createMockClassList(),
+  }
+  documentElement.classList.add('dark')
+
+  class MockButton {
+    constructor() {
+      this.dataset = {}
+      this.attributes = new Map()
+      this.listeners = new Map()
+    }
+    setAttribute(name, value) {
+      this.attributes.set(name, String(value))
+    }
+    getAttribute(name) {
+      return this.attributes.get(name) ?? null
+    }
+    addEventListener(type, handler) {
+      const list = this.listeners.get(type) ?? []
+      list.push(handler)
+      this.listeners.set(type, list)
+    }
+    click() {
+      for (const handler of this.listeners.get('click') ?? []) {
+        handler()
+      }
+    }
+  }
+
+  const buttons = Array.from(
+    { length: expectedButtonCount },
+    () => new MockButton(),
+  )
+  const context = {
+    HTMLButtonElement: MockButton,
+    window: {
+      localStorage: {
+        getItem: (key) => (store.has(key) ? store.get(key) : null),
+        setItem: (key, value) => store.set(key, String(value)),
+      },
+    },
+    document: {
+      documentElement,
+      querySelectorAll: (selector) =>
+        selector === '[data-theme-toggle]' ? buttons : [],
+    },
+  }
+
+  for (const script of toggleScripts) {
+    vm.runInNewContext(script, context)
+  }
+
+  for (const button of buttons) {
+    assert.equal(button.getAttribute('aria-label'), 'Switch to light theme')
+    assert.equal(button.getAttribute('title'), 'Switch to light theme')
+  }
+
+  buttons[0].click()
+  assert.equal(documentElement.dataset.theme, 'light')
+  assert.equal(documentElement.classList.contains('dark'), false)
+  assert.equal(store.get('starlight-theme'), 'light')
+  for (const button of buttons) {
+    assert.equal(button.getAttribute('aria-label'), 'Switch to dark theme')
+    assert.equal(button.getAttribute('title'), 'Switch to dark theme')
+  }
+
+  buttons.at(-1).click()
+  assert.equal(documentElement.dataset.theme, 'dark')
+  assert.equal(documentElement.classList.contains('dark'), true)
+  assert.equal(store.get('starlight-theme'), 'dark')
+  for (const button of buttons) {
+    assert.equal(button.getAttribute('aria-label'), 'Switch to light theme')
+    assert.equal(button.getAttribute('title'), 'Switch to light theme')
+  }
 }
 
 assert.ok(existsSync(distDir), `Build output directory not found: ${distDir}`)
@@ -435,6 +618,28 @@ assert.ok(
   landingHtml.includes('data-theme-toggle'),
   'Expected landing page to render the zero-React theme toggle',
 )
+assert.match(
+  landingHtml,
+  /<html[^>]*\sdata-theme="dark"[^>]*\sclass="dark"/i,
+  'Expected landing page <html> to default to data-theme="dark" and class="dark"',
+)
+verifyThemeBootstrap(landingHtml, 'index.html')
+verifyThemeToggleScript(landingHtml, 'index.html', 1)
+
+for (const route of requiredRoutes.filter((r) => r.file.startsWith('docs/'))) {
+  const docHtml = readFileSync(path.join(distDir, route.file), 'utf8')
+  assert.match(
+    docHtml,
+    /<html[^>]*\sdata-theme="dark"/i,
+    `Expected ${route.file} <html> to default to data-theme="dark"`,
+  )
+  assert.ok(
+    !docHtml.includes('starlight-theme-select'),
+    `Expected ${route.file} not to render legacy Starlight 3-state theme select`,
+  )
+  verifyThemeBootstrap(docHtml, route.file)
+  verifyThemeToggleScript(docHtml, route.file, 2)
+}
 assert.ok(
   landingHtml.includes('data-quickstart-fade'),
   'Expected quickstart code blocks to render the right-edge overflow fade',

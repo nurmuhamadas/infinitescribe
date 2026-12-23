@@ -26,7 +26,7 @@ const schemas = buildLandingJsonLd()
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark" class="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -59,15 +59,15 @@ const schemas = buildLandingJsonLd()
     <SeoMeta title={title} description={description} schemas={schemas} />
     <script is:inline>
       ;(() => {
-        const stored = window.localStorage.getItem('starlight-theme')
-        const preferred =
-          stored === 'light' || stored === 'dark'
-            ? stored
-            : window.matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light'
-        document.documentElement.dataset.theme = preferred
-        document.documentElement.classList.toggle('dark', preferred === 'dark')
+        let stored = null
+        try {
+          stored = window.localStorage.getItem('starlight-theme')
+        } catch {
+          // Ignore storage read errors in restricted browsing contexts.
+        }
+        const theme = stored === 'light' ? 'light' : 'dark'
+        document.documentElement.dataset.theme = theme
+        document.documentElement.classList.toggle('dark', theme === 'dark')
       })()
     </script>
   </head>
