@@ -24,8 +24,14 @@ describe('faq-data', () => {
     assert.match(COMBINED_FAQ_COPY, /local_files_only=True/)
     assert.match(COMBINED_FAQ_COPY, /MIT License/)
     assert.match(COMBINED_FAQ_COPY, /Transcription Models/)
+    assert.match(COMBINED_FAQ_COPY, /100 languages/)
     assert.match(COMBINED_FAQ_COPY, /English/)
     assert.match(COMBINED_FAQ_COPY, /Indonesian/)
+    assert.doesNotMatch(
+      COMBINED_FAQ_COPY,
+      /English \(en\) or Indonesian \(id\)/,
+    )
+    assert.doesNotMatch(COMBINED_FAQ_COPY, /Cantonese/i)
     assert.match(COMBINED_FAQ_COPY, /CUDA/)
     assert.match(COMBINED_FAQ_COPY, /CPU/)
     assert.match(COMBINED_FAQ_COPY, /MP3/)

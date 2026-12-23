@@ -41,7 +41,7 @@ export function FeatureShowcase() {
               }
               facts={[
                 { label: 'Transcription Models', value: '6 local' },
-                { label: 'Languages', value: 'English, Indonesian' },
+                { label: 'Languages', value: '100 supported' },
                 { label: 'Cost', value: 'Free' },
               ]}
               docHref="/docs/guides/transcription-models-and-languages/"

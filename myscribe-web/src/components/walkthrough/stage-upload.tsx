@@ -16,6 +16,12 @@ interface StageUploadProps {
 }
 
 const MODELS = ['small', 'medium', 'large-v3-turbo'] as const
+const LANGUAGES = [
+  { code: 'en', label: 'English (en)' },
+  { code: 'id', label: 'Indonesian (id)' },
+  { code: 'es', label: 'Spanish (es)' },
+  { code: 'ja', label: 'Japanese (ja)' },
+] as const
 const INPUT_MODES = ['upload', 'record'] as const
 
 export function StageUpload({ reducedMotion }: StageUploadProps) {
@@ -25,7 +31,8 @@ export function StageUpload({ reducedMotion }: StageUploadProps) {
     useState<(typeof INPUT_MODES)[number]>('upload')
   const [selectedModel, setSelectedModel] =
     useState<(typeof MODELS)[number]>('large-v3-turbo')
-  const [selectedLanguage, setSelectedLanguage] = useState<'en' | 'id'>('en')
+  const [selectedLanguage, setSelectedLanguage] =
+    useState<(typeof LANGUAGES)[number]['code']>('en')
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const currentIndex = INPUT_MODES.indexOf(inputMode)
@@ -242,16 +249,16 @@ export function StageUpload({ reducedMotion }: StageUploadProps) {
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-foreground">
-              Language
-            </span>
-            <div className="mt-1.5 flex gap-1.5">
-              {(
-                [
-                  { code: 'en', label: 'English (en)' },
-                  { code: 'id', label: 'Indonesian (id)' },
-                ] as const
-              ).map((lang) => {
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="block text-xs font-medium text-foreground">
+                Language
+              </span>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                100 supported
+              </span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {LANGUAGES.map((lang) => {
                 const active = selectedLanguage === lang.code
                 return (
                   <button

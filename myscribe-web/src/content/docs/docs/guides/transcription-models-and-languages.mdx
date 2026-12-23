@@ -1,6 +1,6 @@
 ---
 title: Transcription Models & Languages
-description: Choose among the six local faster-whisper Transcription Models, configure English or Indonesian, understand CUDA vs. CPU fallback, monitor live SSE progress, and retry failed jobs.
+description: Choose among the six local faster-whisper Transcription Models, select from 100 supported languages, understand CUDA vs. CPU fallback, monitor live SSE progress, and retry failed jobs.
 ---
 
 MyScribe runs speech-to-text locally using `faster-whisper` with
@@ -29,13 +29,112 @@ for cache resolution order.
 
 ## Supported languages
 
-When uploading a **File**, select one of the two supported transcription
-languages:
+When uploading a **File**, select any of the 100 transcription languages
+supported by `faster-whisper`. Cantonese (`yue`) requires `large-v3` or
+`large-v3-turbo`.
 
-| Code | Language   |
-| ---- | ---------- |
-| `en` | English    |
-| `id` | Indonesian |
+| Code  | Language                                       |
+| ----- | ---------------------------------------------- |
+| `af`  | Afrikaans                                      |
+| `sq`  | Albanian                                       |
+| `am`  | Amharic                                        |
+| `ar`  | Arabic                                         |
+| `hy`  | Armenian                                       |
+| `as`  | Assamese                                       |
+| `az`  | Azerbaijani                                    |
+| `ba`  | Bashkir                                        |
+| `eu`  | Basque                                         |
+| `be`  | Belarusian                                     |
+| `bn`  | Bengali                                        |
+| `bs`  | Bosnian                                        |
+| `br`  | Breton                                         |
+| `bg`  | Bulgarian                                      |
+| `yue` | Cantonese (`large-v3` / `large-v3-turbo` only) |
+| `ca`  | Catalan                                        |
+| `zh`  | Chinese                                        |
+| `hr`  | Croatian                                       |
+| `cs`  | Czech                                          |
+| `da`  | Danish                                         |
+| `nl`  | Dutch                                          |
+| `en`  | English                                        |
+| `et`  | Estonian                                       |
+| `fo`  | Faroese                                        |
+| `fi`  | Finnish                                        |
+| `fr`  | French                                         |
+| `gl`  | Galician                                       |
+| `ka`  | Georgian                                       |
+| `de`  | German                                         |
+| `el`  | Greek                                          |
+| `gu`  | Gujarati                                       |
+| `ht`  | Haitian Creole                                 |
+| `ha`  | Hausa                                          |
+| `haw` | Hawaiian                                       |
+| `he`  | Hebrew                                         |
+| `hi`  | Hindi                                          |
+| `hu`  | Hungarian                                      |
+| `is`  | Icelandic                                      |
+| `id`  | Indonesian                                     |
+| `it`  | Italian                                        |
+| `ja`  | Japanese                                       |
+| `jw`  | Javanese                                       |
+| `kn`  | Kannada                                        |
+| `kk`  | Kazakh                                         |
+| `km`  | Khmer                                          |
+| `ko`  | Korean                                         |
+| `lo`  | Lao                                            |
+| `la`  | Latin                                          |
+| `lv`  | Latvian                                        |
+| `ln`  | Lingala                                        |
+| `lt`  | Lithuanian                                     |
+| `lb`  | Luxembourgish                                  |
+| `mk`  | Macedonian                                     |
+| `mg`  | Malagasy                                       |
+| `ms`  | Malay                                          |
+| `ml`  | Malayalam                                      |
+| `mt`  | Maltese                                        |
+| `mi`  | Maori                                          |
+| `mr`  | Marathi                                        |
+| `mn`  | Mongolian                                      |
+| `my`  | Myanmar (Burmese)                              |
+| `ne`  | Nepali                                         |
+| `no`  | Norwegian                                      |
+| `nn`  | Nynorsk                                        |
+| `oc`  | Occitan                                        |
+| `ps`  | Pashto                                         |
+| `fa`  | Persian                                        |
+| `pl`  | Polish                                         |
+| `pt`  | Portuguese                                     |
+| `pa`  | Punjabi                                        |
+| `ro`  | Romanian                                       |
+| `ru`  | Russian                                        |
+| `sa`  | Sanskrit                                       |
+| `sr`  | Serbian                                        |
+| `sn`  | Shona                                          |
+| `sd`  | Sindhi                                         |
+| `si`  | Sinhala                                        |
+| `sk`  | Slovak                                         |
+| `sl`  | Slovenian                                      |
+| `so`  | Somali                                         |
+| `es`  | Spanish                                        |
+| `su`  | Sundanese                                      |
+| `sw`  | Swahili                                        |
+| `sv`  | Swedish                                        |
+| `tl`  | Tagalog                                        |
+| `tg`  | Tajik                                          |
+| `ta`  | Tamil                                          |
+| `tt`  | Tatar                                          |
+| `te`  | Telugu                                         |
+| `th`  | Thai                                           |
+| `bo`  | Tibetan                                        |
+| `tr`  | Turkish                                        |
+| `tk`  | Turkmen                                        |
+| `uk`  | Ukrainian                                      |
+| `ur`  | Urdu                                           |
+| `uz`  | Uzbek                                          |
+| `vi`  | Vietnamese                                     |
+| `cy`  | Welsh                                          |
+| `yi`  | Yiddish                                        |
+| `yo`  | Yoruba                                         |
 
 To avoid selecting the same **Transcription Model** and language on every
 upload, set your defaults in `/settings` under **Transcription Defaults**.
