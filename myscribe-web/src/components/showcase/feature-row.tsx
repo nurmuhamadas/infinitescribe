@@ -13,8 +13,6 @@ export interface FeatureFact {
   value: string
 }
 
-export type SurfaceTone = 'base' | 'recessed'
-
 interface FeatureRowProps {
   id: string
   title: string
@@ -24,7 +22,6 @@ interface FeatureRowProps {
   docLabel: string
   figure: ReactNode
   figureSide: 'left' | 'right'
-  surfaceTone?: SurfaceTone
 }
 
 /** Parent variant for figures: children reveal one after another. */
@@ -69,7 +66,6 @@ export function FeatureRow({
   docLabel,
   figure,
   figureSide,
-  surfaceTone = 'base',
 }: FeatureRowProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
   const isDesktop = useSyncExternalStore(
@@ -102,15 +98,10 @@ export function FeatureRow({
     <article
       ref={rowRef}
       data-feature={id}
-      data-surface-tone={surfaceTone}
       data-figure-side={figureSide}
       aria-labelledby={headingId}
       className="relative isolate grid items-center gap-10 py-10 sm:py-14 lg:min-h-[calc(100svh-3.5rem)] lg:grid-cols-12 lg:gap-14 lg:py-20"
     >
-      <div
-        aria-hidden="true"
-        className="surface-feature-backdrop pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2"
-      />
       <motion.div
         style={copyStyle}
         className={
