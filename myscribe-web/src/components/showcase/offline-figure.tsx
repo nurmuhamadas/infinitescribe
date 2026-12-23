@@ -1,13 +1,13 @@
-import { CpuIcon, GraphicsCardIcon, WifiSlashIcon } from '@phosphor-icons/react'
+import {
+  CpuIcon,
+  GlobeIcon,
+  GraphicsCardIcon,
+  WifiSlashIcon,
+} from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 
 import { revealItem } from './feature-row'
 import { MAX_MODEL_PARAMS, TRANSCRIPTION_MODELS } from './showcase-data'
-
-const LANGUAGES = [
-  { code: 'en', name: 'English' },
-  { code: 'id', name: 'Indonesian' },
-] as const
 
 export function OfflineFigure() {
   return (
@@ -78,16 +78,13 @@ export function OfflineFigure() {
         </div>
         <div className="bg-muted/40 px-5 py-4">
           <p className="text-xs text-muted-foreground">Languages</p>
-          <ul className="mt-1.5 space-y-1 text-sm text-foreground">
-            {LANGUAGES.map((language) => (
-              <li key={language.code} className="flex items-center gap-2">
-                <span className="rounded-sm bg-primary/10 px-1 font-mono text-xs text-primary">
-                  {language.code}
-                </span>
-                {language.name}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
+            <GlobeIcon className="size-4 text-primary" aria-hidden="true" />
+            100 languages
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            English, Indonesian, Spanish, Japanese, Arabic &amp; more
+          </p>
         </div>
         <div className="bg-muted/40 px-5 py-4">
           <p className="text-xs text-muted-foreground">

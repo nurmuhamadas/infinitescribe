@@ -33,7 +33,7 @@ Key capabilities shipped today:
 
 - **Projects** and nested **Folders** (create, rename, move, search, and delete; up to 3 levels deep).
 - Audio and video **Files** up to 500 MB by default, with browser recording, search, download, and HTTP Range audio streaming.
-- Background local transcription via `faster-whisper` with six **Transcription Models** (`tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo`), English (`en`) and Indonesian (`id`) support, CUDA GPU acceleration with automatic CPU fallback, live Server-Sent Events (SSE) progress, and retry support for failed jobs.
+- Background local transcription via `faster-whisper` with six **Transcription Models** (`tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo`), 100 supported languages, CUDA GPU acceleration with automatic CPU fallback, live Server-Sent Events (SSE) progress, and retry support for failed jobs.
 - Synchronized audio playback (`0.5×` to `2×`), click-to-seek **Segments**, and inline **Segment** text editing.
 - On-the-fly re-segmentation and export to `SRT`, `CSV`, `TXT`, or multi-format `.zip` bundles using stored word-level timestamps.
 - `/settings` page with light/dark appearance, default **Transcription Model** and language settings, and local capability diagnostics.
@@ -130,8 +130,9 @@ Supported multilingual `faster-whisper` **Transcription Models**:
 
 Supported transcription languages:
 
-- `en` (English)
-- `id` (Indonesian)
+- All 100 languages supported by `faster-whisper` (including English, Indonesian, Spanish, Chinese, Japanese, Korean, French, German, Portuguese, Arabic, Hindi, and Cantonese).
+- Cantonese (`yue`) requires `large-v3` or `large-v3-turbo`.
+- Full 100-language code table: https://myscribe.nurmuhamadas.dev/docs/guides/transcription-models-and-languages/#supported-languages
 
 Processing Unit & CUDA fallback:
 

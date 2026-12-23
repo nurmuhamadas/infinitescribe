@@ -22,7 +22,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: 'models-and-languages',
     question: 'Which Transcription Models and languages does MyScribe support?',
     answer:
-      'MyScribe supports six local faster-whisper Transcription Models: tiny, base, small, medium, large-v3, and large-v3-turbo. When uploading a File, you can choose English (en) or Indonesian (id) and save your preferred Transcription Model and language in Settings.',
+      'MyScribe supports six local faster-whisper Transcription Models: tiny, base, small, medium, large-v3, and large-v3-turbo, covering 100 languages (including English, Indonesian, Spanish, Japanese, Korean, French, German, Portuguese, Arabic, and Hindi). When uploading a File, choose your language and save your preferred Transcription Model and language in Settings.',
   },
   {
     id: 'hardware-gpu',

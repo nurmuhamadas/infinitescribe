@@ -59,18 +59,12 @@ pnpm dev`,
 
 export const QUICKSTART_BADGES: readonly QuickstartBadge[] = [
   {
-    id: 'lang-en',
+    id: 'lang-100',
     kind: 'language',
-    label: 'English',
-    code: 'en',
-    detail: 'Supported transcription language',
-  },
-  {
-    id: 'lang-id',
-    kind: 'language',
-    label: 'Indonesian',
-    code: 'id',
-    detail: 'Supported transcription language',
+    label: 'Languages',
+    code: '100',
+    detail:
+      '100 supported transcription languages via faster-whisper (including English, Indonesian, Spanish, Japanese, and Arabic)',
   },
   {
     id: 'license-mit',

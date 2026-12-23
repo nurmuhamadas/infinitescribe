@@ -690,12 +690,26 @@ for (const stepId of ['backend', 'model', 'frontend']) {
     `Expected quickstart to render step "${stepId}"`,
   )
 }
-for (const badgeCode of ['en', 'id', 'MIT']) {
+for (const badgeCode of ['100', 'MIT']) {
   assert.ok(
     landingHtml.includes(`data-quickstart-badge="${badgeCode}"`),
     `Expected quickstart to render badge "${badgeCode}"`,
   )
 }
+assert.ok(
+  landingHtml.includes('100 languages'),
+  'Expected landing page to highlight 100 languages',
+)
+assert.ok(
+  !landingHtml.includes('English &amp; Indonesian') &&
+    !landingHtml.includes('English & Indonesian'),
+  'Found stale "English & Indonesian" copy on landing page',
+)
+assert.ok(
+  !landingHtml.includes('data-quickstart-badge="en"') &&
+    !landingHtml.includes('data-quickstart-badge="id"'),
+  'Found stale en/id quickstart badges on landing page',
+)
 for (const featureId of ['offline', 'organize', 'review']) {
   assert.ok(
     landingHtml.includes(`data-feature="${featureId}"`),
@@ -789,7 +803,164 @@ for (const llmFile of ['llms.txt', 'llms-full.txt']) {
     !content.includes('https://myscribe.dev'),
     `Found placeholder domain in ${llmFile}`,
   )
+  assert.ok(
+    content.includes('100'),
+    `Expected ${llmFile} to reference 100 supported languages`,
+  )
+  assert.ok(
+    !/English\s*(?:&|and)\s*Indonesian/i.test(content) &&
+      !/two supported/i.test(content),
+    `Found stale 2-language claim in ${llmFile}`,
+  )
 }
+
+const staleLanguagePatterns = [
+  /English\s*(?:&amp;|&|and)\s*Indonesian/i,
+  /two supported transcription\s+languages/i,
+  /English\s*\(`?en`?\)\s*or\s*Indonesian\s*\(`?id`?\)/i,
+]
+for (const htmlFile of htmlFiles) {
+  const rel = path.relative(distDir, htmlFile)
+  const html = readFileSync(htmlFile, 'utf8')
+  for (const pattern of staleLanguagePatterns) {
+    assert.ok(
+      !pattern.test(html),
+      `Found stale 2-language copy matching ${pattern} in ${rel}`,
+    )
+  }
+}
+
+const WHISPER_LANGUAGE_CODES = [
+  'af',
+  'am',
+  'ar',
+  'as',
+  'az',
+  'ba',
+  'be',
+  'bg',
+  'bn',
+  'bo',
+  'br',
+  'bs',
+  'ca',
+  'cs',
+  'cy',
+  'da',
+  'de',
+  'el',
+  'en',
+  'es',
+  'et',
+  'eu',
+  'fa',
+  'fi',
+  'fo',
+  'fr',
+  'gl',
+  'gu',
+  'ha',
+  'haw',
+  'he',
+  'hi',
+  'hr',
+  'ht',
+  'hu',
+  'hy',
+  'id',
+  'is',
+  'it',
+  'ja',
+  'jw',
+  'ka',
+  'kk',
+  'km',
+  'kn',
+  'ko',
+  'la',
+  'lb',
+  'ln',
+  'lo',
+  'lt',
+  'lv',
+  'mg',
+  'mi',
+  'mk',
+  'ml',
+  'mn',
+  'mr',
+  'ms',
+  'mt',
+  'my',
+  'ne',
+  'nl',
+  'nn',
+  'no',
+  'oc',
+  'pa',
+  'pl',
+  'ps',
+  'pt',
+  'ro',
+  'ru',
+  'sa',
+  'sd',
+  'si',
+  'sk',
+  'sl',
+  'sn',
+  'so',
+  'sq',
+  'sr',
+  'su',
+  'sv',
+  'sw',
+  'ta',
+  'te',
+  'tg',
+  'th',
+  'tk',
+  'tl',
+  'tr',
+  'tt',
+  'uk',
+  'ur',
+  'uz',
+  'vi',
+  'yi',
+  'yo',
+  'zh',
+  'yue',
+]
+const modelsGuideHtml = readFileSync(
+  path.join(
+    distDir,
+    'docs/guides/transcription-models-and-languages/index.html',
+  ),
+  'utf8',
+)
+assert.equal(WHISPER_LANGUAGE_CODES.length, 100)
+for (const code of WHISPER_LANGUAGE_CODES) {
+  assert.match(
+    modelsGuideHtml,
+    new RegExp(`<code[^>]*>${code}</code>`),
+    `Expected language code "${code}" in Transcription Models & Languages guide`,
+  )
+}
+assert.match(
+  modelsGuideHtml,
+  /<td>Cantonese\s*\(<code[^>]*>large-v3<\/code>\s*\/\s*<code[^>]*>large-v3-turbo<\/code>\s*only\)<\/td>/i,
+  'Expected Cantonese row to note large-v3 / large-v3-turbo requirement',
+)
+
+const projectsGuideHtml = readFileSync(
+  path.join(distDir, 'docs/guides/projects-and-folders/index.html'),
+  'utf8',
+)
+assert.ok(
+  projectsGuideHtml.includes('100 supported languages'),
+  'Expected Projects & Folders guide to mention 100 supported languages',
+)
 
 console.log(
   `Smoke test passed: ${requiredRoutes.length} required routes, ${htmlFiles.length} HTML files checked, Pagefind index, SEO metadata, JSON-LD, OG image, sitemap, robots.txt, and llms*.txt verified.`,
