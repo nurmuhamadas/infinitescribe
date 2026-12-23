@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { FILE_LANGUAGES } from '../types/file'
+import { FILE_LANGUAGES } from '../types/languages'
 import { getLanguageLabel } from './file-format'
 
 describe('getLanguageLabel', () => {

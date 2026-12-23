@@ -194,11 +194,13 @@ export function UploadFileDialog({
         isModelAvailable(preferredModel) ? preferredModel : firstAvailableModel,
         { shouldValidate: true },
       )
+      void trigger('language')
       return
     }
 
     if (!isModelAvailable(getValues('modelName'))) {
       setValue('modelName', firstAvailableModel, { shouldValidate: true })
+      void trigger('language')
     }
   }, [
     open,
@@ -210,6 +212,7 @@ export function UploadFileDialog({
     resetVoiceRecorder,
     getValues,
     setValue,
+    trigger,
   ])
 
   const selectedFile = useWatch({ control, name: 'file' })

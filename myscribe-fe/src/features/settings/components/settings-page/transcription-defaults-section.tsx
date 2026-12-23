@@ -51,11 +51,12 @@ export function TranscriptionDefaultsSection() {
     [installedModels],
   )
 
-  const selectedModelValue: DefaultTranscriptionModel =
-    defaults.defaultModel === 'auto' ||
-    installedModels.includes(defaults.defaultModel)
-      ? defaults.defaultModel
-      : 'auto'
+  const resolveEffectiveModel = (
+    model: DefaultTranscriptionModel,
+  ): DefaultTranscriptionModel =>
+    model === 'auto' || installedModels.includes(model) ? model : 'auto'
+
+  const selectedModelValue = resolveEffectiveModel(defaults.defaultModel)
 
   const compatibilityError = getLanguageModelError(
     defaults.defaultLanguage,
@@ -65,13 +66,11 @@ export function TranscriptionDefaultsSection() {
   const updateDefaults = (patch: Partial<TranscriptionDefaults>) => {
     setDefaults((prev) => {
       const next: TranscriptionDefaults = { ...prev, ...patch }
-      const nextModelValue: DefaultTranscriptionModel =
-        next.defaultModel === 'auto' ||
-        installedModels.includes(next.defaultModel)
-          ? next.defaultModel
-          : 'auto'
       if (
-        getLanguageModelError(next.defaultLanguage, nextModelValue) === null
+        getLanguageModelError(
+          next.defaultLanguage,
+          resolveEffectiveModel(next.defaultModel),
+        ) === null
       ) {
         writeTranscriptionDefaults(next)
       }

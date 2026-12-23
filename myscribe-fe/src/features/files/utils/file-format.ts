@@ -1,8 +1,5 @@
-import {
-  FILE_LANGUAGE_BY_CODE,
-  type FileLanguage,
-  type FileStatus,
-} from '../types/file'
+import type { FileStatus } from '../types/file'
+import { FILE_LANGUAGE_BY_CODE, type FileLanguage } from '../types/languages'
 
 const UPLOADED_AT_FORMATTER = new Intl.DateTimeFormat('en-US', {
   month: 'short',

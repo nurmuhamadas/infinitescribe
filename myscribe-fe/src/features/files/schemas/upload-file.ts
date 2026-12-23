@@ -1,11 +1,7 @@
 import { z } from 'zod'
 
-import {
-  FILE_LANGUAGE_CODES,
-  getLanguageModelError,
-  TRANSCRIPTION_MODELS,
-  type TranscriptionModel,
-} from '../types/file'
+import { TRANSCRIPTION_MODELS, type TranscriptionModel } from '../types/file'
+import { FILE_LANGUAGE_CODES, getLanguageModelError } from '../types/languages'
 import { validateMediaFile } from '../utils/file-validation'
 
 export const uploadFileSchema = z
