@@ -96,18 +96,25 @@ PostgreSQL :5432  ←  FastAPI :8000  ←  browser :5173
 
 ### 4. Verify the connection
 
-Open <http://localhost:5173>. The Home view should report:
+Open <http://localhost:5173>. The **Overview** dashboard should display:
 
-> Connected to the backend — health reports ok
+- The backend health indicator in the header:
+  > Connected to the backend — health reports ok
+- Summary metrics (`0.0 hrs` **Total transcribed**, `0` **Completed files**,
+  and `0` **Projects** on a fresh database).
+- The **Recent files** section showing the **No files yet** empty state (or up
+  to 5 most recently uploaded **Files** across your **Projects**).
 
 You can also check the endpoints directly:
 
-| URL                            | Expected response  |
-| ------------------------------ | ------------------ |
-| <http://localhost:8000/health> | `{"status":"ok"}`  |
-| <http://localhost:8000/api/v1> | `{"version":"v1"}` |
-| <http://localhost:5173/health> | `{"status":"ok"}`  |
-| <http://localhost:5173/api/v1> | `{"version":"v1"}` |
+| URL                                      | Expected response (fresh database)                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| <http://localhost:8000/health>           | `{"status":"ok"}`                                                                                 |
+| <http://localhost:8000/api/v1>           | `{"version":"v1"}`                                                                                |
+| <http://localhost:8000/api/v1/dashboard> | `{"completed_duration_seconds":0.0,"completed_file_count":0,"project_count":0,"recent_files":[]}` |
+| <http://localhost:5173/health>           | `{"status":"ok"}`                                                                                 |
+| <http://localhost:5173/api/v1>           | `{"version":"v1"}`                                                                                |
+| <http://localhost:5173/api/v1/dashboard> | `{"completed_duration_seconds":0.0,"completed_file_count":0,"project_count":0,"recent_files":[]}` |
 
 The backend does not need PostgreSQL to answer `/health`, and the frontend
 polls every five seconds and retries automatically.
