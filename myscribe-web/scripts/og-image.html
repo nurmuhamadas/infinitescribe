@@ -21,6 +21,18 @@
           format('woff2');
       }
 
+      :root {
+        /* Studio Paper & Cobalt Ink — Dark (mirrors src/styles/landing.css) */
+        --background: oklch(0.17 0.014 262);
+        --foreground: oklch(0.965 0.006 264);
+        --card: oklch(0.215 0.017 262);
+        --primary: oklch(0.7 0.155 262);
+        --primary-foreground: oklch(0.16 0.015 262);
+        --muted: oklch(0.255 0.017 262);
+        --muted-foreground: oklch(0.68 0.024 262);
+        --border: oklch(0.3 0.02 262);
+      }
+
       * {
         box-sizing: border-box;
         margin: 0;
@@ -32,26 +44,40 @@
         width: 1200px;
         height: 630px;
         overflow: hidden;
-        background: #f8f9fc;
-        color: #141926;
+        background: var(--background);
+        color: var(--foreground);
         font-family: 'IBM Plex Sans Variable', sans-serif;
         -webkit-font-smoothing: antialiased;
       }
 
       .canvas {
+        position: relative;
         display: grid;
-        grid-template-columns: 690px 510px;
+        grid-template-columns: 626px 574px;
         width: 1200px;
         height: 630px;
+        background: var(--background);
+        overflow: hidden;
       }
 
-      /* Left — Studio Paper editorial column */
+      /* Subtle Cobalt Ink acoustic wave backdrop matching dark Hero */
+      .acoustic-backdrop {
+        position: absolute;
+        inset: 0;
+        width: 1200px;
+        height: 630px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* Left — Dark Studio editorial column */
       .editorial {
+        position: relative;
+        z-index: 1;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding: 60px 56px 56px 64px;
-        background: #f8f9fc;
+        padding: 58px 36px 54px 64px;
       }
 
       .brand {
@@ -65,28 +91,28 @@
         font-size: 26px;
         font-weight: 600;
         letter-spacing: -0.025em;
-        color: #141926;
+        color: var(--foreground);
       }
 
       .copy {
-        max-width: 560px;
+        max-width: 526px;
       }
 
       h1 {
         font-family: 'Instrument Sans Variable', sans-serif;
-        font-size: 62px;
+        font-size: 58px;
         font-weight: 700;
-        line-height: 1.03;
-        letter-spacing: -0.036em;
-        color: #141926;
-        margin-bottom: 24px;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+        color: var(--foreground);
+        margin-bottom: 22px;
       }
 
       .lead {
-        font-size: 23px;
+        font-size: 21px;
         font-weight: 400;
-        line-height: 1.42;
-        color: #4f5870;
+        line-height: 1.44;
+        color: oklch(0.77 0.02 262);
         max-width: 470px;
       }
 
@@ -95,71 +121,81 @@
         align-items: center;
         justify-content: space-between;
         padding-top: 22px;
-        border-top: 1px solid #e1e5ef;
-        font-size: 18px;
+        border-top: 1px solid var(--border);
+        font-size: 17px;
         font-weight: 500;
-        color: #5c657d;
+        color: oklch(0.72 0.022 262);
       }
 
       .meta-domain {
-        color: #141926;
+        color: var(--foreground);
         letter-spacing: -0.01em;
       }
 
-      /* Right — Solid Cobalt Ink surface holding the real product artifact */
+      /* Right — Elevated dark studio transcript card */
       .artifact-stage {
         position: relative;
+        z-index: 1;
         display: flex;
         align-items: center;
-        padding: 48px 0 48px 44px;
-        background: #2b53d6;
-        overflow: hidden;
+        padding: 48px 56px 48px 18px;
       }
 
       .sheet {
         width: 100%;
-        background: #ffffff;
-        border-radius: 14px 0 0 14px;
-        padding: 28px 32px 28px 28px;
-        border: 1px solid rgba(20, 25, 38, 0.08);
-        border-right: none;
+        background: var(--card);
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        box-shadow:
+          0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
+          0 28px 60px -24px rgba(0, 0, 0, 0.72),
+          0 0 0 1px rgba(116, 152, 255, 0.08);
       }
 
       .sheet-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding-bottom: 18px;
-        border-bottom: 1px solid #e8ebf2;
-        margin-bottom: 18px;
+        padding: 18px 24px;
+        background: color-mix(in oklch, var(--muted) 45%, transparent);
+        border-bottom: 1px solid var(--border);
       }
 
       .file-name {
         font-family: 'Instrument Sans Variable', sans-serif;
-        font-size: 18px;
+        font-size: 17px;
         font-weight: 600;
         letter-spacing: -0.015em;
-        color: #141926;
+        color: var(--foreground);
       }
 
       .format-label {
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 500;
-        color: #5c657d;
+        letter-spacing: 0.02em;
+        color: oklch(0.73 0.022 262);
+      }
+
+      .sheet-body {
+        padding: 20px 24px 22px;
       }
 
       .scrubber {
         display: flex;
         align-items: center;
         gap: 12px;
-        margin-bottom: 22px;
+        padding-bottom: 20px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid
+          color-mix(in oklch, var(--border) 75%, transparent);
       }
 
       .play-btn {
-        width: 30px;
-        height: 30px;
-        border-radius: 999px;
-        background: #2b53d6;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--primary);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -170,18 +206,22 @@
         display: flex;
         align-items: center;
         gap: 3px;
-        height: 26px;
+        height: 28px;
         flex: 1;
       }
 
       .w {
-        width: 3px;
+        flex: 1;
         border-radius: 999px;
-        background: #d5dceb;
+        background: oklch(0.33 0.022 262);
       }
 
       .w.played {
-        background: #2b53d6;
+        background: color-mix(in oklch, var(--primary) 72%, transparent);
+      }
+
+      .w.playhead {
+        background: var(--primary);
       }
 
       .segments {
@@ -192,64 +232,145 @@
 
       .segment {
         display: grid;
-        grid-template-columns: 52px 1fr;
-        gap: 14px;
-        padding: 13px 16px 13px 14px;
+        grid-template-columns: 50px 1fr;
+        gap: 12px;
+        padding: 12px 14px 12px 12px;
         border-radius: 8px;
         border-left: 3px solid transparent;
       }
 
       .segment.active {
-        background: #eef2fd;
-        border-left-color: #2b53d6;
+        background: color-mix(in oklch, var(--primary) 11%, transparent);
+        border-left-color: var(--primary);
         border-radius: 2px 8px 8px 2px;
       }
 
       .ts {
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 500;
         font-variant-numeric: tabular-nums;
-        color: #707991;
+        color: oklch(0.7 0.022 262);
         padding-top: 2px;
       }
 
       .segment.active .ts {
-        color: #2b53d6;
+        color: var(--primary);
         font-weight: 600;
       }
 
       .seg-text {
-        font-size: 17px;
+        font-size: 16px;
         line-height: 1.42;
-        color: #3a4257;
+        color: oklch(0.83 0.014 262);
       }
 
       .segment.active .seg-text {
-        color: #141926;
+        color: var(--foreground);
         font-weight: 500;
       }
 
       .word-focus {
-        background: #d8e2fb;
-        border-radius: 3px;
-        padding: 0 2px;
+        background: color-mix(in oklch, var(--primary) 24%, transparent);
+        color: var(--foreground);
+        border-radius: 4px;
+        padding: 1px 5px;
       }
 
       .sheet-foot {
-        margin-top: 20px;
+        margin-top: 18px;
         padding-top: 16px;
-        border-top: 1px solid #e8ebf2;
+        border-top: 1px solid var(--border);
         display: flex;
         align-items: center;
         gap: 18px;
         font-size: 14px;
         font-weight: 500;
-        color: #5c657d;
+        color: oklch(0.73 0.022 262);
+      }
+
+      .foot-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .foot-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--primary);
+      }
+
+      .foot-strong {
+        color: oklch(0.88 0.012 262);
       }
     </style>
   </head>
   <body>
     <div class="canvas">
+      <svg
+        class="acoustic-backdrop"
+        viewBox="0 0 1200 630"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <defs>
+          <radialGradient
+            id="cobalt-studio-glow"
+            cx="0"
+            cy="0"
+            r="1"
+            gradientUnits="userSpaceOnUse"
+            gradientTransform="translate(910 315) rotate(90) scale(360 440)"
+          >
+            <stop offset="0%" stop-color="rgba(116, 152, 255, 0.14)" />
+            <stop offset="55%" stop-color="rgba(116, 152, 255, 0.04)" />
+            <stop offset="100%" stop-color="rgba(116, 152, 255, 0)" />
+          </radialGradient>
+          <linearGradient id="wave-fade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="white" stop-opacity="0.95" />
+            <stop offset="68%" stop-color="white" stop-opacity="0.85" />
+            <stop offset="100%" stop-color="white" stop-opacity="0.15" />
+          </linearGradient>
+          <mask id="wave-mask">
+            <rect width="1200" height="630" fill="url(#wave-fade)" />
+          </mask>
+        </defs>
+
+        <rect width="1200" height="630" fill="url(#cobalt-studio-glow)" />
+
+        <g mask="url(#wave-mask)">
+          <path
+            d="M -20 348 C 145 292, 275 404, 455 344 C 635 284, 775 398, 965 334 C 1075 297, 1145 316, 1220 342"
+            stroke="rgba(116, 152, 255, 0.24)"
+            stroke-width="1.5"
+          />
+          <path
+            d="M -20 384 C 130 426, 290 328, 470 374 C 650 420, 815 322, 1005 370 C 1095 392, 1160 378, 1220 364"
+            stroke="rgba(116, 152, 255, 0.14)"
+            stroke-width="1.15"
+          />
+          <path
+            d="M -20 304 C 165 268, 325 344, 515 298 C 705 252, 865 336, 1055 288 C 1125 270, 1175 282, 1220 296"
+            stroke="rgba(148, 176, 255, 0.09)"
+            stroke-width="0.95"
+          />
+
+          <circle cx="118" cy="318" r="1.8" fill="rgba(126, 160, 255, 0.28)" />
+          <circle cx="246" cy="378" r="1.4" fill="rgba(126, 160, 255, 0.22)" />
+          <circle cx="382" cy="346" r="2" fill="rgba(126, 160, 255, 0.26)" />
+          <circle cx="524" cy="294" r="1.5" fill="rgba(126, 160, 255, 0.22)" />
+          <circle cx="608" cy="372" r="1.8" fill="rgba(126, 160, 255, 0.3)" />
+          <circle cx="662" cy="184" r="1.6" fill="rgba(126, 160, 255, 0.2)" />
+          <circle cx="742" cy="542" r="1.8" fill="rgba(126, 160, 255, 0.24)" />
+          <circle cx="892" cy="78" r="1.5" fill="rgba(126, 160, 255, 0.22)" />
+          <circle cx="1044" cy="572" r="1.6" fill="rgba(126, 160, 255, 0.22)" />
+          <circle cx="1156" cy="294" r="2" fill="rgba(126, 160, 255, 0.28)" />
+          <circle cx="1172" cy="368" r="1.4" fill="rgba(126, 160, 255, 0.22)" />
+        </g>
+      </svg>
+
       <section class="editorial">
         <div class="brand">
           <svg
@@ -259,7 +380,12 @@
             height="38"
             fill="none"
           >
-            <rect width="32" height="32" rx="7" fill="#2b53d6" />
+            <rect
+              width="32"
+              height="32"
+              rx="7"
+              fill="oklch(0.495 0.195 262.5)"
+            />
             <g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
               <line x1="8" y1="13" x2="8" y2="19" />
               <line x1="12" y1="9" x2="12" y2="23" />
@@ -292,91 +418,96 @@
             <span class="format-label">SRT, CSV, TXT</span>
           </div>
 
-          <div class="scrubber">
-            <div class="play-btn">
-              <svg
-                width="10"
-                height="12"
-                viewBox="0 0 10 12"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path d="M1.5 1.2L8.8 6L1.5 10.8V1.2Z" fill="#ffffff" />
-              </svg>
+          <div class="sheet-body">
+            <div class="scrubber">
+              <div class="play-btn">
+                <svg
+                  width="10"
+                  height="12"
+                  viewBox="0 0 10 12"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M1.5 1.2L8.8 6L1.5 10.8V1.2Z"
+                    fill="oklch(0.16 0.015 262)"
+                  />
+                </svg>
+              </div>
+              <div class="wave-row">
+                <div class="w played" style="height: 8px"></div>
+                <div class="w played" style="height: 16px"></div>
+                <div class="w played" style="height: 12px"></div>
+                <div class="w played" style="height: 22px"></div>
+                <div class="w played" style="height: 14px"></div>
+                <div class="w played" style="height: 20px"></div>
+                <div class="w played" style="height: 10px"></div>
+                <div class="w played" style="height: 24px"></div>
+                <div class="w played" style="height: 18px"></div>
+                <div class="w played" style="height: 11px"></div>
+                <div class="w played" style="height: 15px"></div>
+                <div class="w played" style="height: 21px"></div>
+                <div class="w played" style="height: 13px"></div>
+                <div class="w played" style="height: 9px"></div>
+                <div class="w played" style="height: 19px"></div>
+                <div class="w played" style="height: 23px"></div>
+                <div class="w played" style="height: 16px"></div>
+                <div class="w played" style="height: 12px"></div>
+                <div class="w played" style="height: 20px"></div>
+                <div class="w playhead" style="height: 18px"></div>
+                <div class="w" style="height: 9px"></div>
+                <div class="w" style="height: 17px"></div>
+                <div class="w" style="height: 24px"></div>
+                <div class="w" style="height: 15px"></div>
+                <div class="w" style="height: 11px"></div>
+                <div class="w" style="height: 21px"></div>
+                <div class="w" style="height: 18px"></div>
+                <div class="w" style="height: 12px"></div>
+                <div class="w" style="height: 15px"></div>
+                <div class="w" style="height: 10px"></div>
+                <div class="w" style="height: 19px"></div>
+                <div class="w" style="height: 13px"></div>
+                <div class="w" style="height: 8px"></div>
+                <div class="w" style="height: 16px"></div>
+                <div class="w" style="height: 22px"></div>
+                <div class="w" style="height: 14px"></div>
+                <div class="w" style="height: 10px"></div>
+                <div class="w" style="height: 18px"></div>
+                <div class="w" style="height: 12px"></div>
+                <div class="w" style="height: 7px"></div>
+              </div>
             </div>
-            <div class="wave-row">
-              <div class="w played" style="height: 8px"></div>
-              <div class="w played" style="height: 16px"></div>
-              <div class="w played" style="height: 12px"></div>
-              <div class="w played" style="height: 22px"></div>
-              <div class="w played" style="height: 14px"></div>
-              <div class="w played" style="height: 20px"></div>
-              <div class="w played" style="height: 10px"></div>
-              <div class="w played" style="height: 24px"></div>
-              <div class="w played" style="height: 18px"></div>
-              <div class="w played" style="height: 11px"></div>
-              <div class="w played" style="height: 15px"></div>
-              <div class="w played" style="height: 21px"></div>
-              <div class="w played" style="height: 13px"></div>
-              <div class="w played" style="height: 9px"></div>
-              <div class="w played" style="height: 19px"></div>
-              <div class="w played" style="height: 23px"></div>
-              <div class="w played" style="height: 16px"></div>
-              <div class="w played" style="height: 12px"></div>
-              <div class="w played" style="height: 20px"></div>
-              <div class="w played" style="height: 14px"></div>
-              <div class="w" style="height: 9px"></div>
-              <div class="w" style="height: 17px"></div>
-              <div class="w" style="height: 24px"></div>
-              <div class="w" style="height: 15px"></div>
-              <div class="w" style="height: 11px"></div>
-              <div class="w" style="height: 21px"></div>
-              <div class="w" style="height: 18px"></div>
-              <div class="w" style="height: 12px"></div>
-              <div class="w" style="height: 15px"></div>
-              <div class="w" style="height: 10px"></div>
-              <div class="w" style="height: 19px"></div>
-              <div class="w" style="height: 13px"></div>
-              <div class="w" style="height: 8px"></div>
-              <div class="w" style="height: 16px"></div>
-              <div class="w" style="height: 22px"></div>
-              <div class="w" style="height: 14px"></div>
-              <div class="w" style="height: 10px"></div>
-              <div class="w" style="height: 18px"></div>
-              <div class="w" style="height: 12px"></div>
-              <div class="w" style="height: 7px"></div>
-              <div class="w" style="height: 14px"></div>
-              <div class="w" style="height: 11px"></div>
-              <div class="w" style="height: 16px"></div>
-              <div class="w" style="height: 9px"></div>
-            </div>
-          </div>
 
-          <div class="segments">
-            <div class="segment">
-              <span class="ts">00:04</span>
-              <p class="seg-text">
-                Let's review the wording before exporting the transcript.
-              </p>
+            <div class="segments">
+              <div class="segment">
+                <span class="ts">00:04</span>
+                <p class="seg-text">
+                  Let's review the wording before exporting the transcript.
+                </p>
+              </div>
+              <div class="segment active">
+                <span class="ts">00:09</span>
+                <p class="seg-text">
+                  Every recording stays
+                  <span class="word-focus">offline</span> right on this machine.
+                </p>
+              </div>
+              <div class="segment">
+                <span class="ts">00:14</span>
+                <p class="seg-text">
+                  Click any timestamp to seek, edit inline, and
+                  re&#8209;segment.
+                </p>
+              </div>
             </div>
-            <div class="segment active">
-              <span class="ts">00:09</span>
-              <p class="seg-text">
-                Every recording stays
-                <span class="word-focus">offline</span> right on this machine.
-              </p>
-            </div>
-            <div class="segment">
-              <span class="ts">00:14</span>
-              <p class="seg-text">
-                Click any timestamp to seek, edit inline, and re-segment.
-              </p>
-            </div>
-          </div>
 
-          <div class="sheet-foot">
-            <span>English &amp; Indonesian</span>
-            <span>CUDA or CPU</span>
+            <div class="sheet-foot">
+              <span class="foot-item foot-strong">
+                <span class="foot-dot"></span>
+                100 languages
+              </span>
+              <span>CUDA or CPU</span>
+            </div>
           </div>
         </div>
       </section>
