@@ -26,6 +26,8 @@ export default defineConfig({
       components: {
         Head: './src/components/starlight/Head.astro',
         SiteTitle: './src/components/starlight/SiteTitle.astro',
+        ThemeProvider: './src/components/starlight/ThemeProvider.astro',
+        ThemeSelect: './src/components/starlight/ThemeSelect.astro',
       },
       sidebar: STARLIGHT_SIDEBAR,
       pagefind: true,

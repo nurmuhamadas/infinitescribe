@@ -1,13 +1,23 @@
 ---
-// Zero-React theme toggle synced with Starlight's `starlight-theme` storage key.
+// Zero-React 2-state Dark/Light toggle synced with Starlight's `starlight-theme` storage key.
+interface Props {
+  surface?: 'landing' | 'docs'
+}
+
+const { surface = 'landing' } = Astro.props
+
+const surfaceClass =
+  surface === 'docs'
+    ? 'text-(--sl-color-gray-3) hover:bg-(--sl-color-gray-6) hover:text-(--sl-color-text) focus-visible:ring-(--sl-color-accent)/50'
+    : 'text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50'
 ---
 
 <button
   type="button"
   data-theme-toggle
-  aria-label="Switch to dark theme"
-  title="Switch to dark theme"
-  class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex size-10 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+  aria-label="Switch to light theme"
+  title="Switch to light theme"
+  class={`inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors focus-visible:ring-2 focus-visible:outline-none ${surfaceClass}`}
 >
   <svg
     data-theme-icon="sun"
@@ -48,38 +58,45 @@
 <script is:inline>
   ;(() => {
     const STORAGE_KEY = 'starlight-theme'
-    const button = document.querySelector('[data-theme-toggle]')
-    if (!(button instanceof HTMLButtonElement)) return
+
+    const getButtons = () =>
+      Array.from(document.querySelectorAll('[data-theme-toggle]')).filter(
+        (el) => el instanceof HTMLButtonElement,
+      )
 
     const readTheme = () =>
-      document.documentElement.dataset.theme === 'dark' ||
-      document.documentElement.classList.contains('dark')
-        ? 'dark'
-        : 'light'
+      document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
 
-    const syncLabel = (theme) => {
+    const syncLabels = (theme) => {
       const label =
         theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-      button.setAttribute('aria-label', label)
-      button.setAttribute('title', label)
+      for (const button of getButtons()) {
+        button.setAttribute('aria-label', label)
+        button.setAttribute('title', label)
+      }
     }
 
     const applyTheme = (theme) => {
       document.documentElement.dataset.theme = theme
       document.documentElement.classList.toggle('dark', theme === 'dark')
-      syncLabel(theme)
+      syncLabels(theme)
     }
 
-    syncLabel(readTheme())
+    const current = readTheme()
+    syncLabels(current)
 
-    button.addEventListener('click', () => {
-      const next = readTheme() === 'dark' ? 'light' : 'dark'
-      applyTheme(next)
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next)
-      } catch {
-        // Ignore storage write errors in restricted browsing contexts.
-      }
-    })
+    for (const button of getButtons()) {
+      if (button.dataset.themeToggleBound === 'true') continue
+      button.dataset.themeToggleBound = 'true'
+      button.addEventListener('click', () => {
+        const next = readTheme() === 'dark' ? 'light' : 'dark'
+        applyTheme(next)
+        try {
+          window.localStorage.setItem(STORAGE_KEY, next)
+        } catch {
+          // Ignore storage write errors in restricted browsing contexts.
+        }
+      })
+    }
   })()
 </script>

@@ -36,22 +36,11 @@
   --color-gray-950: oklch(0.14 0.012 262);
 }
 
-:root,
-:root[data-theme='light'] {
+:root {
   --sl-font: 'IBM Plex Sans Variable', 'IBM Plex Sans Fallback', sans-serif;
-  --sl-color-bg: oklch(0.982 0.004 264);
-  --sl-color-bg-nav: oklch(1 0 0);
-  --sl-color-bg-sidebar: oklch(1 0 0);
-  --sl-color-bg-inline-code: oklch(0.955 0.008 264);
-  --sl-color-hairline-light: oklch(0.922 0.009 264);
-  --sl-color-hairline: oklch(0.922 0.009 264);
-  --sl-color-text: oklch(0.21 0.02 262);
-  --sl-color-text-accent: oklch(0.495 0.195 262.5);
-  --sl-color-accent: oklch(0.495 0.195 262.5);
-  --sl-color-accent-high: oklch(0.365 0.14 262.5);
-  --sl-color-accent-low: oklch(0.95 0.014 262);
 }
 
+:root,
 :root[data-theme='dark'] {
   --sl-color-bg: oklch(0.17 0.014 262);
   --sl-color-bg-nav: oklch(0.215 0.017 262);
@@ -64,6 +53,20 @@
   --sl-color-accent: oklch(0.7 0.155 262);
   --sl-color-accent-high: oklch(0.865 0.068 262.5);
   --sl-color-accent-low: oklch(0.275 0.024 262);
+}
+
+:root[data-theme='light'] {
+  --sl-color-bg: oklch(0.982 0.004 264);
+  --sl-color-bg-nav: oklch(1 0 0);
+  --sl-color-bg-sidebar: oklch(1 0 0);
+  --sl-color-bg-inline-code: oklch(0.955 0.008 264);
+  --sl-color-hairline-light: oklch(0.922 0.009 264);
+  --sl-color-hairline: oklch(0.922 0.009 264);
+  --sl-color-text: oklch(0.21 0.02 262);
+  --sl-color-text-accent: oklch(0.495 0.195 262.5);
+  --sl-color-accent: oklch(0.495 0.195 262.5);
+  --sl-color-accent-high: oklch(0.365 0.14 262.5);
+  --sl-color-accent-low: oklch(0.95 0.014 262);
 }
 
 h1,
