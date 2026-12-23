@@ -1,9 +1,5 @@
-import {
-  FILE_LANGUAGE_CODES,
-  TRANSCRIPTION_MODELS,
-  type FileLanguage,
-  type TranscriptionModel,
-} from '../types/file'
+import { TRANSCRIPTION_MODELS, type TranscriptionModel } from '../types/file'
+import { FILE_LANGUAGE_CODES, type FileLanguage } from '../types/languages'
 
 export const TRANSCRIPTION_DEFAULTS_STORAGE_KEY =
   'myscribe-transcription-defaults'

@@ -14,17 +14,17 @@ import {
   ComboboxTrigger,
 } from '@/components/ui/combobox'
 
+import type { TranscriptionModel } from '../types/file'
 import {
-  CANTONESE_MODEL_HINT,
   FILE_LANGUAGE_BY_CODE,
   FILE_LANGUAGES,
   formatLanguageOptionLabel,
+  getLanguageModelHint,
   isLanguageCompatibleWithModel,
   MOST_USED_FILE_LANGUAGES,
   type FileLanguage,
   type FileLanguageOption,
-  type TranscriptionModel,
-} from '../types/file'
+} from '../types/languages'
 
 export interface LanguageComboboxProps {
   id?: string
@@ -71,15 +71,14 @@ function LanguageOptionItem({
   selectedModel: TranscriptionModel | 'auto' | null
 }) {
   const isCompatible = isLanguageCompatibleWithModel(option.code, selectedModel)
+  const modelHint = !isCompatible ? getLanguageModelHint(option) : null
 
   return (
     <ComboboxItem value={option.code} disabled={!isCompatible}>
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{formatLanguageOptionLabel(option)}</span>
-        {!isCompatible ? (
-          <span className="text-xs text-muted-foreground">
-            {CANTONESE_MODEL_HINT}
-          </span>
+        {modelHint !== null ? (
+          <span className="text-xs text-muted-foreground">{modelHint}</span>
         ) : null}
       </span>
     </ComboboxItem>

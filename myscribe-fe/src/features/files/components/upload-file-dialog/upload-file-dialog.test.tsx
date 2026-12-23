@@ -705,4 +705,30 @@ describe('UploadFileDialog transcription defaults and prerequisite links', () =>
     })
     expect(uploadSpy.mock.calls[0]?.[1].language).toBe('jw')
   })
+
+  it('surfaces an inline Cantonese compatibility error on open when auto-resolved model is incompatible', async () => {
+    writeTranscriptionDefaults({
+      defaultModel: 'auto',
+      defaultLanguage: 'yue',
+    })
+
+    renderDialog()
+
+    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
+
+    await vi.waitFor(() => {
+      expect(
+        within(dialog).getByRole('combobox', { name: /transcription model/i }),
+      ).toHaveTextContent('base')
+    })
+
+    expect(
+      await within(dialog).findByText(
+        /Cantonese \(yue\) requires large-v3 or large-v3-turbo/i,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('button', { name: /^transcribe$/i }),
+    ).toBeDisabled()
+  })
 })

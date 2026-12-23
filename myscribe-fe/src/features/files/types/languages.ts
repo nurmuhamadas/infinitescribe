@@ -121,7 +121,14 @@ export const CANTONESE_REQUIRED_MODELS: readonly TranscriptionModel[] = [
   'large-v3-turbo',
 ]
 
-export const CANTONESE_MODEL_HINT = 'Requires large-v3 or large-v3-turbo'
+export function getLanguageModelHint(
+  option: Pick<FileLanguageOption, 'requiredModels'>,
+): string | null {
+  if (option.requiredModels === undefined) {
+    return null
+  }
+  return `Requires ${option.requiredModels.join(' or ')}`
+}
 
 const RAW_FILE_LANGUAGES: readonly FileLanguageOption[] = [
   { code: 'af', name: 'Afrikaans' },
@@ -291,9 +298,8 @@ export function getLanguageModelError(
     return null
   }
   const entry = FILE_LANGUAGE_BY_CODE.get(language)
-  const label =
-    entry !== undefined ? formatLanguageOptionLabel(entry) : language
-  const required =
-    entry?.requiredModels?.join(' or ') ?? 'large-v3 or large-v3-turbo'
-  return `${label} requires ${required}.`
+  if (entry?.requiredModels === undefined) {
+    return null
+  }
+  return `${formatLanguageOptionLabel(entry)} requires ${entry.requiredModels.join(' or ')}.`
 }

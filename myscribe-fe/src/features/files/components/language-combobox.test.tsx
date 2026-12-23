@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import {
-  CANTONESE_MODEL_HINT,
-  type FileLanguage,
-  type TranscriptionModel,
-} from '../types/file'
+import type { TranscriptionModel } from '../types/file'
+import type { FileLanguage } from '../types/languages'
 import { LanguageCombobox } from './language-combobox'
+
+const CANTONESE_MODEL_HINT = 'Requires large-v3 or large-v3-turbo'
 
 function ControlledLanguageCombobox({
   initialValue = 'en',
