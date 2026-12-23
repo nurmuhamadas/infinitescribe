@@ -5,8 +5,9 @@ Router 8 (data mode), Tailwind CSS 4, and shadcn/ui (`base-vega` style,
 Studio Paper & Cobalt Ink OKLCH theme, phosphor icons, IBM Plex Sans body,
 Instrument Sans headings).
 
-The Home view introduces the app and reports backend health. The Projects
-view lists **Projects**, **Project Detail** manages nested **Folders** and
+The Home view shows the workspace overview (completed transcription hours,
+completed **File** and **Project** counts, recent **Files**, and backend
+health). The Projects view lists **Projects**, **Project Detail** manages nested **Folders** and
 **Files**, **File Detail** plays audio and edits/exports **Transcript
 Segments**, and **Settings** manages appearance preferences and local
 **Transcription Model** capabilities. The root [README](../README.md) covers
@@ -55,6 +56,7 @@ src/
 │   └── ui/          # shadcn/ui primitives
 ├── config/          # app configuration and environment values
 ├── features/        # domain modules
+│   ├── dashboard/   # root overview metrics, recent files table, and query hook
 │   ├── files/       # file upload, list, capabilities hooks, and upload dialog
 │   ├── health/      # backend liveness request, query hook, and status
 │   ├── projects/    # project and folder requests, hooks, dialogs, cards, tree, and states
@@ -83,7 +85,9 @@ linter blocks deep imports through both the `@/` alias and relative paths, and a
 explicit `index` import is still allowed.
 
 The `health` feature owns its request, query hook, status component, and types.
-The Home view imports only `@/features/health` and renders the status states.
+The `dashboard` feature owns the root overview request, query hook, metrics, and
+recent files panel. The Home view imports only `@/features/dashboard` and
+`@/features/health`.
 The `projects` feature owns the project list and creation requests, query and
 mutation hooks, create dialog, folder-shaped cards, and the loading, error, and
 empty states. The Projects view imports only `@/features/projects`.
