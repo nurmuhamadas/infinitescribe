@@ -1323,3 +1323,115 @@ async def test_export_transcript_formats_zip_constraints_and_rejections(
         with zipfile.ZipFile(io.BytesIO(zip_resp.content)) as archive:
             assert archive.namelist() == ["keynote.txt", "keynote.csv", "keynote.srt"]
             assert archive.read("keynote.txt").decode("utf-8") == "Hello world.\nNext a bbb\n"
+
+
+@pytest.mark.parametrize("language", ["ja", "es", "jw"])
+async def test_upload_accepts_newly_supported_languages_and_persists_code(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    language: str,
+) -> None:
+    project = await _create_project(db_session)
+    app = _build_files_app(database_settings, db_engine, storage_dir=tmp_path / "media")
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": language, "model_name": "base"},
+            files={"file": (f"clip-{language}.wav", b"audio-data", "audio/wav")},
+        )
+        assert upload.status_code == 201
+        body = upload.json()
+        assert body["language"] == language
+
+        detail = await client.get(f"{PROJECTS_PATH}/{project.id}/files/{body['id']}")
+        assert detail.status_code == 200
+        assert detail.json()["language"] == language
+
+
+@pytest.mark.parametrize("language", ["", "xx", "jv", "english"])
+async def test_upload_rejects_invalid_or_empty_language_codes(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    language: str,
+) -> None:
+    project = await _create_project(db_session)
+    app = _build_files_app(database_settings, db_engine, storage_dir=tmp_path / "media")
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": language, "model_name": "base"},
+            files={"file": ("clip.wav", b"audio-data", "audio/wav")},
+        )
+        assert upload.status_code == 422
+
+
+@pytest.mark.parametrize("model_name", ["large-v3", "large-v3-turbo"])
+async def test_upload_accepts_cantonese_with_supported_large_v3_models(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    model_name: str,
+) -> None:
+    project = await _create_project(db_session)
+    all_models = StubModelCacheInspector(available=set(TranscriptionModel))
+    app = _build_files_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        model_inspector=all_models,
+    )
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "yue", "model_name": model_name},
+            files={"file": ("cantonese.wav", b"audio-data", "audio/wav")},
+        )
+        assert upload.status_code == 201
+        body = upload.json()
+        assert body["language"] == "yue"
+        assert body["model_name"] == model_name
+
+
+@pytest.mark.parametrize("model_name", ["tiny", "base", "small", "medium"])
+async def test_upload_rejects_cantonese_with_unsupported_models(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    model_name: str,
+) -> None:
+    project = await _create_project(db_session)
+    all_models = StubModelCacheInspector(available=set(TranscriptionModel))
+    app = _build_files_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        model_inspector=all_models,
+    )
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        upload = await client.post(
+            f"{PROJECTS_PATH}/{project.id}/files",
+            data={"language": "yue", "model_name": model_name},
+            files={"file": ("cantonese.wav", b"audio-data", "audio/wav")},
+        )
+        assert upload.status_code == 422
+        detail = upload.json()["detail"].lower()
+        assert "yue" in detail or "cantonese" in detail
+        assert "large-v3" in detail
