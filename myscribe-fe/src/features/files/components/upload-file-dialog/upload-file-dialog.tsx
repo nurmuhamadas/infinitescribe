@@ -23,7 +23,6 @@ import {
   type UploadFileValidatedValues,
 } from '../../schemas/upload-file'
 import {
-  FILE_LANGUAGE_OPTIONS,
   TRANSCRIPTION_MODELS,
   type ModelCapability,
   type TranscriptionModel,
@@ -32,6 +31,7 @@ import {
   readTranscriptionDefaults,
   type TranscriptionDefaults,
 } from '../../utils/transcription-defaults'
+import { LanguageCombobox } from '../language-combobox'
 import { FileDropZone } from './file-drop-zone'
 import { useVoiceRecorder } from './use-voice-recorder'
 
@@ -99,6 +99,7 @@ export function UploadFileDialog({
   onFileUploaded,
 }: UploadFileDialogProps) {
   const languageId = useId()
+  const languageErrorId = useId()
   const modelId = useId()
   const wasOpenRef = useRef(false)
   const hasAppliedDefaultModelRef = useRef(false)
@@ -110,6 +111,7 @@ export function UploadFileDialog({
     resetField,
     setValue,
     getValues,
+    trigger,
     formState: { isValid },
   } = useForm<UploadFileFormValues, unknown, UploadFileValidatedValues>({
     resolver: zodResolver(uploadFileSchema),
@@ -211,6 +213,7 @@ export function UploadFileDialog({
   ])
 
   const selectedFile = useWatch({ control, name: 'file' })
+  const selectedModel = useWatch({ control, name: 'modelName' })
 
   const hasAvailableModels = firstAvailableModel !== null
   const ffmpegAvailable = capabilities?.ffmpeg_available ?? false
@@ -373,16 +376,33 @@ export function UploadFileDialog({
           <Controller
             control={control}
             name="language"
-            render={({ field }) => (
-              <SelectInput
-                id={languageId}
-                ariaLabel="Language"
-                value={field.value}
-                options={FILE_LANGUAGE_OPTIONS}
-                disabled={uploadMutation.isPending}
-                onValueChange={field.onChange}
-                triggerClassName="w-full"
-              />
+            render={({ field, fieldState }) => (
+              <>
+                <LanguageCombobox
+                  id={languageId}
+                  ariaLabel="Language"
+                  ariaInvalid={fieldState.error !== undefined}
+                  ariaDescribedBy={
+                    fieldState.error !== undefined ? languageErrorId : undefined
+                  }
+                  value={field.value}
+                  selectedModel={selectedModel}
+                  disabled={uploadMutation.isPending}
+                  onValueChange={(nextLanguage) => {
+                    field.onChange(nextLanguage)
+                    void trigger('language')
+                  }}
+                />
+                {fieldState.error?.message !== undefined ? (
+                  <p
+                    id={languageErrorId}
+                    role="alert"
+                    className="text-xs text-destructive"
+                  >
+                    {fieldState.error.message}
+                  </p>
+                ) : null}
+              </>
             )}
           />
         </div>
@@ -406,6 +426,7 @@ export function UploadFileDialog({
                 }
                 onValueChange={(value) => {
                   field.onChange(value)
+                  void trigger('language')
                 }}
                 triggerClassName="w-full"
               />

@@ -6,7 +6,8 @@ import {
 } from '@/components/common/select-input'
 import { Label } from '@/components/ui/label'
 import {
-  FILE_LANGUAGE_OPTIONS,
+  getLanguageModelError,
+  LanguageCombobox,
   readTranscriptionDefaults,
   TRANSCRIPTION_MODELS,
   useSystemCapabilities,
@@ -24,6 +25,7 @@ const AUTO_MODEL_OPTION: SelectOption<DefaultTranscriptionModel> = {
 export function TranscriptionDefaultsSection() {
   const modelId = useId()
   const languageId = useId()
+  const languageErrorId = useId()
   const [defaults, setDefaults] = useState<TranscriptionDefaults>(
     readTranscriptionDefaults,
   )
@@ -55,10 +57,24 @@ export function TranscriptionDefaultsSection() {
       ? defaults.defaultModel
       : 'auto'
 
+  const compatibilityError = getLanguageModelError(
+    defaults.defaultLanguage,
+    selectedModelValue,
+  )
+
   const updateDefaults = (patch: Partial<TranscriptionDefaults>) => {
     setDefaults((prev) => {
       const next: TranscriptionDefaults = { ...prev, ...patch }
-      writeTranscriptionDefaults(next)
+      const nextModelValue: DefaultTranscriptionModel =
+        next.defaultModel === 'auto' ||
+        installedModels.includes(next.defaultModel)
+          ? next.defaultModel
+          : 'auto'
+      if (
+        getLanguageModelError(next.defaultLanguage, nextModelValue) === null
+      ) {
+        writeTranscriptionDefaults(next)
+      }
       return next
     })
   }
@@ -99,16 +115,28 @@ export function TranscriptionDefaultsSection() {
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={languageId}>Default language</Label>
-            <SelectInput
+            <LanguageCombobox
               id={languageId}
               ariaLabel="Default language"
+              ariaInvalid={compatibilityError !== null}
+              ariaDescribedBy={
+                compatibilityError !== null ? languageErrorId : undefined
+              }
               value={defaults.defaultLanguage}
-              options={FILE_LANGUAGE_OPTIONS}
+              selectedModel={selectedModelValue}
               onValueChange={(value) => {
                 updateDefaults({ defaultLanguage: value })
               }}
-              triggerClassName="w-full"
             />
+            {compatibilityError !== null ? (
+              <p
+                id={languageErrorId}
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {compatibilityError}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

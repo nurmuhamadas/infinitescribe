@@ -480,7 +480,10 @@ describe('SettingsPage', () => {
     fireEvent.mouseUp(smallOption)
     fireEvent.click(smallOption)
 
-    await selectOption(languageTrigger, 'Indonesian')
+    fireEvent.click(languageTrigger)
+    const searchInput = await screen.findByPlaceholderText(/search language/i)
+    fireEvent.change(searchInput, { target: { value: 'indonesian' } })
+    fireEvent.click(screen.getByRole('option', { name: 'Indonesian (id)' }))
 
     expect(readTranscriptionDefaults()).toEqual({
       defaultModel: 'small',
@@ -533,5 +536,75 @@ describe('SettingsPage', () => {
         name: /Default Transcription Model/i,
       }),
     ).toHaveTextContent('Auto (first available)')
+  })
+
+  it('persists newly supported languages and blocks saving incompatible Cantonese + model pairs', async () => {
+    mockGet(() =>
+      Promise.resolve(
+        createCapabilitiesFixture({
+          models: [
+            { name: 'tiny', available: false },
+            { name: 'base', available: true },
+            { name: 'small', available: true },
+            { name: 'medium', available: false },
+            { name: 'large-v3', available: true },
+            { name: 'large-v3-turbo', available: false },
+          ],
+        }),
+      ),
+    )
+
+    renderSettingsPage()
+    await screen.findByText(CACHE_DIR)
+
+    const defaultsSection = screen.getByRole('region', {
+      name: /Transcription Defaults/i,
+    })
+    const modelTrigger = within(defaultsSection).getByRole('combobox', {
+      name: /Default Transcription Model/i,
+    })
+    const languageTrigger = within(defaultsSection).getByRole('combobox', {
+      name: /Default language/i,
+    })
+
+    // Select large-v3 and Cantonese (yue) — valid pair persists
+    await selectOption(modelTrigger, /^large-v3$/i)
+    fireEvent.click(languageTrigger)
+    const searchInput = await screen.findByPlaceholderText(/search language/i)
+    fireEvent.change(searchInput, { target: { value: 'yue' } })
+    fireEvent.click(screen.getByRole('option', { name: 'Cantonese (yue)' }))
+
+    expect(readTranscriptionDefaults()).toEqual({
+      defaultModel: 'large-v3',
+      defaultLanguage: 'yue',
+    })
+
+    // Switching to small while Cantonese (yue) is active surfaces an inline error and does not save the incompatible pair
+    await selectOption(modelTrigger, /^small$/i)
+    expect(
+      within(defaultsSection).getByText(
+        /Cantonese \(yue\) requires large-v3 or large-v3-turbo/i,
+      ),
+    ).toBeInTheDocument()
+    expect(readTranscriptionDefaults()).toEqual({
+      defaultModel: 'large-v3',
+      defaultLanguage: 'yue',
+    })
+
+    // Picking Japanese (ja) clears the error and persists small + ja
+    fireEvent.click(languageTrigger)
+    const searchInput2 = await screen.findByPlaceholderText(/search language/i)
+    fireEvent.change(searchInput2, { target: { value: 'ja' } })
+    fireEvent.click(screen.getByRole('option', { name: 'Japanese (ja)' }))
+
+    expect(
+      within(defaultsSection).queryByText(
+        /Cantonese \(yue\) requires large-v3 or large-v3-turbo/i,
+      ),
+    ).not.toBeInTheDocument()
+    expect(readTranscriptionDefaults()).toEqual({
+      defaultModel: 'small',
+      defaultLanguage: 'ja',
+    })
   })
 })

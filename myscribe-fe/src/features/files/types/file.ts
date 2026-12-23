@@ -1,4 +1,19 @@
-export type FileLanguage = 'en' | 'id'
+import type { FileLanguage } from './languages'
+
+export {
+  CANTONESE_MODEL_HINT,
+  CANTONESE_REQUIRED_MODELS,
+  FILE_LANGUAGE_BY_CODE,
+  FILE_LANGUAGE_CODES,
+  FILE_LANGUAGES,
+  formatLanguageOptionLabel,
+  getLanguageModelError,
+  isLanguageCompatibleWithModel,
+  MOST_USED_FILE_LANGUAGES,
+  MOST_USED_LANGUAGE_CODES,
+  type FileLanguage,
+  type FileLanguageOption,
+} from './languages'
 
 export type FileStatus = 'queued' | 'processing' | 'completed' | 'failed'
 
@@ -12,14 +27,6 @@ export const TRANSCRIPTION_MODELS = [
 ] as const
 
 export type TranscriptionModel = (typeof TRANSCRIPTION_MODELS)[number]
-
-export const FILE_LANGUAGE_OPTIONS: readonly {
-  value: FileLanguage
-  label: string
-}[] = [
-  { value: 'en', label: 'English' },
-  { value: 'id', label: 'Indonesian' },
-]
 
 export interface ProjectFile {
   id: string

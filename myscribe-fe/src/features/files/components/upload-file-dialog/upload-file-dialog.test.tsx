@@ -292,9 +292,14 @@ describe('UploadFileDialog voice recording', () => {
       await within(dialog).findByText('Recording 2026-12-18 14-05.webm'),
     ).toBeInTheDocument()
 
-    await selectOption(
-      within(dialog).getByRole('combobox', { name: /language/i }),
-      'Indonesian',
+    const languageTrigger = within(dialog).getByRole('combobox', {
+      name: /language/i,
+    })
+    fireEvent.click(languageTrigger)
+    const searchInput = await screen.findByPlaceholderText(/search language/i)
+    fireEvent.change(searchInput, { target: { value: 'id' } })
+    fireEvent.click(
+      await screen.findByRole('option', { name: 'Indonesian (id)' }),
     )
     await selectOption(modelTrigger, /^small$/i)
 
@@ -591,5 +596,113 @@ describe('UploadFileDialog transcription defaults and prerequisite links', () =>
 
     expect(onOpenChange).toHaveBeenCalledWith(false)
     expect(await screen.findByText('Settings destination')).toBeInTheDocument()
+  })
+
+  it('supports searching languages (including jv alias) and surfaces Cantonese model compatibility errors', async () => {
+    vi.spyOn(
+      fetchCapabilitiesModule,
+      'fetchSystemCapabilities',
+    ).mockResolvedValue(
+      createCapabilitiesFixture({
+        models: [
+          { name: 'tiny', available: false },
+          { name: 'base', available: true },
+          { name: 'small', available: true },
+          { name: 'medium', available: false },
+          { name: 'large-v3', available: true },
+          { name: 'large-v3-turbo', available: false },
+        ],
+      }),
+    )
+    const uploadSpy = vi
+      .spyOn(uploadFileModule, 'uploadFile')
+      .mockResolvedValue(
+        createFileFixture({ language: 'yue', model_name: 'large-v3' }),
+      )
+
+    renderDialog()
+
+    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
+    const modelTrigger = within(dialog).getByRole('combobox', {
+      name: /transcription model/i,
+    })
+    const languageTrigger = within(dialog).getByRole('combobox', {
+      name: /language/i,
+    })
+
+    await vi.waitFor(() => {
+      expect(modelTrigger).toHaveTextContent('base')
+    })
+
+    // Attach a valid media file so submit enabled/disabled reflects compatibility validation
+    const fileInput = dialog.querySelector('input[type="file"]')
+    expect(fileInput).not.toBeNull()
+    fireEvent.change(fileInput as HTMLInputElement, {
+      target: {
+        files: [new File(['audio'], 'clip.mp3', { type: 'audio/mpeg' })],
+      },
+    })
+
+    // On base model, Cantonese (yue) is disabled with a model requirement hint
+    fireEvent.click(languageTrigger)
+    const searchInput = await screen.findByPlaceholderText(/search language/i)
+    fireEvent.change(searchInput, { target: { value: 'yue' } })
+    const disabledCantonese = screen.getByRole('option', {
+      name: /Cantonese \(yue\)/i,
+    })
+    expect(disabledCantonese).toHaveAttribute('aria-disabled', 'true')
+    expect(disabledCantonese).toHaveTextContent(
+      'Requires large-v3 or large-v3-turbo',
+    )
+
+    // Switch to large-v3, then select Cantonese (yue)
+    fireEvent.keyDown(searchInput, { key: 'Escape' })
+    await selectOption(modelTrigger, /^large-v3$/i)
+
+    fireEvent.click(languageTrigger)
+    const searchInput2 = await screen.findByPlaceholderText(/search language/i)
+    fireEvent.change(searchInput2, { target: { value: 'cantonese' } })
+    const enabledCantonese = screen.getByRole('option', {
+      name: 'Cantonese (yue)',
+    })
+    expect(enabledCantonese).not.toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(enabledCantonese)
+    expect(languageTrigger).toHaveTextContent('Cantonese (yue)')
+
+    // Switching back to base while Cantonese (yue) is selected shows an inline error and blocks submit
+    await selectOption(modelTrigger, /^base$/i)
+    expect(
+      await within(dialog).findByText(
+        /Cantonese \(yue\) requires large-v3 or large-v3-turbo/i,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('button', { name: /^transcribe$/i }),
+    ).toBeDisabled()
+
+    // Switching language via jv alias clears the error and allows submission with jw
+    fireEvent.click(languageTrigger)
+    const searchInput3 = await screen.findByPlaceholderText(/search language/i)
+    fireEvent.change(searchInput3, { target: { value: 'jv' } })
+    fireEvent.click(screen.getByRole('option', { name: 'Javanese (jw)' }))
+
+    await vi.waitFor(() => {
+      expect(
+        within(dialog).queryByText(
+          /Cantonese \(yue\) requires large-v3 or large-v3-turbo/i,
+        ),
+      ).not.toBeInTheDocument()
+    })
+
+    const transcribeButton = within(dialog).getByRole('button', {
+      name: /^transcribe$/i,
+    })
+    expect(transcribeButton).toBeEnabled()
+    fireEvent.click(transcribeButton)
+
+    await vi.waitFor(() => {
+      expect(uploadSpy).toHaveBeenCalledTimes(1)
+    })
+    expect(uploadSpy.mock.calls[0]?.[1].language).toBe('jw')
   })
 })

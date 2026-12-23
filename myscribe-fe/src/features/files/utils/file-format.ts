@@ -1,5 +1,5 @@
 import {
-  FILE_LANGUAGE_OPTIONS,
+  FILE_LANGUAGE_BY_CODE,
   type FileLanguage,
   type FileStatus,
 } from '../types/file'
@@ -73,10 +73,7 @@ export function formatFileSize(bytes: number): string {
 }
 
 export function getLanguageLabel(language: FileLanguage): string {
-  return (
-    FILE_LANGUAGE_OPTIONS.find((option) => option.value === language)?.label ??
-    language
-  )
+  return FILE_LANGUAGE_BY_CODE.get(language)?.name ?? language
 }
 
 export function getStatusLabel(status: FileStatus): string {

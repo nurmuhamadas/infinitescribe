@@ -7,15 +7,24 @@ export {
   FilesSection,
   type FilesSectionProps,
 } from './components/files-section/files-section'
+export {
+  LanguageCombobox,
+  type LanguageComboboxProps,
+} from './components/language-combobox'
 export { useFileDetail } from './hooks/use-file-detail'
 export { useFiles } from './hooks/use-files'
 export { useMoveFile } from './hooks/use-move-file'
 export { useSystemCapabilities } from './hooks/use-system-capabilities'
 export {
-  FILE_LANGUAGE_OPTIONS,
+  CANTONESE_MODEL_HINT,
+  FILE_LANGUAGES,
+  getLanguageModelError,
+  isLanguageCompatibleWithModel,
   TRANSCRIPTION_MODELS,
   type ComputeDevice,
   type FileDragData,
+  type FileLanguage,
+  type FileLanguageOption,
   type ProjectFile,
   type SystemCapabilities,
   type TranscriptionModel,
