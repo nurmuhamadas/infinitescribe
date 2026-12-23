@@ -6,6 +6,7 @@ import instrumentSansLatinUrl from '@fontsource-variable/instrument-sans/files/i
 
 import cobaltWaveform from '../assets/cobalt-waveform.svg?raw'
 import SeoMeta from '../components/seo-meta.astro'
+import ThemeProvider from '../components/starlight/ThemeProvider.astro'
 import {
   buildLandingJsonLd,
   canonicalUrl,
@@ -57,19 +58,7 @@ const schemas = buildLandingJsonLd()
     />
     <title>{title}</title>
     <SeoMeta title={title} description={description} schemas={schemas} />
-    <script is:inline>
-      ;(() => {
-        let stored = null
-        try {
-          stored = window.localStorage.getItem('starlight-theme')
-        } catch {
-          // Ignore storage read errors in restricted browsing contexts.
-        }
-        const theme = stored === 'light' ? 'light' : 'dark'
-        document.documentElement.dataset.theme = theme
-        document.documentElement.classList.toggle('dark', theme === 'dark')
-      })()
-    </script>
+    <ThemeProvider />
   </head>
   <body class="bg-background text-foreground flex min-h-svh flex-col">
     <a
