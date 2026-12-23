@@ -380,9 +380,12 @@ describe('FilesSection', () => {
     expect(await within(dialog).findByText('demo-talk.mp3')).toBeInTheDocument()
 
     // Choose Indonesian and small model
-    await selectOption(
-      within(dialog).getByRole('combobox', { name: /language/i }),
-      'Indonesian',
+    fireEvent.click(within(dialog).getByRole('combobox', { name: /language/i }))
+    const languageSearch =
+      await screen.findByPlaceholderText(/search language/i)
+    fireEvent.change(languageSearch, { target: { value: 'id' } })
+    fireEvent.click(
+      await screen.findByRole('option', { name: 'Indonesian (id)' }),
     )
     await selectOption(
       within(dialog).getByRole('combobox', { name: /transcription model/i }),

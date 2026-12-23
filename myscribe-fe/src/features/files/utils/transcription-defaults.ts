@@ -1,5 +1,5 @@
 import {
-  FILE_LANGUAGE_OPTIONS,
+  FILE_LANGUAGE_CODES,
   TRANSCRIPTION_MODELS,
   type FileLanguage,
   type TranscriptionModel,
@@ -21,9 +21,7 @@ export const DEFAULT_TRANSCRIPTION_DEFAULTS: TranscriptionDefaults = {
 }
 
 const VALID_MODELS = new Set<string>(['auto', ...TRANSCRIPTION_MODELS])
-const VALID_LANGUAGES = new Set<string>(
-  FILE_LANGUAGE_OPTIONS.map((option) => option.value),
-)
+const VALID_LANGUAGES = new Set<string>(FILE_LANGUAGE_CODES)
 
 const isDefaultTranscriptionModel = (
   value: unknown,

@@ -67,4 +67,51 @@ describe('uploadFileSchema', () => {
       expect(result.error.issues[0]?.message).toMatch(/too large/i)
     }
   })
+
+  it('accepts newly supported faster-whisper language codes including jw and yue with large-v3 models', () => {
+    const file = new File(['audio'], 'clip.mp3', { type: 'audio/mpeg' })
+
+    for (const [language, modelName] of [
+      ['ja', 'base'],
+      ['es', 'small'],
+      ['jw', 'medium'],
+      ['yue', 'large-v3'],
+      ['yue', 'large-v3-turbo'],
+    ] as const) {
+      const result = uploadFileSchema.safeParse({ file, language, modelName })
+      expect(result.success).toBe(true)
+    }
+  })
+
+  it('rejects unknown or alias-only language codes', () => {
+    const file = new File(['audio'], 'clip.mp3', { type: 'audio/mpeg' })
+
+    for (const language of ['', 'xx', 'jv']) {
+      const result = uploadFileSchema.safeParse({
+        file,
+        language,
+        modelName: 'base',
+      })
+      expect(result.success).toBe(false)
+    }
+  })
+
+  it('rejects Cantonese (yue) when paired with tiny, base, small, or medium', () => {
+    const file = new File(['audio'], 'cantonese.mp3', { type: 'audio/mpeg' })
+
+    for (const modelName of ['tiny', 'base', 'small', 'medium'] as const) {
+      const result = uploadFileSchema.safeParse({
+        file,
+        language: 'yue',
+        modelName,
+      })
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.issues[0]?.path).toEqual(['language'])
+        expect(result.error.issues[0]?.message).toMatch(
+          /large-v3 or large-v3-turbo/i,
+        )
+      }
+    }
+  })
 })

@@ -61,11 +61,25 @@ describe('transcription-defaults storage', () => {
 
     window.localStorage.setItem(
       TRANSCRIPTION_DEFAULTS_STORAGE_KEY,
-      JSON.stringify({ defaultModel: 'large-v3-turbo', defaultLanguage: 'fr' }),
+      JSON.stringify({ defaultModel: 'large-v3-turbo', defaultLanguage: 'xx' }),
     )
     expect(readTranscriptionDefaults()).toEqual({
       defaultModel: 'large-v3-turbo',
       defaultLanguage: 'en',
     })
+  })
+
+  it('persists and reads back newly supported faster-whisper language codes', () => {
+    for (const language of ['fr', 'ja', 'jw', 'yue'] as const) {
+      writeTranscriptionDefaults({
+        defaultModel: 'large-v3-turbo',
+        defaultLanguage: language,
+      })
+
+      expect(readTranscriptionDefaults()).toEqual({
+        defaultModel: 'large-v3-turbo',
+        defaultLanguage: language,
+      })
+    }
   })
 })
