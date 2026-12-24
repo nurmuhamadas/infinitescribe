@@ -1,8 +1,11 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import Settings, get_settings
@@ -21,6 +24,45 @@ from app.services.model_manager import (
 )
 from app.services.transcription import FasterWhisperTranscriptionRunner, TranscriptionRunner
 from app.services.worker import TranscriptionWorker
+
+BUNDLED_STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+def _resolve_static_dir(settings: Settings) -> Path | None:
+    candidate = settings.static_dir if settings.static_dir is not None else BUNDLED_STATIC_DIR
+    resolved = candidate.resolve()
+    if resolved.is_dir() and (resolved / "index.html").is_file():
+        return resolved
+    return None
+
+
+def _is_reserved_path(full_path: str, api_v1_prefix: str) -> bool:
+    normalized = full_path.strip("/")
+    prefixes = ("api", "health", api_v1_prefix.strip("/"))
+    return any(
+        bool(prefix) and (normalized == prefix or normalized.startswith(f"{prefix}/"))
+        for prefix in prefixes
+    )
+
+
+def _mount_spa(application: FastAPI, static_dir: Path, api_v1_prefix: str) -> None:
+    assets_dir = static_dir / "assets"
+    if assets_dir.is_dir():
+        application.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    index_file = static_dir / "index.html"
+
+    @application.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str) -> FileResponse:
+        if _is_reserved_path(full_path, api_v1_prefix):
+            raise HTTPException(status_code=404, detail="Not Found")
+
+        if full_path:
+            candidate = (static_dir / full_path).resolve()
+            if candidate.is_relative_to(static_dir) and candidate.is_file():
+                return FileResponse(candidate)
+
+        return FileResponse(index_file)
 
 
 def create_app(
@@ -80,6 +122,10 @@ def create_app(
 
     application.include_router(health_router)
     application.include_router(create_v1_router(resolved_settings.api_v1_prefix))
+
+    static_dir = _resolve_static_dir(resolved_settings)
+    if static_dir is not None:
+        _mount_spa(application, static_dir, resolved_settings.api_v1_prefix)
 
     return application
 
