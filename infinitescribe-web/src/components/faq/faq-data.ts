@@ -10,7 +10,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     question:
       'Does InfiniteScribe work completely offline without uploading recordings?',
     answer:
-      'Yes. InfiniteScribe runs entirely on your own machine with PostgreSQL, a local FastAPI backend, and faster-whisper configured with local_files_only=True. Your audio and video Files, Transcription Models, and Transcripts stay on local storage with no accounts, telemetry, or cloud uploads.',
+      'Yes. InfiniteScribe runs entirely on your own machine with embedded SQLite, a local FastAPI backend, and faster-whisper. After downloading a Transcription Model in Settings, your audio and video Files, models, and Transcripts stay on local storage with no accounts, telemetry, or cloud uploads.',
   },
   {
     id: 'open-source-license',
@@ -35,7 +35,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: 'file-formats',
     question: 'What audio and video File formats are supported?',
     answer:
-      'InfiniteScribe accepts six audio formats (MP3, WAV, M4A, OGG, FLAC, AAC) and four video formats (WebM, MP4, MOV, MKV), validated locally with ffprobe. The default upload limit is 500 MB per File and can be adjusted in your backend environment configuration.',
+      'InfiniteScribe accepts six audio formats (MP3, WAV, M4A, OGG, FLAC, AAC) and four video formats (WebM, MP4, MOV, MKV), validated locally with built-in PyAV — no separate ffmpeg install required. The default upload limit is 500 MB per File and can be adjusted in your backend environment configuration.',
   },
   {
     id: 'export-formats',

@@ -178,7 +178,7 @@ export function StageUpload({ reducedMotion }: StageUploadProps) {
                     {MOCK_FILE.fileName}
                   </p>
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    {MOCK_FILE.sizeLabel} — verified with ffprobe
+                    {MOCK_FILE.sizeLabel} — verified with PyAV
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">

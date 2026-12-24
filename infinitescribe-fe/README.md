@@ -10,9 +10,8 @@ completed **File** and **Project** counts, recent **Files**, and backend
 health). The Projects view lists **Projects**, **Project Detail** manages nested **Folders** and
 **Files**, **File Detail** plays audio and edits/exports **Transcript
 Segments**, and **Settings** manages appearance preferences and local
-**Transcription Model** capabilities. The root [README](../README.md) covers
-running both applications, the expected connected state, and database port
-recovery.
+**Transcription Model** downloads and capabilities. The root [README](../README.md)
+covers running both applications and the expected connected state.
 
 ## Prerequisites
 
@@ -111,7 +110,7 @@ The command is part of `pnpm check`.
 
 `VITE_API_BASE_URL` sets the API base URL and defaults to `/api/v1` when unset.
 The committed `.env.example` documents the variable and the absolute variant
-(see the root [runbook](../README.md#environment-setup)). The dev server proxies
+(see the root [README](../README.md#advanced-configuration)). The dev server proxies
 `/api` and `/health` to `http://localhost:8000`; an absolute base URL such as
 `http://localhost:8000/api/v1` bypasses the proxy and uses the backend CORS
 allow-list instead.

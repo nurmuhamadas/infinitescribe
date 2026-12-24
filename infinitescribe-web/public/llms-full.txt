@@ -27,76 +27,80 @@ InfiniteScribe uses a fixed domain vocabulary across the app, API, and documenta
 
 Source: https://infinitescribe.nurmuhamadas.dev/docs/
 
-InfiniteScribe runs transcription locally using open-weight `faster-whisper` **Transcription Models** with `local_files_only=True`. Recordings and models stay on your own machine—no cloud uploads, accounts, or per-minute billing.
+InfiniteScribe runs transcription locally using open-weight `faster-whisper` **Transcription Models** and embedded SQLite (`aiosqlite`) with built-in PyAV media probing. Recordings and models stay on your own machine—no cloud uploads, accounts, or per-minute billing.
 
 Key capabilities shipped today:
 
+- Single-command launch via `uvx infinitescribe` with bundled SPA, embedded SQLite (`infinitescribe.db`), and automatic Alembic migrations.
 - **Projects** and nested **Folders** (create, rename, move, search, and delete; up to 3 levels deep).
-- Audio and video **Files** up to 500 MB by default, with browser recording, search, download, and HTTP Range audio streaming.
-- Background local transcription via `faster-whisper` with six **Transcription Models** (`tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo`), 100 supported languages, CUDA GPU acceleration with automatic CPU fallback, live Server-Sent Events (SSE) progress, and retry support for failed jobs.
+- Audio and video **Files** up to 500 MB by default, validated with built-in PyAV (no separate `ffmpeg` install required), with browser recording, search, download, and HTTP Range audio streaming.
+- In-app **Transcription Model** downloads and management in `/settings` with live Server-Sent Events (SSE) progress and cancellation.
+- Background local transcription via `faster-whisper` with six **Transcription Models** (`tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo`), 100 supported languages, CUDA GPU acceleration with automatic CPU fallback, live SSE progress, and retry support for failed jobs.
 - Synchronized audio playback (`0.5×` to `2×`), click-to-seek **Segments**, and inline **Segment** text editing.
 - On-the-fly re-segmentation and export to `SRT`, `CSV`, `TXT`, or multi-format `.zip` bundles using stored word-level timestamps.
-- `/settings` page with light/dark appearance, default **Transcription Model** and language settings, and local capability diagnostics.
+- Single-container Docker image (`Dockerfile` + `docker-compose.yml`).
 
-Current scope: InfiniteScribe targets single-user local development. Authentication, multi-user deployments, audio trimming/cutting, and production container packaging are not yet implemented.
+Current scope: InfiniteScribe targets single-user local usage. Authentication, multi-user deployments, and audio trimming/cutting are not yet implemented.
 
 ---
 
-## Installation & Local Setup
+## Quick Installation
 
 Source: https://infinitescribe.nurmuhamadas.dev/docs/getting-started/installation/
 
-### Prerequisites
+### Prerequisite
 
-- Node.js `24.24.0` and `pnpm` `12.28.0` (pinned in `infinitescribe-fe/.nvmrc` and `infinitescribe-fe/package.json`).
-- Python `3.12` and `uv` (pinned in `infinitescribe-be/.python-version`).
-- Docker Engine with Compose (runs PostgreSQL 18 via `infinitescribe-be/compose.yaml`).
-- `ffmpeg` and `ffprobe` on the backend host `PATH`.
-- At least one locally cached `faster-whisper` **Transcription Model**.
+- `uv` (or Python `3.12`). No PostgreSQL daemon, Node.js toolchain, or separate `ffmpeg` / `ffprobe` install is required.
 
-### Step 1: Clone, configure `.env`, and start PostgreSQL + FastAPI backend
+### Step 1: Launch InfiniteScribe
 
 ```bash
-git clone https://github.com/nurmuhamadas/infinitescribe.git
-cd infinitescribe
-cp infinitescribe-be/.env.example infinitescribe-be/.env
-cd infinitescribe-be
-docker compose up -d
-uv sync
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
+uvx infinitescribe
 ```
 
-FastAPI listens on `http://localhost:8000` (health check: `GET /health` returns `{"status":"ok"}`). PostgreSQL 18 listens on port `5432` by default (configurable via `INFINITESCRIBE_DB_PORT`).
+Starts InfiniteScribe on `http://127.0.0.1:8000`, creates `infinitescribe.db` and `storage/` in the OS user data directory (`platformdirs`), applies migrations automatically, and opens your browser.
 
-### Step 2: Cache a local Transcription Model
+Common CLI options: `--host`, `--port`, `--data-dir`, `--no-browser`.
 
-Using the Hugging Face CLI:
+### Step 2: Download a Transcription Model in-app
+
+Open `http://127.0.0.1:8000/settings`, pick any supported `faster-whisper` **Transcription Model** (`tiny`, `base`, `small`, `medium`, `large-v3`, or `large-v3-turbo`), and click **Download**. Live progress streams over SSE (`GET /api/v1/system/models/events`). Once downloaded, transcription runs completely offline.
+
+### Step 3: Verify
+
+Open `http://127.0.0.1:8000` (health check: `GET /health` returns `{"status":"ok"}`).
+
+---
+
+## Advanced Configuration
+
+Source: https://infinitescribe.nurmuhamadas.dev/docs/getting-started/advanced-configuration/
+
+### Environment variables (`INFINITESCRIBE_*`)
+
+- `INFINITESCRIBE_DATA_DIR`: Base location for `infinitescribe.db` and `storage/` (default: OS user data dir via `platformdirs`).
+- `INFINITESCRIBE_STORAGE_DIR`: Custom location for uploaded **Files** (default: `<data_dir>/storage`).
+- `INFINITESCRIBE_DATABASE_URL`: Custom SQLAlchemy async SQLite URL.
+- `INFINITESCRIBE_AUTO_MIGRATE`: Run Alembic migrations automatically on startup (default: `true`).
+- `INFINITESCRIBE_WHISPER_CACHE_DIR`: Custom local cache directory for **Transcription Models**.
+- `INFINITESCRIBE_STATIC_DIR`: Custom path to a built frontend SPA.
+- `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES`: Max upload size per **File** in bytes (default: `524288000` / 500 MB).
+- `INFINITESCRIBE_CORS_ORIGINS`: Allowed CORS origins (default: `["http://localhost:5173"]`).
+- `INFINITESCRIBE_HOST` / `INFINITESCRIBE_PORT`: Bind host and port (default: `127.0.0.1:8000`).
+
+### Single-container Docker
 
 ```bash
-hf download Systran/faster-whisper-small
+docker compose up -d --build
 ```
 
-Or using Python via `uv` inside `infinitescribe-be/`:
+Persists SQLite data and uploaded **Files** in `/data` on port `8000`.
 
-```bash
-uv run python -c "from faster_whisper import WhisperModel; WhisperModel('small')"
-```
+### Contributor development setup
 
-Click **Refresh** on `/settings` after downloading—no backend restart is required.
-
-### Step 3: Start the React frontend
-
-In a second terminal:
-
-```bash
-cd infinitescribe-fe
-nvm use
-pnpm install
-pnpm dev
-```
-
-Open `http://localhost:5173`. Vite proxies `/api` and `/health` to `http://localhost:8000` by default (`VITE_API_BASE_URL=/api/v1`).
+- Backend (`infinitescribe-be/`): `uv sync && uv run uvicorn app.main:app --reload` (checks: `make check`, using disposable temporary SQLite files).
+- Frontend (`infinitescribe-fe/`): `nvm use && pnpm install && pnpm dev` (checks: `pnpm check`).
+- Website & Docs (`infinitescribe-web/`): `pnpm install && pnpm dev` (checks: `pnpm check`).
 
 ---
 
@@ -110,7 +114,7 @@ Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/projects-and-folders
   - Audio: `mp3`, `wav`, `m4a`, `ogg`, `flac`, `aac`
   - Video: `webm`, `mp4`, `mov`, `mkv`
 - Default max upload size: `500 MB` (`524288000` bytes), configurable via `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES`.
-- Uploaded **Files** are validated with `ffprobe`, stored under `INFINITESCRIBE_STORAGE_DIR` (default: `storage`), created in `queued` status, and enqueued for background transcription.
+- Uploaded **Files** are validated with built-in PyAV, stored under `INFINITESCRIBE_STORAGE_DIR` (default: `<data_dir>/storage`), created in `queued` status, and enqueued for background transcription.
 - Original recordings can be downloaded via `GET /api/v1/projects/{project_id}/files/{file_id}/download`.
 
 ---
@@ -166,7 +170,7 @@ Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/reviewing-and-editin
 
 Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/export-and-resegmentation/
 
-InfiniteScribe stores word-level timestamps (`word_timestamps=True`) in PostgreSQL, enabling on-the-fly re-segmentation without re-running transcription via `POST /api/v1/projects/{project_id}/files/{file_id}/export`.
+InfiniteScribe stores word-level timestamps (`word_timestamps=True`) in SQLite, enabling on-the-fly re-segmentation without re-running transcription via `POST /api/v1/projects/{project_id}/files/{file_id}/export`.
 
 Supported output formats:
 
@@ -193,9 +197,8 @@ Source: https://infinitescribe.nurmuhamadas.dev/docs/reference/settings-and-trou
 
 `/settings` queries `GET /api/v1/system/capabilities` and `GET /health` to verify:
 
-- `ffmpeg` / `ffprobe` availability on `PATH`.
 - Active Processing Unit (`cuda` or `cpu`), CUDA device count, and diagnostic warnings.
-- Local **Transcription Model** cache availability.
+- Local **Transcription Model** cache directory and availability (with in-app download, cancel, and delete controls).
 - Storage path (`INFINITESCRIBE_STORAGE_DIR`) and max upload size (`INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES`).
 - Backend API connectivity.
 
@@ -208,7 +211,7 @@ Local **Transcription Model** cache resolution order:
 
 Common fixes:
 
-- Missing `ffmpeg` / `ffprobe`: install via `apt install -y ffmpeg` (Debian/Ubuntu), `dnf install ffmpeg` (Fedora), `pacman -S ffmpeg` (Arch), `brew install ffmpeg` (macOS), or `winget install Gyan.FFmpeg` (Windows).
-- Port `5432` already in use: stop the conflicting PostgreSQL service/container, or set `INFINITESCRIBE_DB_PORT` in `infinitescribe-be/.env` and restart.
-- CUDA OOM fallback: select a smaller **Transcription Model**, free GPU VRAM, and restart `infinitescribe-be` to clear the in-memory fallback flag.
-- Unreachable capabilities endpoint: verify `infinitescribe-be` is running at `http://localhost:8000` and check `INFINITESCRIBE_CORS_ORIGINS` if using an absolute `VITE_API_BASE_URL`.
+- Port `8000` already in use: launch with `uvx infinitescribe --port 8080` or set `INFINITESCRIBE_PORT=8080`.
+- Model download failed: check network connectivity and disk space, then click **Download** again in `/settings`.
+- CUDA OOM fallback: select a smaller **Transcription Model**, free GPU VRAM, and restart InfiniteScribe to clear the in-memory fallback flag.
+- Unreachable capabilities endpoint: verify InfiniteScribe is running at `http://127.0.0.1:8000` and check `INFINITESCRIBE_CORS_ORIGINS` if using an absolute `VITE_API_BASE_URL`.

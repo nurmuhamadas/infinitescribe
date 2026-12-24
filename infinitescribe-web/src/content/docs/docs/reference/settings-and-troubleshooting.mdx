@@ -1,12 +1,12 @@
 ---
 title: Settings & Troubleshooting
-description: Reference for the /settings capability checks, local Transcription Model caching, compute device diagnostics, and CUDA OOM CPU fallback.
+description: Reference for the /settings capability checks, in-app Transcription Model downloads, compute device diagnostics, and CUDA OOM CPU fallback.
 ---
 
-The `/settings` view in `infinitescribe-fe` inspects your local InfiniteScribe backend
-environment via `GET /api/v1/system/capabilities` and lets you configure
-appearance and default **Transcription Model** preferences before uploading a
-**File**.
+The `/settings` view in InfiniteScribe inspects your local backend environment
+via `GET /api/v1/system/capabilities`, lets you download or delete
+**Transcription Models** in-app, and configures appearance and default
+transcription preferences.
 
 ## Settings sections
 
@@ -23,8 +23,7 @@ found in your local cache.
 
 ### Transcription Models
 
-Reports availability for the six supported multilingual `faster-whisper`
-**Transcription Models**:
+Lists the six supported multilingual `faster-whisper` **Transcription Models**:
 
 - `tiny`
 - `base`
@@ -33,7 +32,12 @@ Reports availability for the six supported multilingual `faster-whisper`
 - `large-v3`
 - `large-v3-turbo`
 
-The backend inspects local disk only (without making network requests) in this
+Click **Download** on any model to fetch it directly into your local cache with
+live progress streamed over Server-Sent Events (`GET /api/v1/system/models/events`).
+You can cancel an active download or remove an unused model from disk right from
+this panel.
+
+For manual or air-gapped caching, the backend checks local disk in this
 resolution order:
 
 1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
@@ -47,64 +51,28 @@ A model is marked **available** when a `model.bin` file exists under:
 - `<cache_dir>/faster-whisper-<model>/model.bin`
 - `<cache_dir>/models--Systran--faster-whisper-<model>/snapshots/*/model.bin`
 
-After downloading a new **Transcription Model**, click **Refresh** in
-`/settings` to re-run the check—no backend restart is needed.
+After adding a model manually, click **Refresh** in `/settings` to re-run the
+check — no server restart is needed.
 
 ### System Requirements & Runtime
 
 Displays live status from `GET /api/v1/system/capabilities` and `GET /health`:
 
-| Check                | Source / Env Variable                  | What it verifies                                                                              |
-| -------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `ffmpeg` / `ffprobe` | `PATH` on backend host                 | Both binaries are installed and executable for media validation and duration probing.         |
-| Processing Unit      | CTranslate2 + `nvidia-smi` probe       | Active compute device (`cuda` or `cpu`), detected CUDA device count, and diagnostic warnings. |
-| Storage directory    | `INFINITESCRIBE_STORAGE_DIR`           | Directory used to store uploaded audio and video **Files** (default: `storage`).              |
-| Max upload size      | `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | Maximum allowed upload size per **File** (default: 500 MB / `524288000` bytes).               |
-| Backend API          | `GET /health`                          | Connectivity between `infinitescribe-fe` and the FastAPI backend.                             |
+| Check             | Source / Env Variable                  | What it verifies                                                                              |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Processing Unit   | CTranslate2 + `nvidia-smi` probe       | Active compute device (`cuda` or `cpu`), detected CUDA device count, and diagnostic warnings. |
+| Model cache dir   | `INFINITESCRIBE_WHISPER_CACHE_DIR`     | Local directory storing downloaded **Transcription Models**.                                  |
+| Storage directory | `INFINITESCRIBE_STORAGE_DIR`           | Directory used to store uploaded **Files** (default: `<data_dir>/storage`).                   |
+| Max upload size   | `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | Maximum allowed upload size per **File** (default: 500 MB / `524288000` bytes).               |
+| Backend API       | `GET /health`                          | Connectivity between the frontend and the FastAPI backend.                                    |
 
-## `ffmpeg` and `ffprobe`
-
-If `/settings` reports **`ffmpeg / ffprobe` Missing**, install both binaries on
-the machine running `infinitescribe-be`:
-
-### Linux
-
-```bash
-# Debian / Ubuntu
-sudo apt update && sudo apt install -y ffmpeg
-
-# Fedora
-sudo dnf install ffmpeg
-
-# Arch
-sudo pacman -S ffmpeg
-```
-
-### macOS
-
-```bash
-brew install ffmpeg
-```
-
-### Windows (PowerShell)
-
-```powershell
-winget install Gyan.FFmpeg
-```
-
-Verify both binaries are available on your `PATH`:
-
-```bash
-ffmpeg -version && ffprobe -version
-```
-
-If your `PATH` changed after installation, open a new terminal, restart
-`infinitescribe-be`, and click **Refresh** on `/settings`.
+Media validation and duration probing use built-in PyAV, so no separate `ffmpeg`
+or `ffprobe` system installation is required.
 
 ## Processing Unit (CUDA vs. CPU)
 
-InfiniteScribe probes `ctranslate2.get_cuda_device_count()` to choose between NVIDIA
-GPU acceleration (`cuda`) and `cpu`.
+InfiniteScribe probes `ctranslate2.get_cuda_device_count()` to choose between
+NVIDIA GPU acceleration (`cuda`) and `cpu`.
 
 ### Check CUDA detection
 
@@ -123,60 +91,67 @@ uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())
 
 - **Linux:** Install the CUDA 12 toolkit and cuDNN 9 runtime packages (for
   example `libcudnn9-cuda-12`), ensure `LD_LIBRARY_PATH` includes them, and
-  restart the backend.
+  restart InfiniteScribe.
 - **Windows:** Install the NVIDIA CUDA 12 Toolkit and cuDNN 9, add their `bin`
-  directories to `PATH`, open a new PowerShell window, and restart the backend.
+  directories to `PATH`, open a new PowerShell window, and restart
+  InfiniteScribe.
 
 ### macOS runs on CPU
 
 CTranslate2 does not support Apple Silicon GPU (Metal/MPS) or CUDA on macOS.
-Transcription runs on CPU using `int8` quantization. For faster transcription
-on macOS, prefer smaller **Transcription Models** such as `base`, `small`, or
-`large-v3-turbo`.
+Transcription runs on CPU. For faster transcription on macOS, prefer smaller
+**Transcription Models** such as `base`, `small`, or `large-v3-turbo`.
 
 ## CUDA out-of-memory (OOM) CPU fallback
 
 When a **Transcription Model** fails to load or runs out of VRAM during
-transcription with a CUDA out-of-memory `RuntimeError`, InfiniteScribe automatically
-retries on CPU with `int8` quantization instead of crashing the job:
+transcription with a CUDA out-of-memory `RuntimeError`, InfiniteScribe
+automatically retries on CPU with `int8` quantization instead of crashing the
+job:
 
 - The backend logs a warning indicating the fallback from CUDA to CPU (`int8`).
 - The `/settings` **Processing Unit** row switches to **CPU** and displays a
-  warning telling you that a previous transcription fell back due to CUDA OOM.
+  warning noting that a previous transcription fell back due to CUDA OOM.
 
 To recover and re-enable CUDA:
 
 1. Select a smaller **Transcription Model** (for example `small` or `medium`
    instead of `large-v3`) when uploading new **Files**.
 2. Close other GPU-heavy processes to free VRAM.
-3. Restart `infinitescribe-be` to clear the in-memory fallback flag and re-enable CUDA
-   detection.
+3. Restart InfiniteScribe to clear the in-memory fallback flag and re-enable
+   CUDA detection.
 
 ## Common setup issues
 
-### Database port `5432` is already in use
+### Port `8000` is already in use
 
-If another PostgreSQL instance already binds port `5432`, `docker compose up -d`
-fails with an `address already in use` bind error. Find what holds the port:
+If another process is already bound to port `8000`, launch InfiniteScribe on a
+different port:
 
 ```bash
-ss -ltnp | grep ':5432'
+uvx infinitescribe --port 8080
 ```
 
-Resolve it in either of two ways:
+Or set `INFINITESCRIBE_PORT=8080` in your environment or `.env` file.
 
-- **Free the port:** stop the host service (`sudo systemctl stop postgresql`) or
-  the conflicting container (`docker stop <container>`).
-- **Change InfiniteScribe's port:** update `INFINITESCRIBE_DB_PORT` in `infinitescribe-be/.env`,
-  then restart PostgreSQL and `infinitescribe-be`. Both Docker Compose and FastAPI
-  read that setting while the container-internal port stays `5432`.
+### Model download failed or interrupted
+
+If an in-app **Transcription Model** download fails or is cancelled:
+
+- Check your network connection and available disk space in the cache directory
+  shown on `/settings`.
+- Click **Download** again to retry — partial files in the Hugging Face cache
+  are handled cleanly.
+- Behind a proxy or air-gapped network, download the model manually and place it
+  in `INFINITESCRIBE_WHISPER_CACHE_DIR` (see
+  [Advanced Configuration](/docs/getting-started/advanced-configuration/#custom-data-and-model-directories)).
 
 ### Cannot reach the backend capabilities endpoint
 
 If `/settings` shows **Could not check system requirements**:
 
-- Confirm `infinitescribe-be` is running at `http://localhost:8000` and
-  `http://localhost:8000/health` returns `{"status":"ok"}`.
-- If you set `VITE_API_BASE_URL` in `infinitescribe-fe/.env` to an absolute origin,
-  verify that your frontend origin is included in `INFINITESCRIBE_CORS_ORIGINS` in
-  `infinitescribe-be/.env`.
+- Confirm InfiniteScribe is running and `http://127.0.0.1:8000/health` returns
+  `{"status":"ok"}`.
+- If running the Vite dev server with an absolute `VITE_API_BASE_URL` in
+  `infinitescribe-fe/.env`, verify that your frontend origin is included in
+  `INFINITESCRIBE_CORS_ORIGINS`.

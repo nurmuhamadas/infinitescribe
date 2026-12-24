@@ -29,8 +29,9 @@ on your own machine—no cloud uploads, accounts, or per-minute billing.
   `CSV`, or `SRT` with configurable re-segmentation (`max_words`,
   `max_duration`, `max_chars`, and `sentence_aware`) powered by stored
   word-level timestamps.
-- **Settings and diagnostics:** Switch between light and dark themes and inspect
-  local **Transcription Model** and media capability checks.
+- **Settings and diagnostics:** Switch between light and dark themes, download
+  and manage **Transcription Models** in-app with live SSE progress, and inspect
+  local compute and storage capability checks.
 
 ## Core concepts
 
@@ -47,9 +48,11 @@ InfiniteScribe uses a small, consistent set of terms across the app and document
 
 ## Current scope
 
-InfiniteScribe currently targets single-user local development. Authentication,
-multi-user deployments, audio trimming/cutting, and production container
-packaging are not yet implemented.
+InfiniteScribe ships as a single-command local app (`uvx infinitescribe`) with
+embedded SQLite, built-in PyAV media probing, in-app **Transcription Model**
+downloads, and a single-container Docker build. It currently targets single-user
+local usage; authentication, multi-user deployments, and audio trimming/cutting
+are not yet implemented.
 
 To follow development or report an issue, visit the
 [InfiniteScribe GitHub repository](https://github.com/nurmuhamadas/infinitescribe).

@@ -8,10 +8,9 @@ describe('quickstart-data', () => {
     assert.equal(QUICKSTART_STEPS.length, 3)
 
     const allCommands = QUICKSTART_STEPS.map((step) => step.command).join('\n')
-    assert.match(allCommands, /docker compose up -d/)
-    assert.match(allCommands, /alembic upgrade head/)
-    assert.match(allCommands, /faster-whisper/)
-    assert.match(allCommands, /pnpm dev/)
+    assert.match(allCommands, /uvx infinitescribe/)
+    assert.match(allCommands, /\/settings/)
+    assert.match(allCommands, /docker compose up -d --build/)
 
     for (const [index, step] of QUICKSTART_STEPS.entries()) {
       assert.equal(step.stepNumber, `0${index + 1}`)

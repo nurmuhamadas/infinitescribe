@@ -21,39 +21,31 @@ export const QUICKSTART_STEPS: readonly QuickstartStep[] = [
   {
     id: 'backend',
     stepNumber: '01',
-    title: 'Clone and start PostgreSQL + the FastAPI backend',
+    title: 'Launch InfiniteScribe with one command',
     description:
-      'Copy the backend environment file, start PostgreSQL 18 via Docker Compose, run Alembic migrations, and launch the API on port 8000.',
-    command: `git clone https://github.com/nurmuhamadas/infinitescribe.git
-cd infinitescribe
-cp infinitescribe-be/.env.example infinitescribe-be/.env
-cd infinitescribe-be
-docker compose up -d
-uv sync
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload`,
-    note: 'Requires Docker Compose, Python 3.12 with uv, and ffmpeg/ffprobe.',
+      'Start the server, initialize the embedded SQLite database automatically, and open the web interface in your browser.',
+    command: `uvx infinitescribe`,
+    note: 'Requires uv (or Python 3.12). No PostgreSQL, Node.js, or separate ffmpeg install needed — media probing uses built-in PyAV.',
   },
   {
     id: 'model',
     stepNumber: '02',
-    title: 'Cache a local faster-whisper Transcription Model',
+    title: 'Download a Transcription Model in-app',
     description:
-      'Download any supported model once to your local cache. InfiniteScribe runs with local_files_only=True so recordings and models stay offline.',
-    command: `hf download Systran/faster-whisper-small`,
-    note: 'Requires the Hugging Face CLI (hf), or use uv run python from the installation guide. Supports tiny through large-v3-turbo on CUDA or CPU.',
+      'Open Settings in the web interface and click Download on any faster-whisper model. Once cached, transcription stays completely offline.',
+    command: `http://127.0.0.1:8000/settings`,
+    note: 'Supports tiny, base, small, medium, large-v3, and large-v3-turbo with live SSE progress and CUDA or CPU execution.',
   },
   {
     id: 'frontend',
     stepNumber: '03',
-    title: 'Start the React web interface',
+    title: 'Optional: run in a single Docker container',
     description:
-      'In a second terminal, install frontend dependencies and open InfiniteScribe locally at http://localhost:5173.',
-    command: `cd infinitescribe-fe
-nvm use
-pnpm install
-pnpm dev`,
-    note: 'Requires Node.js 24.24.0 and pnpm 12.28.0.',
+      'Prefer containers? Clone the repo and start the bundled SPA + FastAPI container with persistent SQLite storage in /data.',
+    command: `git clone https://github.com/nurmuhamadas/infinitescribe.git
+cd infinitescribe
+docker compose up -d --build`,
+    note: 'Listens on http://localhost:8000 with a built-in /health check.',
   },
 ]
 

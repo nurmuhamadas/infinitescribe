@@ -29,7 +29,7 @@ const SSE_MILESTONES = [
     threshold: 25,
     status: 'processing',
     percent: 25,
-    note: 'Loaded faster-whisper (local_files_only)',
+    note: 'Loaded faster-whisper from local cache',
   },
   {
     threshold: 65,
@@ -41,7 +41,7 @@ const SSE_MILESTONES = [
     threshold: 100,
     status: 'completed',
     percent: 100,
-    note: 'Transcript and Segments saved to PostgreSQL',
+    note: 'Transcript and Segments saved to SQLite',
   },
 ] as const
 

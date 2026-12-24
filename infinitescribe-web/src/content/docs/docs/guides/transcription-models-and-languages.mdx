@@ -3,9 +3,10 @@ title: Transcription Models & Languages
 description: Choose among the six local faster-whisper Transcription Models, select from 100 supported languages, understand CUDA vs. CPU fallback, monitor live SSE progress, and retry failed jobs.
 ---
 
-InfiniteScribe runs speech-to-text locally using `faster-whisper` with
-`local_files_only=True`. No audio leaves your machine, and InfiniteScribe never
-downloads **Transcription Models** during a transcription job.
+InfiniteScribe runs speech-to-text locally using `faster-whisper`. You can
+download any supported **Transcription Model** once directly from **Settings**
+(`/settings`); once cached, no audio leaves your machine and transcription runs
+completely offline.
 
 ## Supported Transcription Models
 
@@ -20,10 +21,10 @@ InfiniteScribe supports six multilingual `faster-whisper` **Transcription Models
 | `large-v3`       | Highest accuracy; recommended with a CUDA GPU and sufficient VRAM. |
 | `large-v3-turbo` | Near `large-v3` accuracy with substantially faster throughput.     |
 
-Before selecting a **Transcription Model** on upload, it must exist in your
-local cache. See
+Before selecting a **Transcription Model** on upload, download it from
+**Settings** (`/settings`). See
 [Download a Transcription Model](/docs/getting-started/installation/#2-download-a-transcription-model)
-for download commands and
+for the in-app workflow and
 [Settings & Troubleshooting](/docs/reference/settings-and-troubleshooting/#transcription-models)
 for cache resolution order.
 
@@ -170,7 +171,7 @@ Uploaded **Files** are processed by an in-process sequential worker
 
 | Status       | Meaning                                                                                |
 | ------------ | -------------------------------------------------------------------------------------- |
-| `queued`     | Saved to PostgreSQL and waiting in the worker queue.                                   |
+| `queued`     | Saved to SQLite and waiting in the worker queue.                                       |
 | `processing` | Currently being transcribed; word-level timestamps are generated for each **Segment**. |
 | `completed`  | **Transcript** and **Segments** are saved and ready for review and export.             |
 | `failed`     | Transcription errored or was interrupted; `error_message` explains why.                |

@@ -18,7 +18,7 @@ Read `GLOSSARY.md` before writing domain copy, symbols, or PRs. Single-context; 
 
 ### Backend
 
-Python 3.12 managed with `uv` in `infinitescribe-be/`. See `infinitescribe-be/README.md` for run commands, database setup, and check gates (`pytest`, `ruff`, `mypy`).
+Python 3.12 managed with `uv` in `infinitescribe-be/`. Uses embedded SQLite (`aiosqlite`) with automatic Alembic migrations on startup (`INFINITESCRIBE_*` env vars). `pytest` runs against disposable temporary SQLite files — no external database daemon is required. See `infinitescribe-be/README.md` for run commands and check gates (`pytest`, `ruff`, `mypy`).
 
 ### Frontend
 

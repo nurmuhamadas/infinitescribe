@@ -22,8 +22,12 @@ export const DOCS_SECTIONS: readonly DocsSidebarSection[] = [
     items: [
       { label: 'Introduction', slug: 'docs' },
       {
-        label: 'Installation & Local Setup',
+        label: 'Quick Installation',
         slug: 'docs/getting-started/installation',
+      },
+      {
+        label: 'Advanced Configuration',
+        slug: 'docs/getting-started/advanced-configuration',
       },
     ],
   },

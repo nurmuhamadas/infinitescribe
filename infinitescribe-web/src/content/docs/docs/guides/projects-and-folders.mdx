@@ -67,10 +67,9 @@ InfiniteScribe accepts 10 audio and video extensions:
 
 - **Default upload limit:** **500 MB** per **File** (`524288000` bytes). You
   can change this with `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` in `infinitescribe-be/.env`.
-- **Media validation:** On upload, the backend uses `ffprobe` to confirm the
-  recording is valid media with a positive, finite duration. If `ffmpeg` /
-  `ffprobe` is missing, see
-  [Settings & Troubleshooting](/docs/reference/settings-and-troubleshooting/#ffmpeg-and-ffprobe).
+- **Media validation:** On upload, the backend uses built-in PyAV to confirm
+  the recording is valid media with a positive, finite duration. No separate
+  `ffmpeg` or `ffprobe` install is required.
 
 ### Uploading or recording a File
 
@@ -80,9 +79,9 @@ Open a **Project** (or navigate into a **Folder**) and open the upload dialog:
    recording panel to record directly in the browser.
 2. Choose a **Transcription Model** and language (from 100 supported languages). Defaults come
    from your [Transcription Defaults in Settings](/docs/reference/settings-and-troubleshooting/#transcription-defaults).
-3. Submit to upload. InfiniteScribe stores the media under `INFINITESCRIBE_STORAGE_DIR`
-   (default: `storage`), creates the **File** in `queued` status, and enqueues
-   it for background transcription.
+3. Submit to upload. InfiniteScribe stores the media under
+   `INFINITESCRIBE_STORAGE_DIR` (default: `<data_dir>/storage`), creates the
+   **File** in `queued` status, and enqueues it for background transcription.
 
 See [Transcription Models & Languages](/docs/guides/transcription-models-and-languages/)
 for model guidance and live progress tracking.

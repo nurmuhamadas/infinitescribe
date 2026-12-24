@@ -101,7 +101,7 @@ export function buildLandingJsonLd(): JsonLdNode[] {
       '@type': 'HowTo',
       name: 'Run InfiniteScribe locally',
       description:
-        'Set up PostgreSQL 18, the FastAPI backend, a local faster-whisper Transcription Model, and the React web interface on your own machine.',
+        'Launch InfiniteScribe locally with uvx infinitescribe, embedded SQLite, built-in PyAV media probing, and in-app faster-whisper Transcription Model downloads.',
       totalTime: 'PT10M',
       url: canonicalUrl(INSTALLATION_HREF),
       step: QUICKSTART_STEPS.map((step, index) => ({
