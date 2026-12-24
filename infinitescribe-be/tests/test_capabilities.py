@@ -13,7 +13,7 @@ from app.core.config import Settings
 from app.dependencies import get_compute_device_probe, get_media_probe
 from app.main import create_app
 from app.schemas.file import FileLanguage
-from app.schemas.system import ComputeDevice, TranscriptionModel
+from app.schemas.system import MODEL_ESTIMATED_SIZES_BYTES, ComputeDevice, TranscriptionModel
 from app.services.media import (
     ComputeDeviceProbe,
     ComputeDeviceStatus,
@@ -78,12 +78,17 @@ async def test_capabilities_reports_locally_cached_models(tmp_path: Path) -> Non
     assert response.json() == {
         "whisper_cache_dir": str(tmp_path),
         "models": [
-            {"name": "tiny", "available": False},
-            {"name": "base", "available": True},
-            {"name": "small", "available": True},
-            {"name": "medium", "available": False},
-            {"name": "large-v3", "available": False},
-            {"name": "large-v3-turbo", "available": False},
+            {
+                "name": model.value,
+                "available": model in {TranscriptionModel.BASE, TranscriptionModel.SMALL},
+                "estimated_size_bytes": MODEL_ESTIMATED_SIZES_BYTES[model],
+                "download_status": "idle",
+                "downloaded_bytes": 0,
+                "total_bytes": None,
+                "progress_percent": 0,
+                "error_message": None,
+            }
+            for model in TranscriptionModel
         ],
         "compute_device": "cuda",
         "cuda_device_count": 1,

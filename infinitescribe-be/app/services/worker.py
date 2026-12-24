@@ -57,7 +57,13 @@ class TranscriptionWorker:
         self._queued_ids: set[UUID] = set()
         self._task: asyncio.Task[None] | None = None
         self._current_file_id: UUID | None = None
+        self._current_model_name: TranscriptionModel | None = None
         self._current_cancel_event: threading.Event | None = None
+
+    @property
+    def active_model_name(self) -> TranscriptionModel | None:
+        """Return the Transcription Model used by the currently executing job, if any."""
+        return self._current_model_name
 
     async def start(self) -> None:
         """Recover interrupted/queued Files from SQLite and start the worker loop."""
@@ -213,6 +219,7 @@ class TranscriptionWorker:
 
         cancel_event = threading.Event()
         self._current_file_id = file_id
+        self._current_model_name = model_name
         self._current_cancel_event = cancel_event
         loop = asyncio.get_running_loop()
         last_progress = 0
@@ -251,4 +258,5 @@ class TranscriptionWorker:
             await self._mark_failed(file_id, message)
         finally:
             self._current_file_id = None
+            self._current_model_name = None
             self._current_cancel_event = None

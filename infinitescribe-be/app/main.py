@@ -14,6 +14,11 @@ from app.db.session import (
 from app.routers.health import router as health_router
 from app.routers.v1 import create_v1_router
 from app.services.file_events import FileEventBroker
+from app.services.model_manager import (
+    HuggingFaceModelDownloader,
+    ModelDownloader,
+    ModelDownloadManager,
+)
 from app.services.transcription import FasterWhisperTranscriptionRunner, TranscriptionRunner
 from app.services.worker import TranscriptionWorker
 
@@ -22,11 +27,15 @@ def create_app(
     settings: Settings | None = None,
     *,
     transcription_runner: TranscriptionRunner | None = None,
+    model_downloader: ModelDownloader | None = None,
 ) -> FastAPI:
     """Build the FastAPI application from the supplied or environment settings."""
     resolved_settings = settings or get_settings()
     engine = create_database_engine(resolved_settings)
     resolved_runner = transcription_runner or FasterWhisperTranscriptionRunner(
+        cache_dir=resolved_settings.whisper_cache_dir
+    )
+    resolved_downloader = model_downloader or HuggingFaceModelDownloader(
         cache_dir=resolved_settings.whisper_cache_dir
     )
 
@@ -48,6 +57,7 @@ def create_app(
             yield
         finally:
             app.state.file_event_broker.close()
+            await app.state.model_download_manager.close()
             await worker.stop()
             await engine.dispose()
 
@@ -57,6 +67,8 @@ def create_app(
     application.state.transcription_runner = resolved_runner
     application.state.transcription_worker = None
     application.state.file_event_broker = FileEventBroker()
+    application.state.model_downloader = resolved_downloader
+    application.state.model_download_manager = ModelDownloadManager(downloader=resolved_downloader)
 
     application.add_middleware(
         CORSMiddleware,

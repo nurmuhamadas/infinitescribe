@@ -33,9 +33,27 @@ export interface ProjectFile {
   updated_at: string
 }
 
+export type ModelDownloadStatus =
+  'idle' | 'downloading' | 'completed' | 'cancelled' | 'failed'
+
+export interface ModelDownloadEvent {
+  model: TranscriptionModel
+  status: ModelDownloadStatus
+  downloaded_bytes: number
+  total_bytes: number | null
+  progress_percent: number
+  error_message: string | null
+}
+
 export interface ModelCapability {
   name: TranscriptionModel
   available: boolean
+  estimated_size_bytes?: number
+  download_status?: ModelDownloadStatus
+  downloaded_bytes?: number
+  total_bytes?: number | null
+  progress_percent?: number
+  error_message?: string | null
 }
 
 export type ComputeDevice = 'cuda' | 'cpu'
