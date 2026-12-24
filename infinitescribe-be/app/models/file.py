@@ -17,9 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.types import UTCDateTime, generate_uuidv7, utc_now
-
-_SQLITE_WS = "' ' || char(9) || char(10) || char(11) || char(12) || char(13)"
+from app.db.types import SQLITE_WHITESPACE_CHARS, UTCDateTime, generate_uuidv7, utc_now
 
 
 class File(Base):
@@ -28,11 +26,11 @@ class File(Base):
     __tablename__ = "files"
     __table_args__ = (
         CheckConstraint(
-            f"name = trim(name, {_SQLITE_WS}) AND length(name) BETWEEN 1 AND 255",
+            f"name = trim(name, {SQLITE_WHITESPACE_CHARS}) AND length(name) BETWEEN 1 AND 255",
             name="ck_files_name",
         ),
         CheckConstraint(
-            f"length(trim(language, {_SQLITE_WS})) > 0",
+            f"length(trim(language, {SQLITE_WHITESPACE_CHARS})) > 0",
             name="ck_files_language",
         ),
         CheckConstraint(
