@@ -36,6 +36,9 @@ class ModelCacheInspector(Protocol):
         ...
 
 
+_INVALID_MEDIA_MESSAGE = "Uploaded file is not a valid audio or video recording"
+
+
 class PyAvMediaProbe:
     """MediaProbe implementation backed by bundled PyAV."""
 
@@ -45,7 +48,7 @@ class PyAvMediaProbe:
                 has_media_streams = bool(container.streams.audio or container.streams.video)
                 duration: float | None = None
                 if has_media_streams:
-                    if container.duration is not None:
+                    if container.duration is not None and container.duration > 0:
                         duration = float(container.duration) / av.time_base
                     else:
                         for stream in (*container.streams.audio, *container.streams.video):
@@ -54,12 +57,10 @@ class PyAvMediaProbe:
                                 if duration is None or candidate > duration:
                                     duration = candidate
         except (av.FFmpegError, OSError, ValueError) as exc:
-            msg = "Uploaded file is not a valid audio or video recording"
-            raise InvalidMediaError(msg) from exc
+            raise InvalidMediaError(_INVALID_MEDIA_MESSAGE) from exc
 
         if not has_media_streams:
-            msg = "Uploaded file is not a valid audio or video recording"
-            raise InvalidMediaError(msg)
+            raise InvalidMediaError(_INVALID_MEDIA_MESSAGE)
 
         if duration is None:
             msg = "Could not determine media duration"
