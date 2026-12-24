@@ -23,7 +23,13 @@ const requiredRoutes = [
   {
     file: 'docs/getting-started/installation/index.html',
     canonical: `${SITE_ORIGIN}/docs/getting-started/installation/`,
-    heading: 'Installation & Local Setup',
+    heading: 'Quick Installation',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'docs/getting-started/advanced-configuration/index.html',
+    canonical: `${SITE_ORIGIN}/docs/getting-started/advanced-configuration/`,
+    heading: 'Advanced Configuration',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {

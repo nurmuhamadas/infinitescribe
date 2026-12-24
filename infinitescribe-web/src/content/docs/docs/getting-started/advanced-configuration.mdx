@@ -1,0 +1,187 @@
+---
+title: Advanced Configuration
+description: Reference for INFINITESCRIBE_* environment variables, custom data and model directories, single-container Docker, CUDA GPU setup, and contributor development.
+---
+
+Use this guide when you want to customize storage paths, deploy InfiniteScribe
+in a single Docker container, configure NVIDIA CUDA acceleration, or run the
+backend and frontend dev servers from source. For the default one-command setup,
+see [Quick Installation](/docs/getting-started/installation/).
+
+## Environment variables (`.env`)
+
+Settings load from `INFINITESCRIBE_*` environment variables and an optional
+`.env` file (see `infinitescribe-be/.env.example`).
+
+| Variable                               | Default                                            | Purpose                                                    |
+| -------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| `INFINITESCRIBE_APP_NAME`              | `InfiniteScribe API`                               | FastAPI application title                                  |
+| `INFINITESCRIBE_API_V1_PREFIX`         | `/api/v1`                                          | Versioned API route prefix                                 |
+| `INFINITESCRIBE_CORS_ORIGINS`          | `["http://localhost:5173"]`                        | Allowed CORS origins for browser calls                     |
+| `INFINITESCRIBE_DATA_DIR`              | OS user data dir (`platformdirs`)                  | Base location for `infinitescribe.db` and `storage/`       |
+| `INFINITESCRIBE_STORAGE_DIR`           | `<data_dir>/storage`                               | Custom location for uploaded **Files**                     |
+| `INFINITESCRIBE_DATABASE_URL`          | `sqlite+aiosqlite:///<data_dir>/infinitescribe.db` | Custom SQLAlchemy async SQLite URL                         |
+| `INFINITESCRIBE_AUTO_MIGRATE`          | `true`                                             | Run `alembic upgrade head` automatically on server startup |
+| `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | `524288000` (500 MB)                               | Maximum allowed upload size per **File** in bytes          |
+| `INFINITESCRIBE_WHISPER_CACHE_DIR`     | `~/.cache/huggingface/hub`                         | Custom local cache directory for **Transcription Models**  |
+| `INFINITESCRIBE_STATIC_DIR`            | Bundled `app/static/` (when present)               | Custom path to a built frontend SPA                        |
+| `INFINITESCRIBE_HOST`                  | `127.0.0.1`                                        | Default host interface to bind                             |
+| `INFINITESCRIBE_PORT`                  | `8000`                                             | Default port to listen on                                  |
+
+### Frontend (`infinitescribe-fe/.env`)
+
+When running the Vite dev server, `infinitescribe-fe/.env` is optional.
+`VITE_API_BASE_URL` defaults to `/api/v1` and proxies `/api` and `/health` to
+`http://localhost:8000`. Set an absolute URL (such as
+`http://localhost:8000/api/v1`) only if you want to bypass the proxy and rely on
+`INFINITESCRIBE_CORS_ORIGINS`.
+
+## Custom data and model directories
+
+### SQLite database and uploaded Files
+
+By default, InfiniteScribe stores both `infinitescribe.db` and uploaded **File**
+media (`storage/`) in the OS-standard user data directory resolved via
+`platformdirs.user_data_path("InfiniteScribe", appauthor=False)`.
+
+- Pass `--data-dir /path/to/data` or set `INFINITESCRIBE_DATA_DIR` to relocate
+  both together.
+- Override `INFINITESCRIBE_STORAGE_DIR` or `INFINITESCRIBE_DATABASE_URL` to
+  place uploaded media and the SQLite database separately.
+
+InfiniteScribe opens SQLite via `aiosqlite` with `PRAGMA journal_mode=WAL`,
+`PRAGMA foreign_keys=ON`, and `PRAGMA busy_timeout=5000`.
+
+### Transcription Model cache
+
+The recommended way to download models is directly from **Settings**
+(`/settings`). InfiniteScribe resolves the local cache in this order:
+
+1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
+2. `HF_HUB_CACHE`
+3. `$HF_HOME/hub`
+4. `~/.cache/huggingface/hub`
+
+To pre-populate a custom cache manually on an air-gapped or headless machine:
+
+```bash
+hf download Systran/faster-whisper-small
+```
+
+After placing a model in the cache, click **Refresh** on `/settings` — no
+server restart is required.
+
+## Single-container Docker
+
+InfiniteScribe ships a multi-stage `Dockerfile` and `docker-compose.yml` that
+build the React SPA and serve it from the FastAPI backend in one container.
+
+### Docker Compose
+
+From the repository root:
+
+```bash
+docker compose up -d --build
+```
+
+The container listens on `http://localhost:8000`, mounts persistent storage at
+`/data` (SQLite database and uploaded **Files**), and configures a `/health`
+check.
+
+### Docker CLI
+
+```bash
+docker build -t infinitescribe .
+docker run -d --name infinitescribe \
+  -p 8000:8000 \
+  -v infinitescribe_data:/data \
+  infinitescribe
+```
+
+To persist downloaded **Transcription Models** across container recreations,
+mount a volume to `/root/.cache/huggingface/hub` or set
+`INFINITESCRIBE_WHISPER_CACHE_DIR=/data/models`.
+
+## CUDA GPU acceleration
+
+InfiniteScribe probes `ctranslate2.get_cuda_device_count()` automatically:
+
+- **NVIDIA CUDA:** Requires NVIDIA drivers with **CUDA 12** and **cuDNN 9**
+  runtime libraries available (`libcudnn9-cuda-12` on Linux, or CUDA 12 Toolkit
+  and cuDNN 9 on `PATH` on Windows).
+- **CPU / macOS:** CTranslate2 does not support Apple Silicon Metal/MPS, so
+  transcription runs on CPU. Smaller **Transcription Models** such as `base`,
+  `small`, or `large-v3-turbo` are recommended for faster CPU turnaround.
+
+Verify CUDA detection from `infinitescribe-be/`:
+
+```bash
+nvidia-smi
+uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"
+```
+
+See [Settings & Troubleshooting](/docs/reference/settings-and-troubleshooting/#cuda-out-of-memory-oom-cpu-fallback)
+for CUDA OOM automatic CPU fallback behavior.
+
+## Contributor development setup
+
+### Prerequisites
+
+- **[Node.js `24.24.0`](https://nodejs.org/) and `pnpm` `12.28.0`** — pinned in
+  `infinitescribe-fe/.nvmrc` and `infinitescribe-fe/package.json`. Run `nvm use`
+  inside `infinitescribe-fe/`.
+- **[Python `3.12`](https://www.python.org/downloads/) and
+  [`uv`](https://docs.astral.sh/uv/)** — pinned in
+  `infinitescribe-be/.python-version`.
+
+### Run from source
+
+```bash
+git clone https://github.com/nurmuhamadas/infinitescribe.git
+cd infinitescribe
+
+cp infinitescribe-be/.env.example infinitescribe-be/.env   # optional; defaults work
+cp infinitescribe-fe/.env.example infinitescribe-fe/.env   # optional; defaults work
+```
+
+Terminal 1 (`infinitescribe-be/`):
+
+```bash
+cd infinitescribe-be
+uv sync
+uv run uvicorn app.main:app --reload
+```
+
+Terminal 2 (`infinitescribe-fe/`):
+
+```bash
+cd infinitescribe-fe
+nvm use
+pnpm install
+pnpm dev
+```
+
+FastAPI listens on `http://localhost:8000` (auto-migrating SQLite on startup)
+and Vite listens on `http://localhost:5173`.
+
+### Verification gates
+
+Run the same checks CI runs:
+
+```bash
+# Backend (from infinitescribe-be/ — uses temporary SQLite files)
+make check
+
+# Frontend (from infinitescribe-fe/)
+pnpm check
+
+# Website & Docs (from infinitescribe-web/)
+pnpm check
+```
+
+To run Alembic commands manually from `infinitescribe-be/`:
+
+```bash
+uv run alembic upgrade head
+uv run alembic current
+```

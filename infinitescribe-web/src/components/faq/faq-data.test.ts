@@ -21,7 +21,8 @@ describe('faq-data', () => {
     }
 
     assert.match(COMBINED_FAQ_COPY, /offline/i)
-    assert.match(COMBINED_FAQ_COPY, /local_files_only=True/)
+    assert.match(COMBINED_FAQ_COPY, /SQLite/)
+    assert.match(COMBINED_FAQ_COPY, /PyAV/)
     assert.match(COMBINED_FAQ_COPY, /MIT License/)
     assert.match(COMBINED_FAQ_COPY, /Transcription Models/)
     assert.match(COMBINED_FAQ_COPY, /100 languages/)

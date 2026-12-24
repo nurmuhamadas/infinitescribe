@@ -7,29 +7,62 @@ Organize recordings into **Projects** and nested **Folders**, upload **Files**
 for local transcription, review and edit timestamped **Segments**, and export
 **Transcripts** as `TXT`, `CSV`, or `SRT`.
 
+## Quick Installation
+
+Run InfiniteScribe locally with a single command using
+[uv](https://docs.astral.sh/uv/):
+
+```bash
+uvx infinitescribe
+```
+
+That starts the local server on <http://127.0.0.1:8000>, initializes the
+embedded SQLite database automatically, and opens InfiniteScribe in your
+browser. No PostgreSQL daemon, Node.js installation, or separate `ffmpeg`
+install is required — media probing uses built-in PyAV.
+
+On first launch, open **Settings** (`/settings`) to download a local
+**Transcription Model** (`tiny`, `base`, `small`, `medium`, `large-v3`, or
+`large-v3-turbo`) with live progress tracking. Once downloaded, transcription
+runs completely offline on your machine.
+
+### CLI options
+
+```bash
+uvx infinitescribe --host 127.0.0.1 --port 8000 --data-dir /path/to/data --no-browser
+```
+
+| Flag           | Default                                | Environment variable     | Purpose                                                    |
+| -------------- | -------------------------------------- | ------------------------ | ---------------------------------------------------------- |
+| `--host`       | `127.0.0.1`                            | `INFINITESCRIBE_HOST`    | Host interface to bind                                     |
+| `--port`       | `8000`                                 | `INFINITESCRIBE_PORT`    | Port to listen on                                          |
+| `--data-dir`   | OS user data dir (via `platformdirs`)  | `INFINITESCRIBE_DATA_DIR`| Location for `infinitescribe.db` and uploaded `storage/`   |
+| `--no-browser` | `false`                                | —                        | Skip opening the browser automatically on startup          |
+
 ## Project Status
 
-InfiniteScribe is in active early development. Here is what works today on `main`:
+InfiniteScribe is in active early development. Here is what works today:
 
 - **Projects & Folders:** create, rename, move, search, and delete **Projects**
   and nested **Folders**.
-- **Files & Media Playback:** upload audio/video **Files**, search within a
-  **Project** or **Folder**, stream stored audio with HTTP Range support, and
-  download original recordings.
-- **Local Transcription:** transcribe **Files** in the background with
-  `faster-whisper`, track live progress via Server-Sent Events (SSE), and retry
-  failed transcriptions.
+- **Files & Media Playback:** upload audio/video **Files**, validate media
+  locally with built-in PyAV, search within a **Project** or **Folder**, stream
+  stored audio with HTTP Range support, and download original recordings.
+- **Local Transcription & Model Manager:** download, manage, and delete
+  **Transcription Models** in `/settings`, transcribe **Files** in the background
+  with `faster-whisper`, track live progress via Server-Sent Events (SSE), and
+  retry failed transcriptions.
 - **Transcript Editing & Export:** view and edit timestamped **Segments**, and
   export completed **Transcripts** to `TXT`, `CSV`, or `SRT` with configurable
   re-segmentation (`max_words`, `max_duration`, `max_chars`, `sentence_aware`).
-- **Settings & Capabilities:** appearance preferences and local
-  **Transcription Model** / media capability status checks.
+- **Single-command & Container Packaging:** embedded SQLite with automatic
+  migrations, bundled SPA served by FastAPI via `uvx infinitescribe`, and a
+  single-container Docker build.
 
 **Not yet built / planned:** InfiniteScribe currently targets single-user local
-development only — authentication, multi-user deployments, and production
-container packaging are not yet implemented. See the
-[issue tracker](https://github.com/nurmuhamadas/infinitescribe/issues) for upcoming
-work.
+usage — authentication and multi-user deployments are not yet implemented. See
+the [issue tracker](https://github.com/nurmuhamadas/infinitescribe/issues) for
+upcoming work.
 
 ## Tech Stack
 
@@ -37,49 +70,111 @@ work.
 | ------------- | --------------------------------------------------------------------------------------- |
 | Frontend      | React 19, Vite, TypeScript 7, React Router 8, TanStack Query, Tailwind CSS 4, shadcn/ui |
 | Backend       | Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic Settings                  |
-| Transcription | `faster-whisper` (local speech-to-text)                                                 |
-| Database      | PostgreSQL 18 (via Docker Compose)                                                      |
+| Transcription | `faster-whisper` (local speech-to-text) + PyAV (built-in media probing)                 |
+| Database      | Embedded SQLite (`aiosqlite`, WAL mode, automatic Alembic migrations)                   |
+| Docs & Site   | Astro, Starlight, Tailwind CSS 4 (`infinitescribe-web/`)                                |
 
-## Prerequisites
+## Advanced Configuration
 
-Install these tools before running InfiniteScribe locally:
+Settings load from `INFINITESCRIBE_*` environment variables and an optional
+`.env` file (see [`infinitescribe-be/.env.example`](infinitescribe-be/.env.example)).
 
-- **Node.js `24.24.0` and pnpm `12.28.0`** — pinned in `infinitescribe-fe/.nvmrc` and
-  `infinitescribe-fe/package.json`. Run `nvm use` inside `infinitescribe-fe/` (the
-  preinstall check rejects other Node versions).
+| Variable                               | Default                                 | Purpose                                                           |
+| -------------------------------------- | --------------------------------------- | ----------------------------------------------------------------- |
+| `INFINITESCRIBE_APP_NAME`              | `InfiniteScribe API`                    | FastAPI application title                                         |
+| `INFINITESCRIBE_API_V1_PREFIX`         | `/api/v1`                               | Versioned API route prefix                                        |
+| `INFINITESCRIBE_CORS_ORIGINS`          | `["http://localhost:5173"]`             | Allowed CORS origins for browser calls                            |
+| `INFINITESCRIBE_DATA_DIR`              | OS user data dir (`platformdirs`)       | Base location for `infinitescribe.db` and `storage/`              |
+| `INFINITESCRIBE_STORAGE_DIR`           | `<data_dir>/storage`                    | Custom location for uploaded **Files**                            |
+| `INFINITESCRIBE_DATABASE_URL`          | `sqlite+aiosqlite:///<data_dir>/infinitescribe.db` | Custom SQLAlchemy async SQLite URL                     |
+| `INFINITESCRIBE_AUTO_MIGRATE`          | `true`                                  | Run `alembic upgrade head` automatically on server startup        |
+| `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | `524288000` (500 MB)                    | Maximum allowed upload size per **File** in bytes                 |
+| `INFINITESCRIBE_WHISPER_CACHE_DIR`     | `~/.cache/huggingface/hub`              | Custom local cache location for **Transcription Models**          |
+| `INFINITESCRIBE_STATIC_DIR`            | Bundled `app/static/` (when present)    | Custom location for a built frontend SPA                          |
+| `INFINITESCRIBE_HOST`                  | `127.0.0.1`                             | Default host interface to bind                                    |
+| `INFINITESCRIBE_PORT`                  | `8000`                                  | Default port to listen on                                         |
+
+### Custom data and model directories
+
+By default, InfiniteScribe stores `infinitescribe.db` and uploaded `storage/`
+in the OS-standard user data directory resolved via
+`platformdirs.user_data_path("InfiniteScribe", appauthor=False)`. Set
+`INFINITESCRIBE_DATA_DIR` (or pass `--data-dir`) to move both, or override
+`INFINITESCRIBE_STORAGE_DIR` and `INFINITESCRIBE_DATABASE_URL` individually.
+
+For **Transcription Models**, the backend checks:
+
+1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
+2. `HF_HUB_CACHE`
+3. `$HF_HOME/hub`
+4. `~/.cache/huggingface/hub`
+
+### Single-container Docker
+
+Run InfiniteScribe in a single container with persistent storage mounted at
+`/data`:
+
+```bash
+docker compose up -d --build
+```
+
+Or build and run directly with Docker:
+
+```bash
+docker build -t infinitescribe .
+docker run -d --name infinitescribe \
+  -p 8000:8000 \
+  -v infinitescribe_data:/data \
+  infinitescribe
+```
+
+The container listens on <http://localhost:8000>, persists SQLite data and
+uploaded **Files** in `/data`, and includes a `/health` check.
+
+### CUDA GPU setup
+
+InfiniteScribe uses `ctranslate2.get_cuda_device_count()` to detect NVIDIA
+GPUs. When CUDA 12 and cuDNN 9 runtime libraries are available, transcription
+runs on GPU; otherwise it runs on CPU (including on macOS). If a job hits a
+CUDA out-of-memory error, InfiniteScribe automatically retries on CPU with
+`int8` quantization and reports the fallback in `/settings`.
+
+Verify CUDA detection from `infinitescribe-be/`:
+
+```bash
+nvidia-smi
+uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"
+```
+
+## Development
+
+### Prerequisites
+
+- **Node.js `24.24.0` and pnpm `12.28.0`** — pinned in
+  `infinitescribe-fe/.nvmrc` and `infinitescribe-fe/package.json`. Run `nvm use`
+  inside `infinitescribe-fe/` (the preinstall check rejects other Node versions).
 - **Python `3.12` and [uv](https://docs.astral.sh/uv/)** — pinned in
-  `infinitescribe-be/.python-version`. `uv` creates and syncs the backend virtual
-  environment automatically.
-- **Docker Engine with Compose** — runs PostgreSQL 18 using the pinned image in
-  `infinitescribe-be/compose.yaml`. A host PostgreSQL installation is not required.
+  `infinitescribe-be/.python-version`.
 
-## Quick Start
-
-### 1. Clone the repository and create `.env` files
+### Run the backend and frontend dev servers
 
 ```bash
 git clone https://github.com/nurmuhamadas/infinitescribe.git
 cd infinitescribe
 
-cp infinitescribe-be/.env.example infinitescribe-be/.env   # required before starting PostgreSQL
+cp infinitescribe-be/.env.example infinitescribe-be/.env   # optional; defaults work without it
 cp infinitescribe-fe/.env.example infinitescribe-fe/.env   # optional; defaults work without it
 ```
 
-### 2. Start PostgreSQL, run migrations, and start the backend
+Terminal 1 (`infinitescribe-be/`):
 
 ```bash
 cd infinitescribe-be
-docker compose up -d
 uv sync
-uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
-The API listens on <http://localhost:8000>.
-
-### 3. Install frontend dependencies and start the dev server
-
-In a second terminal:
+Terminal 2 (`infinitescribe-fe/`):
 
 ```bash
 cd infinitescribe-fe
@@ -88,54 +183,26 @@ pnpm install
 pnpm dev
 ```
 
-The web app listens on <http://localhost:5173>.
+FastAPI runs on <http://localhost:8000> (auto-migrating SQLite on startup), and
+Vite serves the frontend on <http://localhost:5173>, proxying `/api` and
+`/health` to port `8000`.
 
 ```text
-PostgreSQL :5432  ←  FastAPI :8000  ←  browser :5173
+SQLite (infinitescribe.db)  ←  FastAPI :8000  ←  browser :5173
 ```
 
-### 4. Verify the connection
+### Verification gates
 
-Open <http://localhost:5173>. The **Overview** dashboard should display:
+Run the same checks CI runs before opening a pull request:
 
-- The backend health indicator in the header:
-  > Connected to the backend — health reports ok
-- Summary metrics (`0.0 hrs` **Total transcribed**, `0` **Completed files**,
-  and `0` **Projects** on a fresh database).
-- The **Recent files** section showing the **No files yet** empty state (or up
-  to 5 most recently uploaded **Files** across your **Projects**).
+From `infinitescribe-be/`:
 
-You can also check the endpoints directly:
+```bash
+make check
+```
 
-| URL                                      | Expected response (fresh database)                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| <http://localhost:8000/health>           | `{"status":"ok"}`                                                                                 |
-| <http://localhost:8000/api/v1>           | `{"version":"v1"}`                                                                                |
-| <http://localhost:8000/api/v1/dashboard> | `{"completed_duration_seconds":0.0,"completed_file_count":0,"project_count":0,"recent_files":[]}` |
-| <http://localhost:5173/health>           | `{"status":"ok"}`                                                                                 |
-| <http://localhost:5173/api/v1>           | `{"version":"v1"}`                                                                                |
-| <http://localhost:5173/api/v1/dashboard> | `{"completed_duration_seconds":0.0,"completed_file_count":0,"project_count":0,"recent_files":[]}` |
-
-The backend does not need PostgreSQL to answer `/health`, and the frontend
-polls every five seconds and retries automatically.
-
-## Environment Setup
-
-Both apps ship with working defaults in their `.env.example` files:
-
-- **Backend (`infinitescribe-be/.env.example` → `infinitescribe-be/.env`):** required
-  before running `docker compose up -d`. Compose reads the same file as the
-  FastAPI app so database settings cannot drift apart.
-- **Frontend (`infinitescribe-fe/.env.example` → `infinitescribe-fe/.env`):** optional.
-  `VITE_API_BASE_URL` defaults to `/api/v1` and uses Vite's dev proxy. Set an
-  absolute URL (such as `http://localhost:8000/api/v1`) to bypass the proxy and
-  use CORS instead.
-
-Real `.env` files are git-ignored.
-
-## Verification Gates
-
-Run the same checks CI runs before opening a pull request.
+Runs `ruff check .`, `ruff format --check .`, `mypy` (strict), and `pytest`
+(using disposable temporary SQLite files — no external database required).
 
 From `infinitescribe-fe/`:
 
@@ -143,51 +210,27 @@ From `infinitescribe-fe/`:
 pnpm check
 ```
 
-Runs formatting (`format:check`), lint (`--max-warnings 0`), typecheck, Vitest
-unit tests, and the production build. See
-[`infinitescribe-fe/README.md`](infinitescribe-fe/README.md) for individual commands.
+Runs `format:check`, `lint` (`--max-warnings 0`), `typecheck`, Vitest unit
+tests, and `build`.
 
-From `infinitescribe-be/` (with PostgreSQL running):
-
-```bash
-make check
-```
-
-Runs `ruff check .`, `ruff format --check .`, `mypy` (strict), and `pytest`. To
-run database-free unit tests only:
+From `infinitescribe-web/`:
 
 ```bash
-uv run pytest -m "not database"
+pnpm check
 ```
 
-See [`infinitescribe-be/README.md`](infinitescribe-be/README.md) for full backend and
-Alembic instructions.
-
-## Troubleshooting
-
-### Database port `5432` is already in use
-
-If another PostgreSQL instance already binds port `5432`, `docker compose up -d`
-fails with an `address already in use` bind error. Find what holds the port:
-
-```bash
-ss -ltnp | grep ':5432'
-```
-
-Resolve it either way:
-
-- **Free the port:** stop the host service (`sudo systemctl stop postgresql`) or
-  the conflicting container (`docker stop <container>`).
-- **Change InfiniteScribe's port:** update `INFINITESCRIBE_DB_PORT` in `infinitescribe-be/.env`,
-  then restart the database and backend. Both Compose and FastAPI read that
-  setting while the container-internal port stays `5432`.
+Runs `format:check`, `lint`, `astro check`, unit/SEO tests, `astro build`, and
+smoke tests.
 
 ## Project Layout
 
 ```text
 infinitescribe/
-├── infinitescribe-fe/          # React single-page frontend
-├── infinitescribe-be/          # FastAPI API, transcription worker, and Alembic migrations
+├── infinitescribe-fe/    # React single-page frontend
+├── infinitescribe-be/    # FastAPI API, transcription worker, CLI, and Alembic migrations
+├── infinitescribe-web/   # Public landing page and Starlight docs site
+├── Dockerfile            # Multi-stage single-container build (SPA + FastAPI)
+├── docker-compose.yml    # Single-container local Docker Compose setup
 ├── docs/
 │   ├── adr/              # Architecture Decision Records
 │   └── agents/           # AI coding agent conventions
@@ -217,13 +260,15 @@ Please do not report security vulnerabilities in public issues. See
 
 ## Documentation Map
 
-- App guides: [`infinitescribe-fe/README.md`](infinitescribe-fe/README.md) and
-  [`infinitescribe-be/README.md`](infinitescribe-be/README.md)
+- App guides: [`infinitescribe-be/README.md`](infinitescribe-be/README.md),
+  [`infinitescribe-fe/README.md`](infinitescribe-fe/README.md), and
+  [`infinitescribe-web/README.md`](infinitescribe-web/README.md)
 - Domain glossary: [`GLOSSARY.md`](GLOSSARY.md)
 - Coding standards: [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
 - Architecture Decision Records:
   - [`0002-in-process-transcription-worker-and-sse.md`](docs/adr/0002-in-process-transcription-worker-and-sse.md)
   - [`0003-word-level-timestamps-for-export-resegmentation.md`](docs/adr/0003-word-level-timestamps-for-export-resegmentation.md)
+  - [`0004-separate-infinitescribe-web-from-infinitescribe-fe.md`](docs/adr/0004-separate-infinitescribe-web-from-infinitescribe-fe.md)
   - [`0005-embedded-sqlite-aiosqlite-and-auto-migrations.md`](docs/adr/0005-embedded-sqlite-aiosqlite-and-auto-migrations.md)
 
 ## License
