@@ -7,6 +7,8 @@ from sqlalchemy import DateTime
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
 
+SQLITE_WHITESPACE_CHARS = "' ' || char(9) || char(10) || char(11) || char(12) || char(13)"
+
 
 def generate_uuidv7() -> UUID:
     """Generate an RFC 9562 UUIDv7."""
@@ -25,6 +27,14 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def _normalize_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
 class UTCDateTime(TypeDecorator[datetime]):
     """DateTime type that always stores and returns timezone-aware UTC datetimes.
 
@@ -38,16 +48,8 @@ class UTCDateTime(TypeDecorator[datetime]):
 
     def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
         del dialect
-        if value is None:
-            return None
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)
+        return _normalize_utc(value)
 
     def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
         del dialect
-        if value is None:
-            return None
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)
+        return _normalize_utc(value)

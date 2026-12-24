@@ -14,16 +14,21 @@ from app.dependencies import get_db_session
 from tests.support import TEST_DATABASE_NAME
 
 
+async def _main_database_path(session: AsyncSession) -> Path:
+    db_list = (await session.execute(text("PRAGMA database_list"))).all()
+    main_file = next(row[2] for row in db_list if row[1] == "main")
+    return Path(main_file)
+
+
 @pytest.mark.database
 async def test_test_database_is_disposable_and_migrated(
     database_settings: Settings,
     db_session: AsyncSession,
     alembic_config: Config,
 ) -> None:
-    db_list = (await db_session.execute(text("PRAGMA database_list"))).all()
-    main_file = next(row[2] for row in db_list if row[1] == "main")
-    assert Path(main_file).name == TEST_DATABASE_NAME
-    assert Path(main_file) == database_settings.data_dir / TEST_DATABASE_NAME
+    main_path = await _main_database_path(db_session)
+    assert main_path.name == TEST_DATABASE_NAME
+    assert main_path == database_settings.data_dir / TEST_DATABASE_NAME
 
     revision = await db_session.scalar(text("SELECT version_num FROM alembic_version"))
     head = ScriptDirectory.from_config(alembic_config).get_current_head()
@@ -39,9 +44,8 @@ async def test_database_client_serves_handlers_from_the_test_database(
     async def read_database(
         session: Annotated[AsyncSession, Depends(get_db_session)],
     ) -> dict[str, str]:
-        db_list = (await session.execute(text("PRAGMA database_list"))).all()
-        main_file = next(row[2] for row in db_list if row[1] == "main")
-        return {"name": Path(main_file).name}
+        main_path = await _main_database_path(session)
+        return {"name": main_path.name}
 
     response = await database_client.get("/_database")
 

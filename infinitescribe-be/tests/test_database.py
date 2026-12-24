@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from platformdirs import user_data_path
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
@@ -107,17 +108,53 @@ async def test_lifespan_creates_directories_and_auto_migrates_when_enabled(
     assert {"projects", "folders", "files", "segments"}.issubset(tables)
 
 
+def test_dotenv_file_overrides_data_storage_and_database_url(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for key in (
+        "INFINITESCRIBE_DATA_DIR",
+        "INFINITESCRIBE_STORAGE_DIR",
+        "INFINITESCRIBE_DATABASE_URL",
+        "INFINITESCRIBE_AUTO_MIGRATE",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+    env_file = tmp_path / ".env"
+    data_dir = tmp_path / "env-data"
+    storage_dir = tmp_path / "env-storage"
+    db_path = tmp_path / "env.db"
+    env_file.write_text(
+        f"INFINITESCRIBE_DATA_DIR={data_dir}\n"
+        f"INFINITESCRIBE_STORAGE_DIR={storage_dir}\n"
+        f"INFINITESCRIBE_DATABASE_URL=sqlite+aiosqlite:///{db_path}\n"
+        "INFINITESCRIBE_AUTO_MIGRATE=false\n",
+        encoding="utf-8",
+    )
+
+    settings = Settings(_env_file=env_file)
+    assert settings.data_dir == data_dir
+    assert settings.storage_dir == storage_dir
+    assert settings.resolved_database_url.database == str(db_path)
+    assert settings.auto_migrate is False
+
+
 async def test_lifespan_skips_auto_migration_when_disabled(tmp_path: Path) -> None:
     data_dir = tmp_path / "nested" / "no-migrate"
     settings = Settings(_env_file=None, data_dir=data_dir, auto_migrate=False)
     app = create_app(settings)
 
-    with pytest.raises(Exception, match="no such table: files"):
+    with pytest.raises(OperationalError, match="no such table: files"):
         async with app.router.lifespan_context(app):
             pass
 
     assert data_dir.is_dir()
     assert settings.storage_dir.is_dir()
+    async with app.state.session_factory() as session:
+        tables = set(
+            await session.scalars(text("SELECT name FROM sqlite_master WHERE type='table'"))
+        )
+    assert "alembic_version" not in tables
 
 
 async def test_session_dependency_yields_an_async_session(app_settings: Settings) -> None:
