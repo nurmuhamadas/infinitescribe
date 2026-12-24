@@ -31,7 +31,6 @@ class ComputeDevice(StrEnum):
 class SystemCapabilitiesResponse(BaseModel):
     """Local media and transcription readiness reported by the backend."""
 
-    ffmpeg_available: bool
     whisper_cache_dir: str
     models: list[ModelCapability]
     compute_device: ComputeDevice
