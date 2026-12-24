@@ -380,7 +380,6 @@ export function TranscriptionModelsSection() {
                                   setDeleteError(null)
                                   setModelToDelete(model)
                                 }}
-                                disabled={isDownloading}
                                 className="text-muted-foreground hover:text-destructive"
                               >
                                 <TrashIcon
