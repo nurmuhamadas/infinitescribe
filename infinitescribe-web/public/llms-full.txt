@@ -1,0 +1,214 @@
+# InfiniteScribe — Full Documentation Digest
+
+> Self-hosted, open-source web app for unlimited offline audio and video transcription on your own machine using `faster-whisper`. MIT License.
+
+- Website: https://infinitescribe.nurmuhamadas.dev/
+- Documentation: https://infinitescribe.nurmuhamadas.dev/docs/
+- Concise index: https://infinitescribe.nurmuhamadas.dev/llms.txt
+- Sitemap: https://infinitescribe.nurmuhamadas.dev/sitemap-index.xml
+- GitHub: https://github.com/nurmuhamadas/infinitescribe
+
+---
+
+## Core Concepts (Glossary)
+
+InfiniteScribe uses a fixed domain vocabulary across the app, API, and documentation:
+
+- **Project**: A named container for a body of transcription work, with an optional description.
+- **Folder**: A named container inside a **Project** that organizes **Files** and can hold nested **Folders**.
+- **File**: An audio or video recording placed inside a **Project**, either at the root or inside a **Folder**.
+- **Transcript**: The text output generated from a **File**, composed of an ordered list of **Segments**.
+- **Segment**: A timestamped passage of text within a **Transcript**, corresponding to a time range in its **File**.
+- **Transcription Model**: A speech-to-text model used to produce a **Transcript** from a **File**.
+
+---
+
+## Overview
+
+Source: https://infinitescribe.nurmuhamadas.dev/docs/
+
+InfiniteScribe runs transcription locally using open-weight `faster-whisper` **Transcription Models** with `local_files_only=True`. Recordings and models stay on your own machine—no cloud uploads, accounts, or per-minute billing.
+
+Key capabilities shipped today:
+
+- **Projects** and nested **Folders** (create, rename, move, search, and delete; up to 3 levels deep).
+- Audio and video **Files** up to 500 MB by default, with browser recording, search, download, and HTTP Range audio streaming.
+- Background local transcription via `faster-whisper` with six **Transcription Models** (`tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo`), 100 supported languages, CUDA GPU acceleration with automatic CPU fallback, live Server-Sent Events (SSE) progress, and retry support for failed jobs.
+- Synchronized audio playback (`0.5×` to `2×`), click-to-seek **Segments**, and inline **Segment** text editing.
+- On-the-fly re-segmentation and export to `SRT`, `CSV`, `TXT`, or multi-format `.zip` bundles using stored word-level timestamps.
+- `/settings` page with light/dark appearance, default **Transcription Model** and language settings, and local capability diagnostics.
+
+Current scope: InfiniteScribe targets single-user local development. Authentication, multi-user deployments, audio trimming/cutting, and production container packaging are not yet implemented.
+
+---
+
+## Installation & Local Setup
+
+Source: https://infinitescribe.nurmuhamadas.dev/docs/getting-started/installation/
+
+### Prerequisites
+
+- Node.js `24.24.0` and `pnpm` `12.28.0` (pinned in `infinitescribe-fe/.nvmrc` and `infinitescribe-fe/package.json`).
+- Python `3.12` and `uv` (pinned in `infinitescribe-be/.python-version`).
+- Docker Engine with Compose (runs PostgreSQL 18 via `infinitescribe-be/compose.yaml`).
+- `ffmpeg` and `ffprobe` on the backend host `PATH`.
+- At least one locally cached `faster-whisper` **Transcription Model**.
+
+### Step 1: Clone, configure `.env`, and start PostgreSQL + FastAPI backend
+
+```bash
+git clone https://github.com/nurmuhamadas/infinitescribe.git
+cd infinitescribe
+cp infinitescribe-be/.env.example infinitescribe-be/.env
+cd infinitescribe-be
+docker compose up -d
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+```
+
+FastAPI listens on `http://localhost:8000` (health check: `GET /health` returns `{"status":"ok"}`). PostgreSQL 18 listens on port `5432` by default (configurable via `INFINITESCRIBE_DB_PORT`).
+
+### Step 2: Cache a local Transcription Model
+
+Using the Hugging Face CLI:
+
+```bash
+hf download Systran/faster-whisper-small
+```
+
+Or using Python via `uv` inside `infinitescribe-be/`:
+
+```bash
+uv run python -c "from faster_whisper import WhisperModel; WhisperModel('small')"
+```
+
+Click **Refresh** on `/settings` after downloading—no backend restart is required.
+
+### Step 3: Start the React frontend
+
+In a second terminal:
+
+```bash
+cd infinitescribe-fe
+nvm use
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:5173`. Vite proxies `/api` and `/health` to `http://localhost:8000` by default (`VITE_API_BASE_URL=/api/v1`).
+
+---
+
+## Projects & Folders
+
+Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/projects-and-folders/
+
+- **Projects** can be created, searched, sorted, paginated, renamed, updated, and deleted. Deleting a **Project** cascades to its **Folders**, **Files**, and stored media on disk.
+- **Folders** can be nested up to 3 levels deep (`MAX_FOLDER_DEPTH = 3`). Sibling **Folder** names within the same parent or **Project** root must be unique (case-insensitive). **Folders** cannot be moved into themselves or their descendants. Deleting a **Folder** cascades to nested **Folders** and **Files** inside it.
+- Supported **File** extensions:
+  - Audio: `mp3`, `wav`, `m4a`, `ogg`, `flac`, `aac`
+  - Video: `webm`, `mp4`, `mov`, `mkv`
+- Default max upload size: `500 MB` (`524288000` bytes), configurable via `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES`.
+- Uploaded **Files** are validated with `ffprobe`, stored under `INFINITESCRIBE_STORAGE_DIR` (default: `storage`), created in `queued` status, and enqueued for background transcription.
+- Original recordings can be downloaded via `GET /api/v1/projects/{project_id}/files/{file_id}/download`.
+
+---
+
+## Transcription Models & Languages
+
+Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/transcription-models-and-languages/
+
+Supported multilingual `faster-whisper` **Transcription Models**:
+
+- `tiny` — Fastest and smallest footprint; best for quick checks on CPU.
+- `base` — Fast lightweight option with slightly better accuracy than `tiny`.
+- `small` — Balanced speed and accuracy for everyday recordings.
+- `medium` — Higher accuracy at higher memory and compute cost.
+- `large-v3` — Highest accuracy; recommended with a CUDA GPU and sufficient VRAM.
+- `large-v3-turbo` — Near `large-v3` accuracy with substantially faster throughput.
+
+Supported transcription languages:
+
+- All 100 languages supported by `faster-whisper` (including English, Indonesian, Spanish, Chinese, Japanese, Korean, French, German, Portuguese, Arabic, Hindi, and Cantonese).
+- Cantonese (`yue`) requires `large-v3` or `large-v3-turbo`.
+- Full 100-language code table: https://infinitescribe.nurmuhamadas.dev/docs/guides/transcription-models-and-languages/#supported-languages
+
+Processing Unit & CUDA fallback:
+
+- InfiniteScribe loads **Transcription Models** with `device="auto"` and `compute_type="default"`.
+- When CTranslate2 detects a CUDA device (NVIDIA GPU with CUDA 12 and cuDNN 9), transcription runs on GPU.
+- When no CUDA device is available (including macOS), it runs on CPU.
+- On a CUDA out-of-memory `RuntimeError`, InfiniteScribe catches the error, logs a warning, retries automatically on CPU with `int8` quantization, and flags the fallback on `/settings`.
+
+Job statuses & live progress:
+
+- Statuses: `queued`, `processing`, `completed`, `failed`.
+- Live progress streams over Server-Sent Events (SSE) at `GET /api/v1/projects/{project_id}/files/events` with `file_status` events (`file_id`, `project_id`, `folder_id`, `status`, `progress_percent`, `error_message`).
+- Failed **Files** can be retried via the UI or `POST /api/v1/projects/{project_id}/files/{file_id}/retry` (returns `409 Conflict` if not in `failed` status).
+- On backend restart, `queued` **Files** are re-enqueued; `processing` **Files** are marked `failed` with `Interrupted by server restart`.
+
+---
+
+## Reviewing & Editing Transcripts
+
+Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/reviewing-and-editing-transcripts/
+
+- Audio streams from `GET /api/v1/projects/{project_id}/files/{file_id}/audio` with `Accept-Ranges: bytes` (HTTP Range support) for instant scrubbing.
+- Playback speeds: `0.5×`, `0.75×`, `1×` (default), `1.25×`, `1.5×`, `2×`.
+- The **Segment** matching the current playback position highlights automatically; clicking any **Segment** timestamp seeks and plays from its start time.
+- Inline editing: click the edit button on a **Segment**, update text, save with **Save** (`Ctrl+Enter` / `Cmd+Enter`) or cancel with **Cancel** (`Escape`).
+- Saves call `PATCH /api/v1/projects/{project_id}/files/{file_id}/segments/{segment_id}` and mark the **Segment** with an **Edited** badge (`is_edited: true`).
+
+---
+
+## Export & Re-segmentation
+
+Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/export-and-resegmentation/
+
+InfiniteScribe stores word-level timestamps (`word_timestamps=True`) in PostgreSQL, enabling on-the-fly re-segmentation without re-running transcription via `POST /api/v1/projects/{project_id}/files/{file_id}/export`.
+
+Supported output formats:
+
+- `SRT` (`application/x-subrip; charset=utf-8`): 1-indexed blocks with `HH:MM:SS,mmm --> HH:MM:SS,mmm` timestamps (default selection).
+- `CSV` (`text/csv; charset=utf-8`): RFC 4180 CSV with `start,end,text` header and `HH:MM:SS.mmm` timestamps.
+- `TXT` (`text/plain; charset=utf-8`): Plain text with one re-segmented passage per line.
+
+Selecting one format downloads `<file-name-stem>.<ext>`. Selecting multiple formats downloads `<file-name-stem>-transcript.zip` (`application/zip`, DEFLATE-compressed).
+
+Re-segmentation options:
+
+- `max_words` (default `8`, integer `≥ 1`): Starts a new passage when adding the next word would exceed this word count.
+- `max_duration` (default `10`, number `> 0`): Starts a new passage when its duration in seconds would exceed this limit.
+- `max_chars` (default `80`, integer `≥ 1`): Starts a new passage when its character length (including spaces) would exceed this limit.
+- `sentence_aware` (default `true`, boolean): Starts a new passage after sentence-ending punctuation (`.`, `!`, `?`), including trailing closing quotes or brackets.
+
+Unedited **Segments** use stored `word_timestamps` from `faster-whisper`. Edited **Segments** interpolate word timings proportionally by character length across `start_seconds` to `end_seconds`.
+
+---
+
+## Settings & Troubleshooting
+
+Source: https://infinitescribe.nurmuhamadas.dev/docs/reference/settings-and-troubleshooting/
+
+`/settings` queries `GET /api/v1/system/capabilities` and `GET /health` to verify:
+
+- `ffmpeg` / `ffprobe` availability on `PATH`.
+- Active Processing Unit (`cuda` or `cpu`), CUDA device count, and diagnostic warnings.
+- Local **Transcription Model** cache availability.
+- Storage path (`INFINITESCRIBE_STORAGE_DIR`) and max upload size (`INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES`).
+- Backend API connectivity.
+
+Local **Transcription Model** cache resolution order:
+
+1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
+2. `HF_HUB_CACHE`
+3. `$HF_HOME/hub`
+4. `~/.cache/huggingface/hub`
+
+Common fixes:
+
+- Missing `ffmpeg` / `ffprobe`: install via `apt install -y ffmpeg` (Debian/Ubuntu), `dnf install ffmpeg` (Fedora), `pacman -S ffmpeg` (Arch), `brew install ffmpeg` (macOS), or `winget install Gyan.FFmpeg` (Windows).
+- Port `5432` already in use: stop the conflicting PostgreSQL service/container, or set `INFINITESCRIBE_DB_PORT` in `infinitescribe-be/.env` and restart.
+- CUDA OOM fallback: select a smaller **Transcription Model**, free GPU VRAM, and restart `infinitescribe-be` to clear the in-memory fallback flag.
+- Unreachable capabilities endpoint: verify `infinitescribe-be` is running at `http://localhost:8000` and check `INFINITESCRIBE_CORS_ORIGINS` if using an absolute `VITE_API_BASE_URL`.

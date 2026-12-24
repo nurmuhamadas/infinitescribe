@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a new capability or improvement for MyScribe
+description: Suggest a new capability or improvement for InfiniteScribe
 labels: ["enhancement", "needs-triage"]
 body:
   - type: textarea
@@ -23,8 +23,8 @@ body:
     attributes:
       label: Area
       options:
-        - Frontend (myscribe-fe)
-        - Backend (myscribe-be)
+        - Frontend (infinitescribe-fe)
+        - Backend (infinitescribe-be)
         - Full stack
         - Documentation
         - Other

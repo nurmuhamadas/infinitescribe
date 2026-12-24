@@ -13,11 +13,11 @@ built-in scale exists (for example, `bg-destructive/4` instead of
 `bg-destructive/[0.04]`, `bg-primary/8` instead of `bg-primary/[0.08]`, or
 `text-(--sl-color-text)` instead of `text-[var(--sl-color-text)]`).
 
-## Frontend (`myscribe-fe`)
+## Frontend (`infinitescribe-fe`)
 
 ### Documented structure is real
 
-The tree in `myscribe-fe/README.md` must match `src/`. A planned directory is
+The tree in `infinitescribe-fe/README.md` must match `src/`. A planned directory is
 created with a `.gitkeep` when it is documented, and dropped from the docs when
 it stops existing. Reviewers compare `ls src` with the README.
 
