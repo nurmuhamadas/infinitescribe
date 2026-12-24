@@ -60,10 +60,7 @@ class FakeModelDownloader:
 
     def _model_dir(self, model: TranscriptionModel) -> Path:
         return (
-            self.cache_dir
-            / f"models--Systran--faster-whisper-{model.value}"
-            / "snapshots"
-            / "s1"
+            self.cache_dir / f"models--Systran--faster-whisper-{model.value}" / "snapshots" / "s1"
         )
 
     def download(
