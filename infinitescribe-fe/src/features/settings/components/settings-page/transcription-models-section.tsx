@@ -2,14 +2,19 @@ import { useState } from 'react'
 import {
   ArrowsClockwiseIcon,
   CheckCircleIcon,
+  DownloadSimpleIcon,
   FolderSimpleIcon,
   MinusCircleIcon,
-  TerminalWindowIcon,
+  TrashIcon,
+  WarningCircleIcon,
+  XCircleIcon,
 } from '@phosphor-icons/react'
 
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { InlineAlert } from '@/components/common/inline-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -20,13 +25,22 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import {
+  formatFileSize,
+  type ModelCapability,
   TRANSCRIPTION_MODELS,
   type TranscriptionModel,
   useSystemCapabilities,
 } from '@/features/files'
 import { cn } from '@/lib/utils'
 
-import { ModelInstallDialog } from '../model-install-dialog'
+import {
+  getModelActionErrorMessage,
+  useCancelModelDownload,
+  useDeleteModel,
+  useStartModelDownload,
+} from '../../hooks/use-model-actions'
+import { useModelDownloadEvents } from '../../hooks/use-model-download-events'
+import { ManualInstallSection } from './manual-install-section'
 
 const MODEL_DESCRIPTIONS: Record<TranscriptionModel, string> = {
   tiny: 'Fastest turnaround, lowest memory footprint.',
@@ -38,25 +52,86 @@ const MODEL_DESCRIPTIONS: Record<TranscriptionModel, string> = {
 }
 
 export function TranscriptionModelsSection() {
-  const [selectedModel, setSelectedModel] = useState<TranscriptionModel | null>(
+  useModelDownloadEvents()
+
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [modelToDelete, setModelToDelete] = useState<TranscriptionModel | null>(
     null,
   )
-  const [isInstallDialogOpen, setIsInstallDialogOpen] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
   const { data, isPending, isError, isFetching, refetch } =
     useSystemCapabilities()
+  const startDownload = useStartModelDownload()
+  const cancelDownload = useCancelModelDownload()
+  const deleteModelMutation = useDeleteModel()
 
-  const availabilityByModel = new Map<TranscriptionModel, boolean>(
-    (data?.models ?? []).map((item) => [item.name, item.available]),
+  const capabilitiesByModel = new Map<TranscriptionModel, ModelCapability>(
+    (data?.models ?? []).map((item) => [item.name, item]),
   )
+
+  const activeDownloadModel =
+    (data?.models ?? []).find((item) => item.download_status === 'downloading')
+      ?.name ?? null
 
   const installedCount = data
     ? TRANSCRIPTION_MODELS.filter(
-        (model) => availabilityByModel.get(model) === true,
+        (model) => capabilitiesByModel.get(model)?.available === true,
       ).length
     : null
 
+  const firstMissingModel =
+    TRANSCRIPTION_MODELS.find(
+      (model) => capabilitiesByModel.get(model)?.available !== true,
+    ) ?? 'small'
+
   const handleRefresh = () => {
     void refetch()
+  }
+
+  const handleDownload = (model: TranscriptionModel) => {
+    setActionError(null)
+    startDownload.mutate(model, {
+      onError: (error) => {
+        setActionError(
+          getModelActionErrorMessage(
+            error,
+            `Could not start downloading ${model}.`,
+          ),
+        )
+      },
+    })
+  }
+
+  const handleCancel = () => {
+    setActionError(null)
+    cancelDownload.mutate(undefined, {
+      onError: (error) => {
+        setActionError(
+          getModelActionErrorMessage(error, 'Could not cancel model download.'),
+        )
+      },
+    })
+  }
+
+  const handleConfirmDelete = () => {
+    if (modelToDelete === null) {
+      return
+    }
+    setDeleteError(null)
+    deleteModelMutation.mutate(modelToDelete, {
+      onSuccess: () => {
+        setModelToDelete(null)
+      },
+      onError: (error) => {
+        setDeleteError(
+          getModelActionErrorMessage(
+            error,
+            `Could not delete ${modelToDelete}.`,
+          ),
+        )
+      },
+    })
   }
 
   return (
@@ -72,8 +147,8 @@ export function TranscriptionModelsSection() {
           Transcription Models
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Check which local speech-to-text models are cached on this machine and
-          install missing ones.
+          Download, monitor, and remove local speech-to-text models cached on
+          this machine.
         </p>
         {installedCount !== null ? (
           <p className="pt-1 text-xs text-muted-foreground">
@@ -83,6 +158,14 @@ export function TranscriptionModelsSection() {
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">
+        {actionError !== null ? (
+          <InlineAlert
+            variant="destructive"
+            title="Model download action failed"
+            description={actionError}
+          />
+        ) : null}
+
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-card">
           <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
@@ -148,10 +231,9 @@ export function TranscriptionModelsSection() {
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="px-5">Model</TableHead>
+                  <TableHead>Size</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="px-5 text-right">
-                    Installation
-                  </TableHead>
+                  <TableHead className="px-5 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -165,31 +247,82 @@ export function TranscriptionModelsSection() {
                           </div>
                         </TableCell>
                         <TableCell className="py-3.5">
+                          <Skeleton className="h-4 w-16" />
+                        </TableCell>
+                        <TableCell className="py-3.5">
                           <Skeleton className="h-5 w-20 rounded-full" />
                         </TableCell>
                         <TableCell className="px-5 py-3.5 text-right">
-                          <Skeleton className="ml-auto h-8 w-28" />
+                          <Skeleton className="ml-auto h-8 w-24" />
                         </TableCell>
                       </TableRow>
                     ))
                   : TRANSCRIPTION_MODELS.map((model) => {
-                      const isInstalled =
-                        availabilityByModel.get(model) === true
+                      const capability = capabilitiesByModel.get(model)
+                      const isInstalled = capability?.available === true
+                      const downloadStatus =
+                        capability?.download_status ?? 'idle'
+                      const isDownloading = downloadStatus === 'downloading'
+                      const isFailed = downloadStatus === 'failed'
+                      const isCancelled = downloadStatus === 'cancelled'
+                      const anotherModelDownloading =
+                        activeDownloadModel !== null &&
+                        activeDownloadModel !== model
+                      const estimatedSize =
+                        capability?.estimated_size_bytes ?? 0
+                      const progressPercent = capability?.progress_percent ?? 0
+                      const downloadedBytes = capability?.downloaded_bytes ?? 0
+                      const totalBytes =
+                        capability?.total_bytes ?? estimatedSize
 
                       return (
                         <TableRow key={model}>
                           <TableCell className="px-5 py-3.5 whitespace-normal">
-                            <div className="flex flex-col gap-0.5">
+                            <div className="flex flex-col gap-1">
                               <span className="font-mono text-sm font-medium text-foreground">
                                 {model}
                               </span>
                               <span className="text-xs text-muted-foreground">
                                 {MODEL_DESCRIPTIONS[model]}
                               </span>
+                              {isDownloading ? (
+                                <div className="mt-1.5 flex max-w-xs flex-col gap-1">
+                                  <Progress
+                                    value={progressPercent}
+                                    aria-label={`Downloading ${model}`}
+                                  />
+                                  <span className="text-xs text-muted-foreground tabular-nums">
+                                    {progressPercent}%
+                                    {totalBytes > 0
+                                      ? ` · ${formatFileSize(downloadedBytes)} / ${formatFileSize(totalBytes)}`
+                                      : ''}
+                                  </span>
+                                </div>
+                              ) : null}
+                              {isFailed && capability?.error_message ? (
+                                <span className="text-xs text-destructive">
+                                  {capability.error_message}
+                                </span>
+                              ) : null}
                             </div>
                           </TableCell>
+
+                          <TableCell className="py-3.5 text-xs text-muted-foreground tabular-nums">
+                            {estimatedSize > 0
+                              ? `~${formatFileSize(estimatedSize)}`
+                              : '—'}
+                          </TableCell>
+
                           <TableCell className="py-3.5">
-                            {isInstalled ? (
+                            {isDownloading ? (
+                              <Badge variant="secondary">
+                                <ArrowsClockwiseIcon
+                                  className="animate-spin"
+                                  aria-hidden="true"
+                                />
+                                Downloading
+                              </Badge>
+                            ) : isInstalled ? (
                               <Badge
                                 variant="secondary"
                                 className="border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300"
@@ -199,6 +332,22 @@ export function TranscriptionModelsSection() {
                                   aria-hidden="true"
                                 />
                                 Installed
+                              </Badge>
+                            ) : isFailed ? (
+                              <Badge variant="destructive">
+                                <WarningCircleIcon
+                                  weight="fill"
+                                  aria-hidden="true"
+                                />
+                                Failed
+                              </Badge>
+                            ) : isCancelled ? (
+                              <Badge
+                                variant="outline"
+                                className="text-muted-foreground"
+                              >
+                                <XCircleIcon aria-hidden="true" />
+                                Cancelled
                               </Badge>
                             ) : (
                               <Badge
@@ -210,22 +359,56 @@ export function TranscriptionModelsSection() {
                               </Badge>
                             )}
                           </TableCell>
+
                           <TableCell className="px-5 py-3.5 text-right">
-                            <Button
-                              type="button"
-                              variant={isInstalled ? 'ghost' : 'outline'}
-                              size="sm"
-                              onClick={() => {
-                                setSelectedModel(model)
-                                setIsInstallDialogOpen(true)
-                              }}
-                            >
-                              <TerminalWindowIcon
-                                data-icon="inline-start"
-                                aria-hidden="true"
-                              />
-                              How to install
-                            </Button>
+                            {isDownloading ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleCancel}
+                                disabled={cancelDownload.isPending}
+                              >
+                                Cancel
+                              </Button>
+                            ) : isInstalled ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setDeleteError(null)
+                                  setModelToDelete(model)
+                                }}
+                                disabled={isDownloading}
+                                className="text-muted-foreground hover:text-destructive"
+                              >
+                                <TrashIcon
+                                  data-icon="inline-start"
+                                  aria-hidden="true"
+                                />
+                                Delete
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  handleDownload(model)
+                                }}
+                                disabled={
+                                  anotherModelDownloading ||
+                                  startDownload.isPending
+                                }
+                              >
+                                <DownloadSimpleIcon
+                                  data-icon="inline-start"
+                                  aria-hidden="true"
+                                />
+                                {isFailed || isCancelled ? 'Retry' : 'Download'}
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
                       )
@@ -234,13 +417,35 @@ export function TranscriptionModelsSection() {
             </Table>
           )}
         </div>
+
+        <ManualInstallSection
+          defaultModel={firstMissingModel}
+          whisperCacheDir={data?.whisper_cache_dir}
+        />
       </div>
 
-      <ModelInstallDialog
-        model={selectedModel}
-        open={isInstallDialogOpen}
-        whisperCacheDir={data?.whisper_cache_dir}
-        onOpenChange={setIsInstallDialogOpen}
+      <ConfirmDialog
+        open={modelToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setModelToDelete(null)
+            setDeleteError(null)
+          }
+        }}
+        title={
+          <>
+            Delete <span className="font-mono">{modelToDelete ?? ''}</span>{' '}
+            model?
+          </>
+        }
+        description="This removes the cached model weights from disk to reclaim space. You can download it again later from Settings."
+        confirmLabel="Delete"
+        pendingLabel="Deleting…"
+        variant="destructive"
+        isPending={deleteModelMutation.isPending}
+        errorTitle="Could not delete Transcription Model"
+        errorMessage={deleteError}
+        onConfirm={handleConfirmDelete}
       />
     </section>
   )

@@ -12,6 +12,11 @@ from app.services.media import (
     ModelCacheInspector,
     PyAvMediaProbe,
 )
+from app.services.model_manager import (
+    HuggingFaceModelDownloader,
+    ModelDownloader,
+    ModelDownloadManager,
+)
 from app.services.worker import TranscriptionWorker
 
 
@@ -30,6 +35,21 @@ def get_model_cache_inspector(request: Request) -> ModelCacheInspector:
     """Return the local cache inspector configured for the active application."""
     settings = get_app_settings(request)
     return LocalModelCacheInspector(cache_dir=settings.whisper_cache_dir)
+
+
+def get_model_downloader(request: Request) -> ModelDownloader:
+    """Return the ModelDownloader bound to app state, or the default Hugging Face downloader."""
+    downloader: ModelDownloader | None = getattr(request.app.state, "model_downloader", None)
+    if downloader is not None:
+        return downloader
+    settings = get_app_settings(request)
+    return HuggingFaceModelDownloader(cache_dir=settings.whisper_cache_dir)
+
+
+def get_model_download_manager(request: Request) -> ModelDownloadManager:
+    """Return the ModelDownloadManager bound to the active FastAPI application."""
+    manager: ModelDownloadManager = request.app.state.model_download_manager
+    return manager
 
 
 def get_compute_device_probe(request: Request) -> ComputeDeviceProbe:
