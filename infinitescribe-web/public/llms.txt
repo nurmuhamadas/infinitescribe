@@ -1,0 +1,25 @@
+# InfiniteScribe
+
+> Self-hosted, open-source web app for unlimited offline audio and video transcription on your own machine using `faster-whisper`.
+
+InfiniteScribe turns audio and video **Files** into searchable, editable **Transcripts** composed of timestamped **Segments**—with no cloud uploads, accounts, or per-minute billing. Licensed under MIT.
+
+- Website: https://infinitescribe.nurmuhamadas.dev/
+- Documentation: https://infinitescribe.nurmuhamadas.dev/docs/
+- Full LLM digest: https://infinitescribe.nurmuhamadas.dev/llms-full.txt
+- Sitemap: https://infinitescribe.nurmuhamadas.dev/sitemap-index.xml
+- GitHub: https://github.com/nurmuhamadas/infinitescribe
+
+## Documentation
+
+- [Introduction](https://infinitescribe.nurmuhamadas.dev/docs/): Overview of InfiniteScribe, what ships today, core concepts, and current scope.
+- [Installation & Local Setup](https://infinitescribe.nurmuhamadas.dev/docs/getting-started/installation/): Prerequisites, `.env` configuration, PostgreSQL 18 via Docker Compose, FastAPI backend (`infinitescribe-be`), local `faster-whisper` Transcription Model caching, and React frontend (`infinitescribe-fe`).
+- [Projects & Folders](https://infinitescribe.nurmuhamadas.dev/docs/guides/projects-and-folders/): Creating **Projects**, organizing nested **Folders** (up to 3 levels deep), and uploading, recording, moving, searching, or downloading **Files**.
+- [Transcription Models & Languages](https://infinitescribe.nurmuhamadas.dev/docs/guides/transcription-models-and-languages/): The six local `faster-whisper` **Transcription Models**, 100 supported transcription languages, CUDA vs. CPU fallback, live SSE progress, and job retries.
+- [Reviewing & Editing Transcripts](https://infinitescribe.nurmuhamadas.dev/docs/guides/reviewing-and-editing-transcripts/): Synchronized HTTP Range audio playback (`0.5×`–`2×`), clicking any **Segment** to seek, and inline **Segment** text editing.
+- [Export & Re-segmentation](https://infinitescribe.nurmuhamadas.dev/docs/guides/export-and-resegmentation/): Re-segmenting **Transcripts** on the fly from word-level timestamps and exporting to `SRT`, `CSV`, `TXT`, or multi-format `.zip` bundles.
+- [Settings & Troubleshooting](https://infinitescribe.nurmuhamadas.dev/docs/reference/settings-and-troubleshooting/): `/settings` capability checks, `ffmpeg` / `ffprobe` installation, CUDA/cuDNN setup, CUDA OOM CPU fallback, and common local setup issues.
+
+## Optional
+
+- [Source repository](https://github.com/nurmuhamadas/infinitescribe): Backend (`infinitescribe-be`), frontend (`infinitescribe-fe`), and website/docs (`infinitescribe-web`) source code.

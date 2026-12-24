@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-MyScribe is currently in active early development. Security fixes are applied to
+InfiniteScribe is currently in active early development. Security fixes are applied to
 the latest state of the `main` branch.
 
 | Version | Supported |
@@ -16,7 +16,7 @@ discussions, or pull requests.
 
 Instead, report them privately using **GitHub Private Vulnerability Reporting**:
 
-1. Go to the [MyScribe Security Advisories page](https://github.com/nurmuhamadas/myscribe/security/advisories/new).
+1. Go to the [InfiniteScribe Security Advisories page](https://github.com/nurmuhamadas/infinitescribe/security/advisories/new).
 2. Provide a clear description of the vulnerability, steps to reproduce, and
    any potential impact or suggested fix.
 

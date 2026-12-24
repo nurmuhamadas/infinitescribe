@@ -15,8 +15,8 @@ body:
     attributes:
       label: Area
       options:
-        - Frontend (myscribe-fe)
-        - Backend (myscribe-be)
+        - Frontend (infinitescribe-fe)
+        - Backend (infinitescribe-be)
         - Database / Docker Compose
         - Documentation
         - Other

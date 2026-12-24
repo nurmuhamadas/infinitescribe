@@ -1,6 +1,6 @@
-# Contributing to MyScribe
+# Contributing to InfiniteScribe
 
-Thank you for your interest in contributing to MyScribe! Whether you are fixing
+Thank you for your interest in contributing to InfiniteScribe! Whether you are fixing
 a bug, improving documentation, or proposing a new feature, this guide explains
 how to get started.
 
@@ -25,8 +25,8 @@ PostgreSQL 18, the FastAPI backend, and the React frontend locally.
 
 App-specific commands and layout live in:
 
-- [`myscribe-fe/README.md`](myscribe-fe/README.md) — frontend
-- [`myscribe-be/README.md`](myscribe-be/README.md) — backend
+- [`infinitescribe-fe/README.md`](infinitescribe-fe/README.md) — frontend
+- [`infinitescribe-be/README.md`](infinitescribe-be/README.md) — backend
 
 ## Making Changes
 
@@ -65,7 +65,7 @@ CI runs the following checks on every pull request targeting `main` (see
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Run them locally before
 opening a PR:
 
-### Frontend (`myscribe-fe/`)
+### Frontend (`infinitescribe-fe/`)
 
 ```bash
 pnpm check
@@ -74,7 +74,7 @@ pnpm check
 Runs `format:check`, `lint` (zero warnings), `typecheck`, `test`, and `build`.
 Run `pnpm format` first if Prettier reports formatting differences.
 
-### Backend (`myscribe-be/`)
+### Backend (`infinitescribe-be/`)
 
 ```bash
 make check
@@ -92,7 +92,7 @@ Runs `ruff check .`, `ruff format --check .`, `mypy` (strict mode), and
 
 ## AI-Assisted Contributions
 
-If you use an AI coding agent while working on MyScribe, please point it to
+If you use an AI coding agent while working on InfiniteScribe, please point it to
 [`AGENTS.md`](AGENTS.md) and [`docs/agents/`](docs/agents/) so it follows the
 repository's conventions and verification gates. You are responsible for
 reviewing, understanding, and testing every line in your pull request.

@@ -11,7 +11,7 @@ event loop (see [ADR 0001](./0001-async-sqlalchemy-asyncpg-postgresql-18.md)).
 The UI must also show the newly submitted **File** immediately and display live
 transcription progress without interval polling against the backend.
 
-MyScribe is a single-user local application running one FastAPI process and
+InfiniteScribe is a single-user local application running one FastAPI process and
 PostgreSQL, so operational simplicity and avoiding GPU/CPU out-of-memory errors
 matter more than horizontal worker scaling.
 
@@ -50,7 +50,7 @@ progress updates to clients over Server-Sent Events (SSE).
 
 - Only one **File** transcribes at a time, preventing local CPU/GPU memory
   exhaustion at the cost of queueing concurrent uploads.
-- If MyScribe later moves to multi-user or multi-process deployment, the
+- If InfiniteScribe later moves to multi-user or multi-process deployment, the
   in-process queue and SSE fan-out will need to be replaced by a shared broker
   (such as Redis pub/sub + external workers); keeping job state in PostgreSQL
   keeps that seam clean.

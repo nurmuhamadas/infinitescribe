@@ -1,0 +1,214 @@
+---
+title: Transcription Models & Languages
+description: Choose among the six local faster-whisper Transcription Models, select from 100 supported languages, understand CUDA vs. CPU fallback, monitor live SSE progress, and retry failed jobs.
+---
+
+InfiniteScribe runs speech-to-text locally using `faster-whisper` with
+`local_files_only=True`. No audio leaves your machine, and InfiniteScribe never
+downloads **Transcription Models** during a transcription job.
+
+## Supported Transcription Models
+
+InfiniteScribe supports six multilingual `faster-whisper` **Transcription Models**:
+
+| Model            | Typical trade-off                                                  |
+| ---------------- | ------------------------------------------------------------------ |
+| `tiny`           | Fastest and smallest footprint; best for quick checks on CPU.      |
+| `base`           | Fast lightweight option with slightly better accuracy than `tiny`. |
+| `small`          | Balanced speed and accuracy for everyday recordings.               |
+| `medium`         | Higher accuracy at higher memory and compute cost.                 |
+| `large-v3`       | Highest accuracy; recommended with a CUDA GPU and sufficient VRAM. |
+| `large-v3-turbo` | Near `large-v3` accuracy with substantially faster throughput.     |
+
+Before selecting a **Transcription Model** on upload, it must exist in your
+local cache. See
+[Download a Transcription Model](/docs/getting-started/installation/#2-download-a-transcription-model)
+for download commands and
+[Settings & Troubleshooting](/docs/reference/settings-and-troubleshooting/#transcription-models)
+for cache resolution order.
+
+## Supported languages
+
+When uploading a **File**, select any of the 100 transcription languages
+supported by `faster-whisper`. Cantonese (`yue`) requires `large-v3` or
+`large-v3-turbo`.
+
+| Code  | Language                                       |
+| ----- | ---------------------------------------------- |
+| `af`  | Afrikaans                                      |
+| `sq`  | Albanian                                       |
+| `am`  | Amharic                                        |
+| `ar`  | Arabic                                         |
+| `hy`  | Armenian                                       |
+| `as`  | Assamese                                       |
+| `az`  | Azerbaijani                                    |
+| `ba`  | Bashkir                                        |
+| `eu`  | Basque                                         |
+| `be`  | Belarusian                                     |
+| `bn`  | Bengali                                        |
+| `bs`  | Bosnian                                        |
+| `br`  | Breton                                         |
+| `bg`  | Bulgarian                                      |
+| `yue` | Cantonese (`large-v3` / `large-v3-turbo` only) |
+| `ca`  | Catalan                                        |
+| `zh`  | Chinese                                        |
+| `hr`  | Croatian                                       |
+| `cs`  | Czech                                          |
+| `da`  | Danish                                         |
+| `nl`  | Dutch                                          |
+| `en`  | English                                        |
+| `et`  | Estonian                                       |
+| `fo`  | Faroese                                        |
+| `fi`  | Finnish                                        |
+| `fr`  | French                                         |
+| `gl`  | Galician                                       |
+| `ka`  | Georgian                                       |
+| `de`  | German                                         |
+| `el`  | Greek                                          |
+| `gu`  | Gujarati                                       |
+| `ht`  | Haitian Creole                                 |
+| `ha`  | Hausa                                          |
+| `haw` | Hawaiian                                       |
+| `he`  | Hebrew                                         |
+| `hi`  | Hindi                                          |
+| `hu`  | Hungarian                                      |
+| `is`  | Icelandic                                      |
+| `id`  | Indonesian                                     |
+| `it`  | Italian                                        |
+| `ja`  | Japanese                                       |
+| `jw`  | Javanese                                       |
+| `kn`  | Kannada                                        |
+| `kk`  | Kazakh                                         |
+| `km`  | Khmer                                          |
+| `ko`  | Korean                                         |
+| `lo`  | Lao                                            |
+| `la`  | Latin                                          |
+| `lv`  | Latvian                                        |
+| `ln`  | Lingala                                        |
+| `lt`  | Lithuanian                                     |
+| `lb`  | Luxembourgish                                  |
+| `mk`  | Macedonian                                     |
+| `mg`  | Malagasy                                       |
+| `ms`  | Malay                                          |
+| `ml`  | Malayalam                                      |
+| `mt`  | Maltese                                        |
+| `mi`  | Maori                                          |
+| `mr`  | Marathi                                        |
+| `mn`  | Mongolian                                      |
+| `my`  | Myanmar (Burmese)                              |
+| `ne`  | Nepali                                         |
+| `no`  | Norwegian                                      |
+| `nn`  | Nynorsk                                        |
+| `oc`  | Occitan                                        |
+| `ps`  | Pashto                                         |
+| `fa`  | Persian                                        |
+| `pl`  | Polish                                         |
+| `pt`  | Portuguese                                     |
+| `pa`  | Punjabi                                        |
+| `ro`  | Romanian                                       |
+| `ru`  | Russian                                        |
+| `sa`  | Sanskrit                                       |
+| `sr`  | Serbian                                        |
+| `sn`  | Shona                                          |
+| `sd`  | Sindhi                                         |
+| `si`  | Sinhala                                        |
+| `sk`  | Slovak                                         |
+| `sl`  | Slovenian                                      |
+| `so`  | Somali                                         |
+| `es`  | Spanish                                        |
+| `su`  | Sundanese                                      |
+| `sw`  | Swahili                                        |
+| `sv`  | Swedish                                        |
+| `tl`  | Tagalog                                        |
+| `tg`  | Tajik                                          |
+| `ta`  | Tamil                                          |
+| `tt`  | Tatar                                          |
+| `te`  | Telugu                                         |
+| `th`  | Thai                                           |
+| `bo`  | Tibetan                                        |
+| `tr`  | Turkish                                        |
+| `tk`  | Turkmen                                        |
+| `uk`  | Ukrainian                                      |
+| `ur`  | Urdu                                           |
+| `uz`  | Uzbek                                          |
+| `vi`  | Vietnamese                                     |
+| `cy`  | Welsh                                          |
+| `yi`  | Yiddish                                        |
+| `yo`  | Yoruba                                         |
+
+To avoid selecting the same **Transcription Model** and language on every
+upload, set your defaults in `/settings` under **Transcription Defaults**.
+
+## Processing Unit (CUDA vs. CPU fallback)
+
+InfiniteScribe loads **Transcription Models** with `device="auto"` and
+`compute_type="default"`:
+
+- When CTranslate2 detects one or more CUDA devices, transcription runs on your
+  NVIDIA GPU.
+- When no CUDA device is available (including macOS), CTranslate2 falls back to
+  CPU using its `default` compute type. Explicit `int8` quantization is used
+  when recovering from a CUDA out-of-memory error (see below).
+
+### Automatic CUDA out-of-memory fallback
+
+If a **Transcription Model** raises a CUDA out-of-memory `RuntimeError` while
+loading or transcribing:
+
+1. InfiniteScribe catches the error instead of crashing the job.
+2. It logs a warning and retries automatically on CPU with `int8` quantization.
+3. The `/settings` **Processing Unit** row displays **CPU** along with a
+   warning noting the previous fallback.
+
+See [CUDA out-of-memory (OOM) CPU fallback](/docs/reference/settings-and-troubleshooting/#cuda-out-of-memory-oom-cpu-fallback)
+for steps to free VRAM and restore CUDA acceleration.
+
+## Background processing and live progress
+
+Uploaded **Files** are processed by an in-process sequential worker
+(`TranscriptionWorker`) running off the FastAPI event loop:
+
+| Status       | Meaning                                                                                |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `queued`     | Saved to PostgreSQL and waiting in the worker queue.                                   |
+| `processing` | Currently being transcribed; word-level timestamps are generated for each **Segment**. |
+| `completed`  | **Transcript** and **Segments** are saved and ready for review and export.             |
+| `failed`     | Transcription errored or was interrupted; `error_message` explains why.                |
+
+During transcription, the frontend subscribes to live Server-Sent Events (SSE)
+at:
+
+```text
+GET /api/v1/projects/{project_id}/files/events
+```
+
+Each `file_status` event pushes `file_id`, `project_id`, `folder_id`, `status`,
+`progress_percent` (`0`–`100`), and `error_message` so the UI updates in real
+time without polling.
+
+### Server restarts
+
+If the backend restarts while jobs are in flight:
+
+- Any **File** still in `queued` status is automatically re-enqueued when the
+  worker starts.
+- Any **File** that was `processing` is marked `failed` with the message
+  `Interrupted by server restart`.
+
+## Retrying failed jobs
+
+When a **File** is in `failed` status, you can retry it from the UI or via the
+API:
+
+```text
+POST /api/v1/projects/{project_id}/files/{file_id}/retry
+```
+
+Retrying resets the **File** to `queued`, clears the previous error message,
+publishes an SSE update, and re-enqueues it on the worker. Attempting to retry a
+**File** that is not in `failed` status returns HTTP `409 Conflict`.
+
+Once transcription completes, open the **File** to review it in
+[Reviewing & Editing Transcripts](/docs/guides/reviewing-and-editing-transcripts/)
+or download outputs with
+[Export & Re-segmentation](/docs/guides/export-and-resegmentation/).

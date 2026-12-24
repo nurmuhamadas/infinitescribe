@@ -1,0 +1,133 @@
+---
+import '../styles/landing.css'
+
+import ibmPlexSansLatinUrl from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url'
+import instrumentSansLatinUrl from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url'
+
+import cobaltWaveform from '../assets/cobalt-waveform.svg?raw'
+import SeoMeta from '../components/seo-meta.astro'
+import ThemeProvider from '../components/starlight/ThemeProvider.astro'
+import {
+  buildLandingJsonLd,
+  canonicalUrl,
+  SITE_NAME,
+  SITEMAP_PATH,
+} from '../lib/seo'
+import { GITHUB_URL } from '../lib/site-links'
+import ThemeToggle from '@/components/theme-toggle.astro'
+
+interface Props {
+  title: string
+  description: string
+}
+
+const { title, description } = Astro.props
+const pageUrl = canonicalUrl(Astro.url.pathname)
+const schemas = buildLandingJsonLd()
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <link rel="sitemap" href={SITEMAP_PATH} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="en" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={ibmPlexSansLatinUrl}
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={instrumentSansLatinUrl}
+      crossorigin
+    />
+    <title>{title}</title>
+    <SeoMeta title={title} description={description} schemas={schemas} />
+    <ThemeProvider />
+  </head>
+  <body class="bg-background text-foreground flex min-h-svh flex-col">
+    <a
+      href="#main-content"
+      class="sr-only focus-visible:not-sr-only focus-visible:bg-primary focus-visible:text-primary-foreground focus-visible:ring-ring/50 focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:rounded-md focus-visible:px-4 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:shadow-md focus-visible:ring-2 focus-visible:outline-none"
+    >
+      Skip to main content
+    </a>
+
+    <header class="border-border bg-card/85 sticky top-0 z-30 border-b backdrop-blur-md">
+      <div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-6">
+        <a
+          href="/"
+          class="focus-visible:ring-ring/50 inline-flex min-h-10 items-center gap-2.5 rounded-md px-1 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <span
+            class="inline-flex size-7 shrink-0 items-center justify-center [&>svg]:size-7"
+            aria-hidden="true"
+            set:html={cobaltWaveform}
+          />
+          <span class="font-heading text-foreground text-base font-semibold tracking-tight">
+            InfiniteScribe
+          </span>
+        </a>
+
+        <nav aria-label="Primary" class="flex items-center gap-1">
+          <a
+            href="/docs/"
+            class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            Docs
+          </a>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            GitHub
+          </a>
+          <ThemeToggle />
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+      <slot />
+    </main>
+
+    <footer class="border-border relative z-0 border-t bg-(--surface-recessed)">
+      <div class="text-muted-foreground mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-8 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <p>InfiniteScribe — open-source local audio and video transcription.</p>
+        <div class="flex items-center gap-4">
+          <a
+            href="/docs/"
+            class="hover:text-foreground inline-flex min-h-10 items-center px-1 transition-colors"
+          >
+            Documentation
+          </a>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-foreground inline-flex min-h-10 items-center px-1 transition-colors"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

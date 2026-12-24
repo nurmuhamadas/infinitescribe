@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: myscribe-fe
+        working-directory: infinitescribe-fe
     steps:
       - uses: actions/checkout@v4
 
@@ -22,9 +22,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version-file: myscribe-fe/.nvmrc
+          node-version-file: infinitescribe-fe/.nvmrc
           cache: pnpm
-          cache-dependency-path: myscribe-fe/pnpm-lock.yaml
+          cache-dependency-path: infinitescribe-fe/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
 
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: myscribe-web
+        working-directory: infinitescribe-web
     steps:
       - uses: actions/checkout@v4
 
@@ -45,9 +45,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version-file: myscribe-web/.nvmrc
+          node-version-file: infinitescribe-web/.nvmrc
           cache: pnpm
-          cache-dependency-path: myscribe-web/pnpm-lock.yaml
+          cache-dependency-path: infinitescribe-web/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
 
@@ -62,26 +62,26 @@ jobs:
       postgres:
         image: postgres:18-alpine
         env:
-          POSTGRES_DB: myscribe
-          POSTGRES_USER: myscribe
-          POSTGRES_PASSWORD: myscribe
+          POSTGRES_DB: infinitescribe
+          POSTGRES_USER: infinitescribe
+          POSTGRES_PASSWORD: infinitescribe
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U myscribe -d myscribe"
+          --health-cmd="pg_isready -U infinitescribe -d infinitescribe"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=12
     defaults:
       run:
-        working-directory: myscribe-be
+        working-directory: infinitescribe-be
     steps:
       - uses: actions/checkout@v4
 
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: myscribe-be/uv.lock
+          cache-dependency-glob: infinitescribe-be/uv.lock
 
       - run: uv sync --frozen
 
@@ -93,8 +93,8 @@ jobs:
 
       - run: uv run pytest
         env:
-          MYSCRIBE_DB_HOST: localhost
-          MYSCRIBE_DB_PORT: 5432
-          MYSCRIBE_DB_NAME: myscribe
-          MYSCRIBE_DB_USER: myscribe
-          MYSCRIBE_DB_PASSWORD: myscribe
+          INFINITESCRIBE_DB_HOST: localhost
+          INFINITESCRIBE_DB_PORT: 5432
+          INFINITESCRIBE_DB_NAME: infinitescribe
+          INFINITESCRIBE_DB_USER: infinitescribe
+          INFINITESCRIBE_DB_PASSWORD: infinitescribe

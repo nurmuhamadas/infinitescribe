@@ -1,6 +1,6 @@
-# MyScribe
+# InfiniteScribe
 
-MyScribe turns audio and video recordings into text. This glossary fixes the
+InfiniteScribe turns audio and video recordings into text. This glossary fixes the
 language for that domain across the frontend and backend.
 
 ## Language

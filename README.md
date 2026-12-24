@@ -1,6 +1,6 @@
-# MyScribe
+# InfiniteScribe
 
-MyScribe is a self-hosted web app for transcribing audio and video recordings
+InfiniteScribe is a self-hosted web app for transcribing audio and video recordings
 into text locally using open-weight speech-to-text models.
 
 Organize recordings into **Projects** and nested **Folders**, upload **Files**
@@ -9,7 +9,7 @@ for local transcription, review and edit timestamped **Segments**, and export
 
 ## Project Status
 
-MyScribe is in active early development. Here is what works today on `main`:
+InfiniteScribe is in active early development. Here is what works today on `main`:
 
 - **Projects & Folders:** create, rename, move, search, and delete **Projects**
   and nested **Folders**.
@@ -25,10 +25,10 @@ MyScribe is in active early development. Here is what works today on `main`:
 - **Settings & Capabilities:** appearance preferences and local
   **Transcription Model** / media capability status checks.
 
-**Not yet built / planned:** MyScribe currently targets single-user local
+**Not yet built / planned:** InfiniteScribe currently targets single-user local
 development only — authentication, multi-user deployments, and production
 container packaging are not yet implemented. See the
-[issue tracker](https://github.com/nurmuhamadas/myscribe/issues) for upcoming
+[issue tracker](https://github.com/nurmuhamadas/infinitescribe/issues) for upcoming
 work.
 
 ## Tech Stack
@@ -42,33 +42,33 @@ work.
 
 ## Prerequisites
 
-Install these tools before running MyScribe locally:
+Install these tools before running InfiniteScribe locally:
 
-- **Node.js `24.24.0` and pnpm `12.28.0`** — pinned in `myscribe-fe/.nvmrc` and
-  `myscribe-fe/package.json`. Run `nvm use` inside `myscribe-fe/` (the
+- **Node.js `24.24.0` and pnpm `12.28.0`** — pinned in `infinitescribe-fe/.nvmrc` and
+  `infinitescribe-fe/package.json`. Run `nvm use` inside `infinitescribe-fe/` (the
   preinstall check rejects other Node versions).
 - **Python `3.12` and [uv](https://docs.astral.sh/uv/)** — pinned in
-  `myscribe-be/.python-version`. `uv` creates and syncs the backend virtual
+  `infinitescribe-be/.python-version`. `uv` creates and syncs the backend virtual
   environment automatically.
 - **Docker Engine with Compose** — runs PostgreSQL 18 using the pinned image in
-  `myscribe-be/compose.yaml`. A host PostgreSQL installation is not required.
+  `infinitescribe-be/compose.yaml`. A host PostgreSQL installation is not required.
 
 ## Quick Start
 
 ### 1. Clone the repository and create `.env` files
 
 ```bash
-git clone https://github.com/nurmuhamadas/myscribe.git
-cd myscribe
+git clone https://github.com/nurmuhamadas/infinitescribe.git
+cd infinitescribe
 
-cp myscribe-be/.env.example myscribe-be/.env   # required before starting PostgreSQL
-cp myscribe-fe/.env.example myscribe-fe/.env   # optional; defaults work without it
+cp infinitescribe-be/.env.example infinitescribe-be/.env   # required before starting PostgreSQL
+cp infinitescribe-fe/.env.example infinitescribe-fe/.env   # optional; defaults work without it
 ```
 
 ### 2. Start PostgreSQL, run migrations, and start the backend
 
 ```bash
-cd myscribe-be
+cd infinitescribe-be
 docker compose up -d
 uv sync
 uv run alembic upgrade head
@@ -82,7 +82,7 @@ The API listens on <http://localhost:8000>.
 In a second terminal:
 
 ```bash
-cd myscribe-fe
+cd infinitescribe-fe
 nvm use
 pnpm install
 pnpm dev
@@ -123,10 +123,10 @@ polls every five seconds and retries automatically.
 
 Both apps ship with working defaults in their `.env.example` files:
 
-- **Backend (`myscribe-be/.env.example` → `myscribe-be/.env`):** required
+- **Backend (`infinitescribe-be/.env.example` → `infinitescribe-be/.env`):** required
   before running `docker compose up -d`. Compose reads the same file as the
   FastAPI app so database settings cannot drift apart.
-- **Frontend (`myscribe-fe/.env.example` → `myscribe-fe/.env`):** optional.
+- **Frontend (`infinitescribe-fe/.env.example` → `infinitescribe-fe/.env`):** optional.
   `VITE_API_BASE_URL` defaults to `/api/v1` and uses Vite's dev proxy. Set an
   absolute URL (such as `http://localhost:8000/api/v1`) to bypass the proxy and
   use CORS instead.
@@ -137,7 +137,7 @@ Real `.env` files are git-ignored.
 
 Run the same checks CI runs before opening a pull request.
 
-From `myscribe-fe/`:
+From `infinitescribe-fe/`:
 
 ```bash
 pnpm check
@@ -145,9 +145,9 @@ pnpm check
 
 Runs formatting (`format:check`), lint (`--max-warnings 0`), typecheck, Vitest
 unit tests, and the production build. See
-[`myscribe-fe/README.md`](myscribe-fe/README.md) for individual commands.
+[`infinitescribe-fe/README.md`](infinitescribe-fe/README.md) for individual commands.
 
-From `myscribe-be/` (with PostgreSQL running):
+From `infinitescribe-be/` (with PostgreSQL running):
 
 ```bash
 make check
@@ -160,7 +160,7 @@ run database-free unit tests only:
 uv run pytest -m "not database"
 ```
 
-See [`myscribe-be/README.md`](myscribe-be/README.md) for full backend and
+See [`infinitescribe-be/README.md`](infinitescribe-be/README.md) for full backend and
 Alembic instructions.
 
 ## Troubleshooting
@@ -178,16 +178,16 @@ Resolve it either way:
 
 - **Free the port:** stop the host service (`sudo systemctl stop postgresql`) or
   the conflicting container (`docker stop <container>`).
-- **Change MyScribe's port:** update `MYSCRIBE_DB_PORT` in `myscribe-be/.env`,
+- **Change InfiniteScribe's port:** update `INFINITESCRIBE_DB_PORT` in `infinitescribe-be/.env`,
   then restart the database and backend. Both Compose and FastAPI read that
   setting while the container-internal port stays `5432`.
 
 ## Project Layout
 
 ```text
-myscribe/
-├── myscribe-fe/          # React single-page frontend
-├── myscribe-be/          # FastAPI API, transcription worker, and Alembic migrations
+infinitescribe/
+├── infinitescribe-fe/          # React single-page frontend
+├── infinitescribe-be/          # FastAPI API, transcription worker, and Alembic migrations
 ├── docs/
 │   ├── adr/              # Architecture Decision Records
 │   └── agents/           # AI coding agent conventions
@@ -217,8 +217,8 @@ Please do not report security vulnerabilities in public issues. See
 
 ## Documentation Map
 
-- App guides: [`myscribe-fe/README.md`](myscribe-fe/README.md) and
-  [`myscribe-be/README.md`](myscribe-be/README.md)
+- App guides: [`infinitescribe-fe/README.md`](infinitescribe-fe/README.md) and
+  [`infinitescribe-be/README.md`](infinitescribe-be/README.md)
 - Domain glossary: [`GLOSSARY.md`](GLOSSARY.md)
 - Coding standards: [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
 - Architecture Decision Records:
