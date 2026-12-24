@@ -1,10 +1,13 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Uuid, func, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.types import UTCDateTime, generate_uuidv7, utc_now
+
+_SQLITE_WS = "' ' || char(9) || char(10) || char(11) || char(12) || char(13)"
 
 
 class Folder(Base):
@@ -13,7 +16,7 @@ class Folder(Base):
     __tablename__ = "folders"
     __table_args__ = (
         CheckConstraint(
-            r"name = btrim(name, E' \t\n\r\f\v') AND char_length(name) BETWEEN 1 AND 60",
+            f"name = trim(name, {_SQLITE_WS}) AND length(name) BETWEEN 1 AND 60",
             name="ck_folders_name",
         ),
     )
@@ -21,7 +24,7 @@ class Folder(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
-        server_default=text("uuidv7()"),
+        default=generate_uuidv7,
     )
     project_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -35,27 +38,28 @@ class Folder(Base):
     )
     name: Mapped[str] = mapped_column(String(60), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         nullable=False,
-        server_default=func.now(),
+        default=utc_now,
+        server_default=func.current_timestamp(),
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         nullable=False,
-        server_default=func.now(),
-        onupdate=func.now(),
+        default=utc_now,
+        server_default=func.current_timestamp(),
+        onupdate=utc_now,
     )
 
 
 # Enforce case-insensitive sibling name uniqueness per parent, including Project root
-# (parent_id IS NULL), using PostgreSQL 18 NULLS NOT DISTINCT.
+# (parent_id IS NULL). Coalescing NULL to '' avoids SQLite treating NULLs as distinct.
 Index(
     "uq_folders_project_parent_lower_name",
     Folder.project_id,
-    Folder.parent_id,
+    func.coalesce(Folder.parent_id, ""),
     func.lower(Folder.name),
     unique=True,
-    postgresql_nulls_not_distinct=True,
 )
 # Support newest-first listing of all Folders in a Project.
 Index(

@@ -6,7 +6,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import Settings, get_settings
-from app.db.session import create_database_engine
+from app.db.session import (
+    create_database_engine,
+    ensure_sqlite_parent_dir,
+    run_startup_migrations,
+)
 from app.routers.health import router as health_router
 from app.routers.v1 import create_v1_router
 from app.services.file_events import FileEventBroker
@@ -28,6 +32,10 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        resolved_settings.storage_dir.mkdir(parents=True, exist_ok=True)
+        ensure_sqlite_parent_dir(resolved_settings.resolved_database_url)
+        if resolved_settings.auto_migrate:
+            await run_startup_migrations(engine)
         worker = TranscriptionWorker(
             session_factory=app.state.session_factory,
             storage_dir=resolved_settings.storage_dir,

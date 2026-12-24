@@ -60,7 +60,7 @@ class TranscriptionWorker:
         self._current_cancel_event: threading.Event | None = None
 
     async def start(self) -> None:
-        """Recover interrupted/queued Files from PostgreSQL and start the worker loop."""
+        """Recover interrupted/queued Files from SQLite and start the worker loop."""
         async with self._session_factory() as session:
             await session.execute(
                 update(File)

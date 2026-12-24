@@ -30,7 +30,7 @@ class TranscribedWord:
     end: float
 
     def to_dict(self) -> WordTimestamp:
-        """Serialize to the JSONB shape stored on Segment.words."""
+        """Serialize to the JSON shape stored on Segment.words."""
         return {
             "word": self.word,
             "start": self.start,
