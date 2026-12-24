@@ -20,13 +20,14 @@ By participating in this project, you agree to abide by our
 
 ## Local Setup
 
-Follow the [Quick Start](README.md#quick-start) in the root README to run
-PostgreSQL 18, the FastAPI backend, and the React frontend locally.
+Follow the [Development](README.md#development) section in the root README to
+run the FastAPI backend (with embedded SQLite) and the React frontend locally.
 
 App-specific commands and layout live in:
 
-- [`infinitescribe-fe/README.md`](infinitescribe-fe/README.md) — frontend
 - [`infinitescribe-be/README.md`](infinitescribe-be/README.md) — backend
+- [`infinitescribe-fe/README.md`](infinitescribe-fe/README.md) — frontend
+- [`infinitescribe-web/README.md`](infinitescribe-web/README.md) — website & docs
 
 ## Making Changes
 
@@ -81,7 +82,17 @@ make check
 ```
 
 Runs `ruff check .`, `ruff format --check .`, `mypy` (strict mode), and
-`pytest` (requires the Compose PostgreSQL database to be running).
+`pytest` (runs against disposable temporary SQLite files — no external database
+required).
+
+### Website & Docs (`infinitescribe-web/`)
+
+```bash
+pnpm check
+```
+
+Runs `format:check`, `lint`, `astro check`, unit/SEO tests, `astro build`, and
+site smoke tests.
 
 ## Opening a Pull Request
 
