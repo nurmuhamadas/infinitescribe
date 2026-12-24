@@ -21,7 +21,11 @@ BACKEND_DIRECTORY = Path(__file__).resolve().parents[1]
 @pytest.fixture
 def app_settings(tmp_path: Path) -> Settings:
     """Settings for a lightweight app backed by a per-test temp directory."""
-    return Settings(cors_origins=[CONFIGURED_ORIGIN], data_dir=tmp_path / "data")
+    return Settings(
+        cors_origins=[CONFIGURED_ORIGIN],
+        data_dir=tmp_path / "data",
+        static_dir=tmp_path / "no-static",
+    )
 
 
 @pytest.fixture
@@ -40,6 +44,7 @@ def database_settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
     return Settings(
         data_dir=data_dir,
         database_url=f"sqlite+aiosqlite:///{db_path}",
+        static_dir=data_dir / "no-static",
     )
 
 

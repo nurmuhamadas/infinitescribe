@@ -7,9 +7,14 @@ FastAPI backend for InfiniteScribe. Python 3.12, dependencies managed with uv.
 ```bash
 uv sync
 uv run uvicorn app.main:app --reload
+# Or launch via the CLI (serves bundled SPA if present and opens the browser):
+uv run infinitescribe --host 127.0.0.1 --port 8000 --no-browser
 ```
 
 Settings load from `INFINITESCRIBE_*` environment variables and an optional `.env`.
+Set `INFINITESCRIBE_STATIC_DIR` to serve a built frontend SPA (or rely on the
+bundled `app/static/` directory created when building the wheel). Without a
+static directory, FastAPI runs API-only for local Vite HMR development.
 `GET /health` is a database-free liveness check; the versioned API is mounted
 under `/api/v1` (serving the dashboard summary, Projects, Folders, Files,
 Transcript Segments, export, and system capabilities).

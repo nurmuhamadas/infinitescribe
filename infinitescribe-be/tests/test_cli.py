@@ -8,6 +8,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from app import cli
+from app.core.config import Settings
 
 
 class _FakeTimer:
@@ -31,6 +32,21 @@ class _FakeTimer:
         self.cancelled = True
 
 
+def _make_timer_factory(
+    timers: list[_FakeTimer],
+) -> Callable[[float, Callable[..., object], tuple[object, ...]], _FakeTimer]:
+    def factory(
+        interval: float,
+        function: Callable[..., object],
+        args: tuple[object, ...] = (),
+    ) -> _FakeTimer:
+        timer = _FakeTimer(interval, function, args)
+        timers.append(timer)
+        return timer
+
+    return factory
+
+
 def _clear_cli_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("INFINITESCRIBE_HOST", raising=False)
     monkeypatch.delenv("INFINITESCRIBE_PORT", raising=False)
@@ -40,7 +56,7 @@ def _clear_cli_env(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_parse_args_uses_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_cli_env(monkeypatch)
 
-    args = cli.parse_args([])
+    args = cli.parse_args([], settings=Settings(_env_file=None))
 
     assert args.host == "127.0.0.1"
     assert args.port == 8000
@@ -56,12 +72,18 @@ def test_parse_args_respects_env_overrides(
     monkeypatch.setenv("INFINITESCRIBE_HOST", "0.0.0.0")  # noqa: S104
     monkeypatch.setenv("INFINITESCRIBE_PORT", "9123")
     monkeypatch.setenv("INFINITESCRIBE_DATA_DIR", str(env_data_dir))
+    captured_app: list[FastAPI] = []
 
-    args = cli.parse_args([])
+    def fake_run(app: FastAPI, *, host: str, port: int) -> None:
+        captured_app.append(app)
+        assert host == "0.0.0.0"  # noqa: S104
+        assert port == 9123
 
-    assert args.host == "0.0.0.0"  # noqa: S104
-    assert args.port == 9123
-    assert args.data_dir == env_data_dir
+    monkeypatch.setattr(uvicorn, "run", fake_run)
+
+    cli.main(["--no-browser"])
+
+    assert captured_app[0].state.settings.data_dir == env_data_dir
 
 
 def test_cli_flags_override_env_vars(
@@ -82,7 +104,8 @@ def test_cli_flags_override_env_vars(
             "--no-browser",
             "--data-dir",
             str(flag_data_dir),
-        ]
+        ],
+        settings=Settings(_env_file=None),
     )
 
     assert args.host == "127.0.0.2"
@@ -103,21 +126,12 @@ def test_main_starts_uvicorn_with_data_dir_and_opens_browser(
     timers: list[_FakeTimer] = []
     opened_urls: list[str] = []
 
-    def fake_timer(
-        interval: float,
-        function: Callable[..., object],
-        args: tuple[object, ...] = (),
-    ) -> _FakeTimer:
-        timer = _FakeTimer(interval, function, args)
-        timers.append(timer)
-        return timer
-
     def fake_run(app: FastAPI, *, host: str, port: int) -> None:
         captured_app.append(app)
         captured_host.append(host)
         captured_port.append(port)
 
-    monkeypatch.setattr(threading, "Timer", fake_timer)
+    monkeypatch.setattr(threading, "Timer", _make_timer_factory(timers))
     monkeypatch.setattr(webbrowser, "open", opened_urls.append)
     monkeypatch.setattr(uvicorn, "run", fake_run)
 
@@ -142,20 +156,11 @@ def test_main_no_browser_skips_opening_browser(
     captured_host: list[str] = []
     captured_port: list[int] = []
 
-    def fake_timer(
-        interval: float,
-        function: Callable[..., object],
-        args: tuple[object, ...] = (),
-    ) -> _FakeTimer:
-        timer = _FakeTimer(interval, function, args)
-        timers.append(timer)
-        return timer
-
     def fake_run(_app: FastAPI, *, host: str, port: int) -> None:
         captured_host.append(host)
         captured_port.append(port)
 
-    monkeypatch.setattr(threading, "Timer", fake_timer)
+    monkeypatch.setattr(threading, "Timer", _make_timer_factory(timers))
     monkeypatch.setattr(uvicorn, "run", fake_run)
 
     cli.main(["--no-browser"])

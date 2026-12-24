@@ -55,7 +55,13 @@ def create_database_engine(settings: Settings) -> AsyncEngine:
 
 
 def _upgrade_head(connection: Connection) -> None:
-    alembic_config = Config(str(BACKEND_ROOT / "alembic.ini"))
+    alembic_ini = BACKEND_ROOT / "alembic.ini"
+    alembic_config = Config(str(alembic_ini)) if alembic_ini.is_file() else Config()
+    if not alembic_ini.is_file():
+        alembic_config.set_main_option(
+            "script_location",
+            str(Path(__file__).resolve().parent / "migrations"),
+        )
     alembic_config.set_main_option("prepend_sys_path", str(BACKEND_ROOT))
     alembic_config.attributes["connection"] = connection
     command.upgrade(alembic_config, "head")
