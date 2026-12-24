@@ -252,19 +252,31 @@ class ModelDownloadManager:
     ) -> None:
         estimated_size = MODEL_ESTIMATED_SIZES_BYTES[model]
         last_downloaded = 0
+        last_total = estimated_size
         last_percent = -1
 
+        def _make_cancelled_event() -> ModelDownloadEvent:
+            return ModelDownloadEvent(
+                model=model,
+                status=ModelDownloadStatus.CANCELLED,
+                downloaded_bytes=last_downloaded,
+                total_bytes=last_total,
+                progress_percent=_compute_progress_percent(last_downloaded, last_total),
+                error_message=None,
+            )
+
         def on_progress(downloaded_bytes: int, total_bytes: int | None) -> None:
-            nonlocal last_downloaded, last_percent
+            nonlocal last_downloaded, last_total, last_percent
             if cancel_event.is_set() or self._closed:
                 return
-            resolved_total = total_bytes if total_bytes is not None and total_bytes > 0 else (
-                estimated_size
+            resolved_total = (
+                total_bytes if total_bytes is not None and total_bytes > 0 else estimated_size
             )
             percent = _compute_progress_percent(downloaded_bytes, resolved_total)
             if percent == last_percent and downloaded_bytes <= last_downloaded:
                 return
             last_downloaded = downloaded_bytes
+            last_total = resolved_total
             last_percent = percent
             event = ModelDownloadEvent(
                 model=model,
@@ -285,16 +297,9 @@ class ModelDownloadManager:
                 is_cancelled=cancel_event.is_set,
             )
             if cancel_event.is_set():
-                final_event = ModelDownloadEvent(
-                    model=model,
-                    status=ModelDownloadStatus.CANCELLED,
-                    downloaded_bytes=last_downloaded,
-                    total_bytes=estimated_size,
-                    progress_percent=_compute_progress_percent(last_downloaded, estimated_size),
-                    error_message=None,
-                )
+                final_event = _make_cancelled_event()
             else:
-                final_total = max(last_downloaded, estimated_size)
+                final_total = max(last_downloaded, last_total)
                 final_event = ModelDownloadEvent(
                     model=model,
                     status=ModelDownloadStatus.COMPLETED,
@@ -304,36 +309,14 @@ class ModelDownloadManager:
                     error_message=None,
                 )
         except ModelDownloadCancelledError:
-            final_event = ModelDownloadEvent(
-                model=model,
-                status=ModelDownloadStatus.CANCELLED,
-                downloaded_bytes=last_downloaded,
-                total_bytes=estimated_size,
-                progress_percent=_compute_progress_percent(last_downloaded, estimated_size),
-                error_message=None,
-            )
+            final_event = _make_cancelled_event()
         except asyncio.CancelledError:
             cancel_event.set()
-            final_event = ModelDownloadEvent(
-                model=model,
-                status=ModelDownloadStatus.CANCELLED,
-                downloaded_bytes=last_downloaded,
-                total_bytes=estimated_size,
-                progress_percent=_compute_progress_percent(last_downloaded, estimated_size),
-                error_message=None,
-            )
-            self._finish_download(final_event)
+            self._finish_download(_make_cancelled_event())
             raise
         except Exception as exc:
             if cancel_event.is_set():
-                final_event = ModelDownloadEvent(
-                    model=model,
-                    status=ModelDownloadStatus.CANCELLED,
-                    downloaded_bytes=last_downloaded,
-                    total_bytes=estimated_size,
-                    progress_percent=_compute_progress_percent(last_downloaded, estimated_size),
-                    error_message=None,
-                )
+                final_event = _make_cancelled_event()
             else:
                 logger.exception("Failed to download model %s", model.value)
                 message = str(exc).strip() or exc.__class__.__name__
@@ -341,8 +324,8 @@ class ModelDownloadManager:
                     model=model,
                     status=ModelDownloadStatus.FAILED,
                     downloaded_bytes=last_downloaded,
-                    total_bytes=estimated_size,
-                    progress_percent=_compute_progress_percent(last_downloaded, estimated_size),
+                    total_bytes=last_total,
+                    progress_percent=_compute_progress_percent(last_downloaded, last_total),
                     error_message=message,
                 )
 
