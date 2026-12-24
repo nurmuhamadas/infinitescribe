@@ -1,0 +1,17 @@
+services:
+  infinitescribe:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      INFINITESCRIBE_DATA_DIR: /data
+      INFINITESCRIBE_HOST: 0.0.0.0
+      INFINITESCRIBE_PORT: "8000"
+    volumes:
+      - infinitescribe_data:/data
+    restart: unless-stopped
+
+volumes:
+  infinitescribe_data:

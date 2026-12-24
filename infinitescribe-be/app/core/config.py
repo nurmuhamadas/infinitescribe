@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     max_upload_size_bytes: int = Field(default=DEFAULT_MAX_UPLOAD_SIZE_BYTES, gt=0)
     whisper_cache_dir: Path | None = None
+    static_dir: Path | None = None
 
     @model_validator(mode="after")
     def _derive_storage_dir(self) -> "Settings":
