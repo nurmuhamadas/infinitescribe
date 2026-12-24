@@ -9,28 +9,29 @@ uv sync
 uv run uvicorn app.main:app --reload
 ```
 
-Settings load from `INFINITESCRIBE_*` environment variables and an optional `.env`;
-the root [runbook](../README.md#environment-setup) covers environment setup.
+Settings load from `INFINITESCRIBE_*` environment variables and an optional `.env`.
 `GET /health` is a database-free liveness check; the versioned API is mounted
 under `/api/v1` (serving the dashboard summary, Projects, Folders, Files,
 Transcript Segments, export, and system capabilities).
 
 ## Database
 
-PostgreSQL 18 runs through the backend-owned Docker Compose file:
+The backend uses embedded SQLite via `aiosqlite` with `PRAGMA journal_mode=WAL`,
+`PRAGMA foreign_keys=ON`, and `PRAGMA busy_timeout=5000` enabled on every
+connection.
 
-```bash
-docker compose up -d
-```
+By default, both the SQLite database file (`infinitescribe.db`) and uploaded
+`File` storage (`storage/`) live in the OS-standard user data directory resolved
+via `platformdirs.user_data_path("InfiniteScribe", appauthor=False)`. Override
+them with `INFINITESCRIBE_DATA_DIR`, `INFINITESCRIBE_STORAGE_DIR`,
+`INFINITESCRIBE_DATABASE_URL`, or `.env` (see `.env.example`).
 
-Compose reads the backend `.env`, which must exist first (root runbook →
-[Environment setup](../README.md#environment-setup)). It interpolates the same
-git-ignored file the application loads, so the container and the backend cannot
-drift apart. `.env.example` is the only place the local database name, user,
-password, and port are documented; Compose fails fast when `.env` is missing
-instead of keeping its own copy of the defaults.
+FastAPI's `lifespan` creates missing parent directories and runs
+`alembic upgrade head` automatically before starting `TranscriptionWorker` when
+`INFINITESCRIBE_AUTO_MIGRATE=true` (the default). Set
+`INFINITESCRIBE_AUTO_MIGRATE=false` to skip automatic migrations.
 
-Alembic migrates over the async engine and reads the `INFINITESCRIBE_DB_*` settings, so the URL is never duplicated in `alembic.ini`:
+Manual Alembic commands read the same settings-derived URL (`render_as_batch=True`):
 
 ```bash
 uv run alembic upgrade head
@@ -43,10 +44,14 @@ sees models through `app/models/__init__.py`, so every model module must be
 imported there. Generated revisions are linted and formatted by the `ruff` hooks
 in `alembic.ini`.
 
-The backend builds an async SQLAlchemy engine and a session factory at startup and disposes the engine on shutdown, including when shutdown is triggered by an error. Handlers get a session from `app.dependencies.get_db_session`; the session commits when the request succeeds and rolls back when it raises, so handlers never manage the transaction boundary themselves. No connection opens until a statement runs, so the app and its database-free
-tests run with no database running.
+The backend builds an async SQLAlchemy engine and a session factory at startup
+and disposes the engine on shutdown, including when shutdown is triggered by an
+error. Handlers get a session from `app.dependencies.get_db_session`; the
+session commits when the request succeeds and rolls back when it raises, so
+handlers never manage the transaction boundary themselves.
 
-The async SQLAlchemy, asyncpg, and PostgreSQL 18 choice is recorded in [ADR-0001](../docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md).
+The embedded SQLite, `aiosqlite`, and auto-migration choice is recorded in
+[ADR-0005](../docs/adr/0005-embedded-sqlite-aiosqlite-and-auto-migrations.md).
 
 ## Checks
 
@@ -63,18 +68,16 @@ uv run mypy
 uv run pytest
 ```
 
-`uv run pytest -m "not database"` runs the unit tests without PostgreSQL. Tests
-marked `database` need the Compose database: a session-scoped fixture creates a
-disposable `infinitescribe_test` database, runs Alembic to head, and drops it when the
-session ends, while application tables are truncated between tests. Plain
-`uv run pytest` collects those tests too, so it requires the database.
+Tests marked `database` run against a disposable temporary SQLite file created
+in pytest's temp directory, migrated to head with Alembic, and cleared between
+tests. No external database daemon is required.
 
 ## Layout
 
 ```text
 app/
 ├── core/           # settings
-├── db/             # engine, declarative base, and migrations
+├── db/             # engine, types, declarative base, and migrations
 ├── models/         # SQLAlchemy tables; import each module in __init__.py
 ├── routers/        # HTTP endpoints
 ├── schemas/        # Pydantic request and response models

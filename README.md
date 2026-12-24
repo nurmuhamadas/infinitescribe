@@ -222,9 +222,9 @@ Please do not report security vulnerabilities in public issues. See
 - Domain glossary: [`GLOSSARY.md`](GLOSSARY.md)
 - Coding standards: [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
 - Architecture Decision Records:
-  - [`0001-async-sqlalchemy-asyncpg-postgresql-18.md`](docs/adr/0001-async-sqlalchemy-asyncpg-postgresql-18.md)
   - [`0002-in-process-transcription-worker-and-sse.md`](docs/adr/0002-in-process-transcription-worker-and-sse.md)
   - [`0003-word-level-timestamps-for-export-resegmentation.md`](docs/adr/0003-word-level-timestamps-for-export-resegmentation.md)
+  - [`0005-embedded-sqlite-aiosqlite-and-auto-migrations.md`](docs/adr/0005-embedded-sqlite-aiosqlite-and-auto-migrations.md)
 
 ## License
 

@@ -58,20 +58,6 @@ jobs:
   backend:
     name: Backend checks
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_DB: infinitescribe
-          POSTGRES_USER: infinitescribe
-          POSTGRES_PASSWORD: infinitescribe
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U infinitescribe -d infinitescribe"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=12
     defaults:
       run:
         working-directory: infinitescribe-be
@@ -92,9 +78,3 @@ jobs:
       - run: uv run mypy
 
       - run: uv run pytest
-        env:
-          INFINITESCRIBE_DB_HOST: localhost
-          INFINITESCRIBE_DB_PORT: 5432
-          INFINITESCRIBE_DB_NAME: infinitescribe
-          INFINITESCRIBE_DB_USER: infinitescribe
-          INFINITESCRIBE_DB_PASSWORD: infinitescribe
