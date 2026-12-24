@@ -18,22 +18,18 @@ from app.services.media import (
     ComputeDeviceProbe,
     ComputeDeviceStatus,
     CTranslate2ComputeDeviceProbe,
-    FfprobeMediaProbe,
     InvalidMediaError,
     MediaProbe,
+    PyAvMediaProbe,
 )
 from app.services.transcription import FasterWhisperTranscriptionRunner
 
 
 class FakeMediaProbe:
-    """Test double for media probing and ffmpeg availability."""
+    """Test double for media duration probing."""
 
-    def __init__(self, *, ffmpeg_available: bool = True, duration_seconds: float = 12.5) -> None:
-        self._ffmpeg_available = ffmpeg_available
+    def __init__(self, *, duration_seconds: float = 12.5) -> None:
         self._duration_seconds = duration_seconds
-
-    def is_ffmpeg_available(self) -> bool:
-        return self._ffmpeg_available
 
     def probe_duration(self, path: Path) -> float:  # noqa: ARG002
         return self._duration_seconds
@@ -49,7 +45,7 @@ class FakeComputeDeviceProbe:
         return self._status
 
 
-async def test_capabilities_reports_ffmpeg_and_locally_cached_models(tmp_path: Path) -> None:
+async def test_capabilities_reports_locally_cached_models(tmp_path: Path) -> None:
     # Populate a fake HuggingFace hub cache with only "base" and a direct "small" model dir.
     hf_base_snapshot = tmp_path / "models--Systran--faster-whisper-base" / "snapshots" / "abc123"
     hf_base_snapshot.mkdir(parents=True)
@@ -66,7 +62,7 @@ async def test_capabilities_reports_ffmpeg_and_locally_cached_models(tmp_path: P
         max_upload_size_bytes=250 * 1024 * 1024,
     )
     app = create_app(settings)
-    fake_probe: MediaProbe = FakeMediaProbe(ffmpeg_available=True)
+    fake_probe: MediaProbe = FakeMediaProbe()
     fake_compute: ComputeDeviceProbe = FakeComputeDeviceProbe(
         ComputeDeviceStatus(device=ComputeDevice.CUDA, cuda_device_count=1, warning=None)
     )
@@ -80,7 +76,6 @@ async def test_capabilities_reports_ffmpeg_and_locally_cached_models(tmp_path: P
 
     assert response.status_code == 200
     assert response.json() == {
-        "ffmpeg_available": True,
         "whisper_cache_dir": str(tmp_path),
         "models": [
             {"name": "tiny", "available": False},
@@ -98,10 +93,10 @@ async def test_capabilities_reports_ffmpeg_and_locally_cached_models(tmp_path: P
     }
 
 
-async def test_capabilities_reports_ffmpeg_unavailable(tmp_path: Path) -> None:
+async def test_capabilities_omits_ffmpeg_available(tmp_path: Path) -> None:
     settings = Settings(whisper_cache_dir=tmp_path)
     app = create_app(settings)
-    fake_probe: MediaProbe = FakeMediaProbe(ffmpeg_available=False)
+    fake_probe: MediaProbe = FakeMediaProbe()
     fake_compute: ComputeDeviceProbe = FakeComputeDeviceProbe(
         ComputeDeviceStatus(device=ComputeDevice.CPU, cuda_device_count=0, warning=None)
     )
@@ -115,7 +110,7 @@ async def test_capabilities_reports_ffmpeg_unavailable(tmp_path: Path) -> None:
 
     assert response.status_code == 200
     data = response.json()
-    assert data["ffmpeg_available"] is False
+    assert "ffmpeg_available" not in data
     assert data["whisper_cache_dir"] == str(tmp_path)
     assert data["compute_device"] == "cpu"
     assert data["cuda_device_count"] == 0
@@ -135,7 +130,7 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         max_upload_size_bytes=123_456,
     )
     app = create_app(settings)
-    app.dependency_overrides[get_media_probe] = lambda: FakeMediaProbe(ffmpeg_available=True)
+    app.dependency_overrides[get_media_probe] = lambda: FakeMediaProbe()
 
     def set_fake_ctranslate2(count_fn: object) -> None:
         fake_mod = types.ModuleType("ctranslate2")
@@ -255,11 +250,12 @@ def test_faster_whisper_runner_records_cuda_oom_fallback_on_load_error(
     assert runner.cuda_oom_fallback_occurred is True
 
 
-@pytest.mark.skipif(
-    shutil.which("ffprobe") is None,
-    reason="ffprobe binary not installed",
-)
-def test_ffprobe_media_probe_reads_real_wav_and_rejects_invalid_bytes(tmp_path: Path) -> None:
+def test_pyav_media_probe_reads_real_wav_and_rejects_invalid_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Ensure probing succeeds even without ffmpeg/ffprobe on PATH.
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+
     wav_path = tmp_path / "tone.wav"
     sample_rate = 8000
     num_samples = 4000  # 0.5 seconds
@@ -273,7 +269,7 @@ def test_ffprobe_media_probe_reads_real_wav_and_rejects_invalid_bytes(tmp_path: 
         )
         wav_file.writeframes(frames)
 
-    probe = FfprobeMediaProbe()
+    probe: MediaProbe = PyAvMediaProbe()
     duration = probe.probe_duration(wav_path)
     assert duration == pytest.approx(0.5, abs=0.05)
 
@@ -281,3 +277,12 @@ def test_ffprobe_media_probe_reads_real_wav_and_rejects_invalid_bytes(tmp_path: 
     invalid_path.write_text("not really an mp3")
     with pytest.raises(InvalidMediaError):
         probe.probe_duration(invalid_path)
+
+    empty_wav_path = tmp_path / "empty.wav"
+    with wave.open(str(empty_wav_path), "wb") as wav_file:
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(sample_rate)
+        wav_file.writeframes(b"")
+    with pytest.raises(InvalidMediaError):
+        probe.probe_duration(empty_wav_path)

@@ -275,60 +275,23 @@ describe('SettingsPage', () => {
     expect(capCalls).toBe(2)
   })
 
-  it('displays ffmpeg availability and opens the OS-tabbed install instructions modal', async () => {
-    setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
-    const writeTextMock = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(window.navigator, 'clipboard', {
-      value: { writeText: writeTextMock },
-      configurable: true,
-    })
-    mockGet(() =>
-      Promise.resolve(createCapabilitiesFixture({ ffmpeg_available: false })),
-    )
+  it('does not display an ffmpeg / ffprobe requirement row or install dialog', async () => {
+    mockGet(() => Promise.resolve(createCapabilitiesFixture()))
 
     renderSettingsPage()
 
-    expect(await screen.findByText('ffmpeg / ffprobe')).toBeInTheDocument()
-    const systemSection = screen.getByRole('region', {
+    const systemSection = await screen.findByRole('region', {
       name: /System Requirements & Runtime/i,
     })
-    expect(await within(systemSection).findByText('Missing')).toBeVisible()
-
-    fireEvent.click(
-      within(systemSection).getByRole('button', {
-        name: 'Install instructions',
+    expect(
+      await within(systemSection).findByText('Processing Unit'),
+    ).toBeInTheDocument()
+    expect(within(systemSection).queryByText(/ffmpeg/i)).not.toBeInTheDocument()
+    expect(
+      within(systemSection).queryByRole('button', {
+        name: /Install instructions/i,
       }),
-    )
-
-    const dialog = await screen.findByRole('dialog')
-    expect(
-      within(dialog).getByRole('heading', {
-        name: /Install ffmpeg and ffprobe/i,
-      }),
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).getByRole('tab', { name: 'Windows' }),
-    ).toHaveAttribute('aria-selected', 'true')
-    expect(
-      within(dialog).getByText('winget install Gyan.FFmpeg'),
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).getByText('ffmpeg -version && ffprobe -version'),
-    ).toBeInTheDocument()
-
-    const [copyBtn] = within(dialog).getAllByRole('button', {
-      name: 'Copy command',
-    })
-    if (!copyBtn) {
-      throw new Error('Expected a copy command button')
-    }
-    fireEvent.click(copyBtn)
-    expect(writeTextMock).toHaveBeenCalledWith('winget install Gyan.FFmpeg')
-
-    fireEvent.click(within(dialog).getByRole('tab', { name: 'macOS' }))
-    expect(
-      await within(dialog).findByText('brew install ffmpeg'),
-    ).toBeInTheDocument()
+    ).not.toBeInTheDocument()
   })
 
   it('displays CUDA Processing Unit status without warnings', async () => {

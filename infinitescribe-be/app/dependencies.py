@@ -7,10 +7,10 @@ from app.core.config import Settings
 from app.services.media import (
     ComputeDeviceProbe,
     CTranslate2ComputeDeviceProbe,
-    FfprobeMediaProbe,
     LocalModelCacheInspector,
     MediaProbe,
     ModelCacheInspector,
+    PyAvMediaProbe,
 )
 from app.services.worker import TranscriptionWorker
 
@@ -22,8 +22,8 @@ def get_app_settings(request: Request) -> Settings:
 
 
 def get_media_probe() -> MediaProbe:
-    """Return the default ffprobe-backed MediaProbe."""
-    return FfprobeMediaProbe()
+    """Return the default PyAV-backed MediaProbe."""
+    return PyAvMediaProbe()
 
 
 def get_model_cache_inspector(request: Request) -> ModelCacheInspector:

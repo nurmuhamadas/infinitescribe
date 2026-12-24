@@ -34,7 +34,6 @@ from app.schemas.system import TranscriptionModel
 from app.services.export import build_export_payload
 from app.services.file_events import FileEventBroker, build_file_status_event
 from app.services.files import (
-    FfmpegUnavailableError,
     FileNotCompletedError,
     FileNotFailedError,
     FileNotFoundError,
@@ -181,11 +180,6 @@ async def upload_file_endpoint(
     ) as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=str(exc),
-        ) from exc
-    except FfmpegUnavailableError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
 

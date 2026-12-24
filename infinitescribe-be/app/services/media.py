@@ -1,11 +1,12 @@
 import math
 import os
 import shutil
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+
+import av
 
 from app.schemas.system import ComputeDevice, TranscriptionModel
 
@@ -15,11 +16,7 @@ class InvalidMediaError(ValueError):
 
 
 class MediaProbe(Protocol):
-    """Boundary seam for checking ffmpeg availability and probing media duration."""
-
-    def is_ffmpeg_available(self) -> bool:
-        """Return whether ffmpeg and ffprobe are available on the host."""
-        ...
+    """Boundary seam for probing media duration."""
 
     def probe_duration(self, path: Path) -> float:
         """Return the media duration in seconds, or raise InvalidMediaError."""
@@ -39,43 +36,34 @@ class ModelCacheInspector(Protocol):
         ...
 
 
-class FfprobeMediaProbe:
-    """MediaProbe implementation backed by the local ffmpeg/ffprobe binaries."""
-
-    def is_ffmpeg_available(self) -> bool:
-        return shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
+class PyAvMediaProbe:
+    """MediaProbe implementation backed by bundled PyAV."""
 
     def probe_duration(self, path: Path) -> float:
-        ffprobe_bin = shutil.which("ffprobe")
-        if ffprobe_bin is None:
-            msg = "ffprobe is not available"
-            raise InvalidMediaError(msg)
+        try:
+            with av.open(str(path)) as container:
+                has_media_streams = bool(container.streams.audio or container.streams.video)
+                duration: float | None = None
+                if has_media_streams:
+                    if container.duration is not None:
+                        duration = float(container.duration) / av.time_base
+                    else:
+                        for stream in (*container.streams.audio, *container.streams.video):
+                            if stream.duration is not None and stream.time_base is not None:
+                                candidate = float(stream.duration * stream.time_base)
+                                if duration is None or candidate > duration:
+                                    duration = candidate
+        except (av.FFmpegError, OSError, ValueError) as exc:
+            msg = "Uploaded file is not a valid audio or video recording"
+            raise InvalidMediaError(msg) from exc
 
-        result = subprocess.run(  # noqa: S603 - fixed binary and argument list, no shell
-            [
-                ffprobe_bin,
-                "-v",
-                "error",
-                "-show_entries",
-                "format=duration",
-                "-of",
-                "default=noprint_wrappers=1:nokey=1",
-                str(path),
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode != 0:
+        if not has_media_streams:
             msg = "Uploaded file is not a valid audio or video recording"
             raise InvalidMediaError(msg)
 
-        raw_duration = result.stdout.strip()
-        try:
-            duration = float(raw_duration)
-        except ValueError as exc:
+        if duration is None:
             msg = "Could not determine media duration"
-            raise InvalidMediaError(msg) from exc
+            raise InvalidMediaError(msg)
 
         if not math.isfinite(duration) or duration <= 0:
             msg = "Media duration must be positive"

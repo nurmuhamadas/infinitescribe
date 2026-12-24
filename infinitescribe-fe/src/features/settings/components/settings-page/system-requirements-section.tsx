@@ -2,13 +2,10 @@ import { useState } from 'react'
 import {
   CheckCircleIcon,
   CpuIcon,
-  FilmStripIcon,
   FolderSimpleIcon,
   HardDrivesIcon,
   PlugsConnectedIcon,
-  TerminalWindowIcon,
   UploadSimpleIcon,
-  WarningCircleIcon,
   WrenchIcon,
 } from '@phosphor-icons/react'
 
@@ -23,7 +20,6 @@ import {
 } from '@/features/files'
 import { useHealth } from '@/features/health'
 
-import { FfmpegInstallDialog } from '../ffmpeg-install-dialog'
 import { ProcessingUnitTroubleshootDialog } from '../processing-unit-troubleshoot-dialog'
 
 const HEALTHY_BADGE_CLASS_NAME =
@@ -41,7 +37,6 @@ const formatProcessingUnitLabel = (
 }
 
 export function SystemRequirementsSection() {
-  const [isFfmpegDialogOpen, setIsFfmpegDialogOpen] = useState(false)
   const [isTroubleshootDialogOpen, setIsTroubleshootDialogOpen] =
     useState(false)
   const { data, isPending, isError, isFetching, refetch } =
@@ -94,57 +89,6 @@ export function SystemRequirementsSection() {
             </div>
           ) : (
             <>
-              {/* ffmpeg / ffprobe */}
-              <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <FilmStripIcon
-                      className="size-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <span className="text-sm font-medium text-foreground">
-                      ffmpeg / ffprobe
-                    </span>
-                    {isPending ? (
-                      <Skeleton className="h-5 w-20 rounded-full" />
-                    ) : data.ffmpeg_available ? (
-                      <Badge
-                        variant="secondary"
-                        className={HEALTHY_BADGE_CLASS_NAME}
-                      >
-                        <CheckCircleIcon weight="fill" aria-hidden="true" />
-                        Available
-                      </Badge>
-                    ) : (
-                      <Badge variant="destructive">
-                        <WarningCircleIcon weight="fill" aria-hidden="true" />
-                        Missing
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Required on the backend host to validate and decode audio
-                    and video recordings.
-                  </p>
-                </div>
-
-                <Button
-                  type="button"
-                  variant={data?.ffmpeg_available ? 'ghost' : 'outline'}
-                  size="sm"
-                  onClick={() => {
-                    setIsFfmpegDialogOpen(true)
-                  }}
-                  className="w-fit shrink-0"
-                >
-                  <TerminalWindowIcon
-                    data-icon="inline-start"
-                    aria-hidden="true"
-                  />
-                  Install instructions
-                </Button>
-              </div>
-
               {/* Processing Unit */}
               <div className="flex flex-col gap-3 px-5 py-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -278,10 +222,6 @@ export function SystemRequirementsSection() {
         </div>
       </div>
 
-      <FfmpegInstallDialog
-        open={isFfmpegDialogOpen}
-        onOpenChange={setIsFfmpegDialogOpen}
-      />
       <ProcessingUnitTroubleshootDialog
         open={isTroubleshootDialogOpen}
         onOpenChange={setIsTroubleshootDialogOpen}

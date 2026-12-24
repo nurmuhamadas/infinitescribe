@@ -32,17 +32,12 @@ class StubMediaProbe:
     def __init__(
         self,
         *,
-        ffmpeg_available: bool = True,
         duration_seconds: float = 42.5,
         invalid_media: bool = False,
     ) -> None:
-        self._ffmpeg_available = ffmpeg_available
         self._duration_seconds = duration_seconds
         self._invalid_media = invalid_media
         self.probed_paths: list[Path] = []
-
-    def is_ffmpeg_available(self) -> bool:
-        return self._ffmpeg_available
 
     def probe_duration(self, path: Path) -> float:
         self.probed_paths.append(path)
@@ -328,7 +323,7 @@ async def test_upload_rejects_unsupported_format_oversized_invalid_media_and_una
         )
     assert oversized.status_code == 413
 
-    # 3. Invalid media rejected by ffprobe (must clean up written file)
+    # 3. Invalid media rejected by media probe (must clean up written file)
     invalid_probe_app = _build_files_app(
         database_settings,
         db_engine,
@@ -356,24 +351,6 @@ async def test_upload_rejects_unsupported_format_oversized_invalid_media_and_una
             files={"file": ("audio.flac", b"flac-bytes", "audio/flac")},
         )
     assert unavailable_model.status_code == 422
-
-    # 5. Missing ffmpeg
-    no_ffmpeg_app = _build_files_app(
-        database_settings,
-        db_engine,
-        storage_dir=storage_dir,
-        media_probe=StubMediaProbe(ffmpeg_available=False),
-    )
-    async with AsyncClient(
-        transport=ASGITransport(app=no_ffmpeg_app),
-        base_url="http://testserver",
-    ) as client:
-        no_ffmpeg = await client.post(
-            f"{PROJECTS_PATH}/{project.id}/files",
-            data={"language": "en", "model_name": "base"},
-            files={"file": ("audio.m4a", b"m4a-bytes", "audio/mp4")},
-        )
-    assert no_ffmpeg.status_code == 503
 
     # Verify no stray files remain on disk
     assert not storage_dir.exists() or list(storage_dir.iterdir()) == []

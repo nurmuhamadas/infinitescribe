@@ -53,41 +53,23 @@ const buildInitialFormValues = (
 })
 
 const getPrerequisiteDescription = (
-  ffmpegAvailable: boolean,
   hasAvailableModels: boolean,
   onSettingsClick: () => void,
 ): ReactNode => {
+  if (hasAvailableModels) {
+    return null
+  }
   const settingsLink = (
     <Link to="/settings" className="font-medium" onClick={onSettingsClick}>
       Settings
     </Link>
   )
-
-  if (!ffmpegAvailable && !hasAvailableModels) {
-    return (
-      <>
-        ffmpeg is unavailable and no local Transcription Models were found. Open{' '}
-        {settingsLink} to install prerequisites before transcribing.
-      </>
-    )
-  }
-  if (!ffmpegAvailable) {
-    return (
-      <>
-        ffmpeg is unavailable on this host. Open {settingsLink} for installation
-        instructions before transcribing.
-      </>
-    )
-  }
-  if (!hasAvailableModels) {
-    return (
-      <>
-        No local Transcription Models are available. Open {settingsLink} to
-        download a model before transcribing.
-      </>
-    )
-  }
-  return null
+  return (
+    <>
+      No local Transcription Models are available. Open {settingsLink} to
+      download a model before transcribing.
+    </>
+  )
 }
 
 export function UploadFileDialog({
@@ -219,10 +201,9 @@ export function UploadFileDialog({
   const selectedModel = useWatch({ control, name: 'modelName' })
 
   const hasAvailableModels = firstAvailableModel !== null
-  const ffmpegAvailable = capabilities?.ffmpeg_available ?? false
   const prerequisiteWarning =
     capabilities !== undefined
-      ? getPrerequisiteDescription(ffmpegAvailable, hasAvailableModels, () => {
+      ? getPrerequisiteDescription(hasAvailableModels, () => {
           onOpenChange(false)
         })
       : null
@@ -296,7 +277,7 @@ export function UploadFileDialog({
     <InlineAlert
       variant="destructive"
       title="Could not check transcription setup"
-      description="Unable to verify local ffmpeg and Transcription Model availability."
+      description="Unable to verify local Transcription Model availability."
       action={
         <Button
           type="button"

@@ -555,7 +555,18 @@ describe('UploadFileDialog transcription defaults and prerequisite links', () =>
     vi.spyOn(
       fetchCapabilitiesModule,
       'fetchSystemCapabilities',
-    ).mockResolvedValue(createCapabilitiesFixture({ ffmpeg_available: false }))
+    ).mockResolvedValue(
+      createCapabilitiesFixture({
+        models: [
+          { name: 'tiny', available: false },
+          { name: 'base', available: false },
+          { name: 'small', available: false },
+          { name: 'medium', available: false },
+          { name: 'large-v3', available: false },
+          { name: 'large-v3-turbo', available: false },
+        ],
+      }),
+    )
 
     const queryClient = new QueryClient({
       defaultOptions: {

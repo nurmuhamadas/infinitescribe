@@ -7,7 +7,6 @@ export const DEFAULT_MAX_UPLOAD_SIZE_BYTES = 500 * 1024 * 1024
 export const createCapabilitiesFixture = (
   overrides: Partial<SystemCapabilities> = {},
 ): SystemCapabilities => ({
-  ffmpeg_available: true,
   whisper_cache_dir: DEFAULT_WHISPER_CACHE_DIR,
   models: [
     { name: 'tiny', available: false },

@@ -258,30 +258,6 @@ describe('FilesSection', () => {
     expect(largeV3TurboOption).toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('shows a missing-prerequisites warning banner and disables Transcribe when ffmpeg is unavailable', async () => {
-    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue([])
-    vi.spyOn(
-      fetchCapabilitiesModule,
-      'fetchSystemCapabilities',
-    ).mockResolvedValue(createCapabilitiesFixture({ ffmpeg_available: false }))
-
-    renderFilesSection()
-
-    await screen.findByText(/no files yet/i)
-    fireEvent.click(screen.getByRole('button', { name: /upload file/i }))
-
-    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
-    const warning = await within(dialog).findByRole('alert')
-    expect(warning).toHaveTextContent(/ffmpeg/i)
-    expect(
-      within(warning).getByRole('link', { name: /settings/i }),
-    ).toHaveAttribute('href', '/settings')
-
-    expect(
-      within(dialog).getByRole('button', { name: /^transcribe$/i }),
-    ).toBeDisabled()
-  })
-
   it('shows a missing-prerequisites warning banner and disables Transcribe when no models are locally available', async () => {
     vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue([])
     vi.spyOn(
@@ -289,7 +265,6 @@ describe('FilesSection', () => {
       'fetchSystemCapabilities',
     ).mockResolvedValue(
       createCapabilitiesFixture({
-        ffmpeg_available: true,
         models: [
           { name: 'tiny', available: false },
           { name: 'base', available: false },

@@ -41,7 +41,6 @@ export interface ModelCapability {
 export type ComputeDevice = 'cuda' | 'cpu'
 
 export interface SystemCapabilities {
-  ffmpeg_available: boolean
   whisper_cache_dir: string
   models: ModelCapability[]
   compute_device: ComputeDevice

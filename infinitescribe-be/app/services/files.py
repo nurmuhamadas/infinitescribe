@@ -68,10 +68,6 @@ class FileTooLargeError(ValueError):
     """Raised when the uploaded media exceeds the configured size limit."""
 
 
-class FfmpegUnavailableError(RuntimeError):
-    """Raised when ffmpeg/ffprobe is not available on the host."""
-
-
 class ModelUnavailableError(ValueError):
     """Raised when the requested Transcription Model is not locally cached."""
 
@@ -176,10 +172,6 @@ async def create_file(
             "'large-v3' and 'large-v3-turbo'"
         )
         raise IncompatibleLanguageModelError(msg)
-
-    if not await asyncio.to_thread(media_probe.is_ffmpeg_available):
-        msg = "ffmpeg is required to process media uploads"
-        raise FfmpegUnavailableError(msg)
 
     available_models = await asyncio.to_thread(model_inspector.available_models)
     if not available_models.get(model_name, False):
