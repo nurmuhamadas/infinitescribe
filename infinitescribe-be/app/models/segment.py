@@ -3,26 +3,27 @@ from datetime import datetime
 from typing import TypedDict
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
-    DateTime,
     Float,
     ForeignKey,
     Integer,
     Text,
     UniqueConstraint,
     Uuid,
+    false,
     func,
 )
 from sqlalchemy import text as sql_text
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.types import UTCDateTime, generate_uuidv7, utc_now
 
 
 class WordTimestamp(TypedDict):
-    """JSONB shape for word-level timestamps stored on Segment.words."""
+    """JSON shape for word-level timestamps stored on Segment.words."""
 
     word: str
     start: float
@@ -43,7 +44,7 @@ class Segment(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
-        server_default=sql_text("uuidv7()"),
+        default=generate_uuidv7,
     )
     file_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -57,21 +58,25 @@ class Segment(Base):
     is_edited: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
-        server_default=sql_text("false"),
+        default=False,
+        server_default=false(),
     )
     words: Mapped[list[WordTimestamp]] = mapped_column(
-        JSONB,
+        JSON,
         nullable=False,
-        server_default=sql_text("'[]'::jsonb"),
+        default=list,
+        server_default=sql_text("'[]'"),
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         nullable=False,
-        server_default=func.now(),
+        default=utc_now,
+        server_default=func.current_timestamp(),
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         nullable=False,
-        server_default=func.now(),
-        onupdate=func.now(),
+        default=utc_now,
+        server_default=func.current_timestamp(),
+        onupdate=utc_now,
     )

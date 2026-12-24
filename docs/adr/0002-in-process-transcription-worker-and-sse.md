@@ -7,18 +7,18 @@
 
 Transcribing a **File** with `faster-whisper` and decoding media with `ffmpeg`
 are synchronous, CPU/GPU-heavy operations that must not block FastAPI's async
-event loop (see [ADR 0001](./0001-async-sqlalchemy-asyncpg-postgresql-18.md)).
+event loop (see [ADR 0005](./0005-embedded-sqlite-aiosqlite-and-auto-migrations.md)).
 The UI must also show the newly submitted **File** immediately and display live
 transcription progress without interval polling against the backend.
 
 InfiniteScribe is a single-user local application running one FastAPI process and
-PostgreSQL, so operational simplicity and avoiding GPU/CPU out-of-memory errors
-matter more than horizontal worker scaling.
+embedded SQLite, so operational simplicity and avoiding GPU/CPU out-of-memory
+errors matter more than horizontal worker scaling.
 
 ## Decision
 
 Run transcription jobs in an in-process sequential background worker owned by
-FastAPI's `lifespan`, backed by PostgreSQL state, and push live status and
+FastAPI's `lifespan`, backed by SQLite state, and push live status and
 progress updates to clients over Server-Sent Events (SSE).
 
 - On upload, the API stores the media file, inserts the **File** row with
@@ -52,5 +52,5 @@ progress updates to clients over Server-Sent Events (SSE).
   exhaustion at the cost of queueing concurrent uploads.
 - If InfiniteScribe later moves to multi-user or multi-process deployment, the
   in-process queue and SSE fan-out will need to be replaced by a shared broker
-  (such as Redis pub/sub + external workers); keeping job state in PostgreSQL
+  (such as Redis pub/sub + external workers); keeping job state in SQLite
   keeps that seam clean.

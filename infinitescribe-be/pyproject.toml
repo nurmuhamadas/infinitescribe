@@ -5,11 +5,12 @@ description = "InfiniteScribe backend API"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
+    "aiosqlite>=0.20.0",
     "alembic>=1.20.1",
-    "asyncpg>=0.32.0",
     "av<19",
     "fastapi",
     "faster-whisper>=1.2.1",
+    "platformdirs>=4.0.0",
     "pydantic-settings",
     "python-multipart>=0.0.36",
     "sqlalchemy[asyncio]>=2.1.10",
@@ -29,7 +30,7 @@ dev = [
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-markers = ["database: requires the Compose PostgreSQL database"]
+markers = ["database: requires a disposable SQLite database"]
 
 [tool.ruff]
 line-length = 100

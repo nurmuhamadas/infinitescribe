@@ -1,7 +1,5 @@
 import asyncio
 import logging
-import os
-import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +9,7 @@ from fastapi import UploadFile
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.types import generate_uuidv7
 from app.dependencies import register_post_commit
 from app.models.file import File
 from app.models.folder import Folder
@@ -79,18 +78,6 @@ class ModelUnavailableError(ValueError):
 
 class IncompatibleLanguageModelError(ValueError):
     """Raised when the requested language is not supported by the Transcription Model."""
-
-
-def generate_uuidv7() -> UUID:
-    """Generate an RFC 9562 UUIDv7."""
-    timestamp_ms = time.time_ns() // 1_000_000
-    rand_bytes = os.urandom(10)
-    value = (timestamp_ms & 0xFFFFFFFFFFFF) << 80
-    value |= 0x7 << 76
-    value |= (int.from_bytes(rand_bytes[:2], "big") & 0x0FFF) << 64
-    value |= 0x2 << 62
-    value |= int.from_bytes(rand_bytes[2:], "big") & 0x3FFFFFFFFFFFFFFF
-    return UUID(int=value)
 
 
 def _normalize_filename(raw_filename: str | None) -> str:

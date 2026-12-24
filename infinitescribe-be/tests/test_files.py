@@ -76,7 +76,8 @@ def _build_files_app(
     model_inspector: StubModelCacheInspector | None = None,
 ) -> FastAPI:
     settings = Settings(
-        db_name=database_settings.db_name,
+        data_dir=database_settings.data_dir,
+        database_url=database_settings.database_url,
         storage_dir=storage_dir,
         max_upload_size_bytes=max_upload_size_bytes,
     )

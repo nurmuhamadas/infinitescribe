@@ -4,7 +4,6 @@ from datetime import datetime
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
-    DateTime,
     Float,
     ForeignKey,
     Index,
@@ -18,6 +17,9 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.types import UTCDateTime, generate_uuidv7, utc_now
+
+_SQLITE_WS = "' ' || char(9) || char(10) || char(11) || char(12) || char(13)"
 
 
 class File(Base):
@@ -26,11 +28,11 @@ class File(Base):
     __tablename__ = "files"
     __table_args__ = (
         CheckConstraint(
-            r"name = btrim(name, E' \t\n\r\f\v') AND char_length(name) BETWEEN 1 AND 255",
+            f"name = trim(name, {_SQLITE_WS}) AND length(name) BETWEEN 1 AND 255",
             name="ck_files_name",
         ),
         CheckConstraint(
-            "char_length(btrim(language)) > 0",
+            f"length(trim(language, {_SQLITE_WS})) > 0",
             name="ck_files_language",
         ),
         CheckConstraint(
@@ -54,7 +56,7 @@ class File(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
-        server_default=text("uuidv7()"),
+        default=generate_uuidv7,
     )
     project_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -78,15 +80,17 @@ class File(Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         nullable=False,
-        server_default=func.now(),
+        default=utc_now,
+        server_default=func.current_timestamp(),
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         nullable=False,
-        server_default=func.now(),
-        onupdate=func.now(),
+        default=utc_now,
+        server_default=func.current_timestamp(),
+        onupdate=utc_now,
     )
 
 

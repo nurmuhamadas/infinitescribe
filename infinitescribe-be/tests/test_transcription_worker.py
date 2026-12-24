@@ -65,7 +65,11 @@ def _build_worker_app(
     runner: FakeTranscriptionRunner,
     duration_seconds: float = 10.0,
 ) -> FastAPI:
-    settings = Settings(db_name=database_settings.db_name, storage_dir=storage_dir)
+    settings = Settings(
+        data_dir=database_settings.data_dir,
+        database_url=database_settings.database_url,
+        storage_dir=storage_dir,
+    )
     app = create_app(settings, transcription_runner=runner)
     app.state.session_factory = async_sessionmaker(db_engine)
     app.dependency_overrides[get_media_probe] = lambda: StubMediaProbe(

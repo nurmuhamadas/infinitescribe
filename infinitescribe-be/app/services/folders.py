@@ -10,7 +10,6 @@ from app.models.project import Project
 from app.services.files import DeletedFileRef
 
 MAX_FOLDER_DEPTH = 3
-_PG_UNIQUE_VIOLATION = "23505"
 
 
 class ProjectNotFoundError(Exception):
@@ -72,8 +71,10 @@ def _is_unique_violation(exc: IntegrityError) -> bool:
     orig = exc.orig
     if orig is None:
         return False
-    sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
-    return sqlstate == _PG_UNIQUE_VIOLATION
+    error_name = getattr(orig, "sqlite_errorname", None)
+    if error_name == "SQLITE_CONSTRAINT_UNIQUE":
+        return True
+    return "UNIQUE constraint failed" in str(orig)
 
 
 async def create_folder(
