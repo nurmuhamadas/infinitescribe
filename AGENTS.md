@@ -2,12 +2,11 @@
 
 ### Issue tracker
 
-Issues live in `nurmuhamadas/infinitescribe` GitHub Issues. Always run `gh` with `BypassSandbox: true` and `--json ...` (plain `gh issue view` fails on the Projects-classic deprecation). See `docs/agents/issue-tracker.md`.
+Issues live in `nurmuhamadas/infinitescribe` GitHub Issues. Always pass `--json ...` to `gh` (plain `gh issue view` fails on the Projects-classic deprecation). See `docs/agents/issue-tracker.md`.
 
-### Sandbox & search
+### Search
 
-- **Needs `BypassSandbox: true`**: `gh`, `docker compose`, `uv run pytest` (connects to PostgreSQL on `127.0.0.1:5432`), `git` writes, `pnpm install`/`add`/`remove` (uses the global store; sandboxed runs create a local `.pnpm-store/`), `npx`, and `run_command` calls targeting sibling worktrees (`../InfiniteScribe-*`).
-- **Search**: Use `graphify` first for codebase/symbol lookups (`.agents/rules/graphify.md`); use `rg` only for raw text when `graphify` does not cover it.
+Use `graphify` first for codebase/symbol lookups (`.agents/rules/graphify.md`); use `rg` only for raw text when `graphify` does not cover it.
 
 ### Triage labels
 
