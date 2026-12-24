@@ -1,5 +1,4 @@
 import argparse
-import os
 import threading
 import webbrowser
 from collections.abc import Sequence
@@ -10,16 +9,16 @@ import uvicorn
 from app.core.config import Settings, get_settings
 from app.main import create_app
 
-DEFAULT_HOST = "127.0.0.1"
-DEFAULT_PORT = 8000
 BROWSER_OPEN_DELAY_SECONDS = 0.75
 
 
-def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse CLI arguments with INFINITESCRIBE_* environment variable defaults."""
-    env_host = os.environ.get("INFINITESCRIBE_HOST", DEFAULT_HOST)
-    env_port = int(os.environ.get("INFINITESCRIBE_PORT", str(DEFAULT_PORT)))
-    env_data_dir = os.environ.get("INFINITESCRIBE_DATA_DIR")
+def parse_args(
+    argv: Sequence[str] | None = None,
+    *,
+    settings: Settings | None = None,
+) -> argparse.Namespace:
+    """Parse CLI arguments with Settings (INFINITESCRIBE_* / .env) defaults."""
+    resolved = settings or get_settings()
 
     parser = argparse.ArgumentParser(
         prog="infinitescribe",
@@ -27,13 +26,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--host",
-        default=env_host,
+        default=resolved.host,
         help="Host interface to bind (default: %(default)s, env: INFINITESCRIBE_HOST).",
     )
     parser.add_argument(
         "--port",
         type=int,
-        default=env_port,
+        default=resolved.port,
         help="Port to listen on (default: %(default)s, env: INFINITESCRIBE_PORT).",
     )
     parser.add_argument(
@@ -44,7 +43,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path(env_data_dir) if env_data_dir else None,
+        default=None,
         help="Directory for SQLite database and uploaded files (env: INFINITESCRIBE_DATA_DIR).",
     )
     return parser.parse_args(argv)
@@ -57,9 +56,10 @@ def _browser_url(host: str, port: int) -> str:
 
 def main(argv: Sequence[str] | None = None) -> None:
     """Launch the InfiniteScribe ASGI server."""
-    args = parse_args(argv)
+    base_settings = Settings()
+    args = parse_args(argv, settings=base_settings)
 
-    settings = Settings(data_dir=args.data_dir) if args.data_dir is not None else get_settings()
+    settings = Settings(data_dir=args.data_dir) if args.data_dir is not None else base_settings
     application = create_app(settings)
 
     timer: threading.Timer | None = None

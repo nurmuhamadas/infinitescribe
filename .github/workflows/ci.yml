@@ -78,3 +78,73 @@ jobs:
       - run: uv run mypy
 
       - run: uv run pytest
+
+  packaging:
+    name: Packaging smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: infinitescribe-fe/.nvmrc
+          cache: pnpm
+          cache-dependency-path: infinitescribe-fe/pnpm-lock.yaml
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: infinitescribe-be/uv.lock
+
+      - name: Build frontend SPA
+        working-directory: infinitescribe-fe
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Build sdist and wheel
+        working-directory: infinitescribe-be
+        run: uv build --clear
+
+      - name: Verify bundled SPA in sdist and wheel
+        working-directory: infinitescribe-be
+        run: |
+          python3 -c "
+          import glob, tarfile, zipfile
+          sdist = glob.glob('dist/*.tar.gz')[0]
+          wheel = glob.glob('dist/*.whl')[0]
+          with tarfile.open(sdist) as tf:
+              assert any(n.endswith('app/static/index.html') for n in tf.getnames()), (
+                  f'Missing app/static/index.html in {sdist}'
+              )
+          with zipfile.ZipFile(wheel) as zf:
+              assert 'app/static/index.html' in zf.namelist(), (
+                  f'Missing app/static/index.html in {wheel}'
+              )
+          "
+
+      - name: Smoke test installed wheel from outside repo
+        run: |
+          WHEEL="$(pwd)/infinitescribe-be/dist/$(ls infinitescribe-be/dist | grep '\.whl$' | head -n 1)"
+          TMPDIR="$(mktemp -d)"
+          trap 'rm -rf "$TMPDIR"' EXIT
+          cd "$TMPDIR"
+          uvx --python 3.12 --from "$WHEEL" infinitescribe --help
+          uv run --no-project --python 3.12 --with "$WHEEL" python -c "
+          import asyncio
+          from pathlib import Path
+          from app.core.config import Settings
+          from app.main import create_app
+
+          async def check():
+              s = Settings(data_dir=Path('$TMPDIR/data'))
+              app = create_app(s)
+              async with app.router.lifespan_context(app):
+                  assert s.data_dir.joinpath('infinitescribe.db').is_file()
+
+          asyncio.run(check())
+          "
