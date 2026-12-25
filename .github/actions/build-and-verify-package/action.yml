@@ -37,7 +37,8 @@ runs:
       run: |
         python3 -c "
         import glob, pathlib, tarfile, zipfile
-        root_readme = pathlib.Path('../README.md').read_text(encoding='utf-8').strip()
+        root_readme = pathlib.Path('../README.md').read_text(encoding='utf-8')
+        expected_prefix = root_readme.split('\n## Advanced Configuration\n', 1)[0].strip()
         root_license = pathlib.Path('../LICENSE').read_text(encoding='utf-8')
 
         def assert_dist_metadata(raw: str, label: str) -> None:
@@ -48,8 +49,18 @@ runs:
             assert 'Description-Content-Type: text/markdown' in headers, (
                 f'Missing Description-Content-Type in {label}'
             )
-            assert body.strip() == root_readme, (
-                f'README body in {label} does not match repository root README.md'
+            body_stripped = body.strip()
+            assert body_stripped.startswith(expected_prefix), (
+                f'README body in {label} does not start with root README intro through Tech Stack'
+            )
+            assert '## Advanced Configuration' not in body_stripped, (
+                f'Unexpected Advanced Configuration section in {label}'
+            )
+            assert '## Development' not in body_stripped, (
+                f'Unexpected Development section in {label}'
+            )
+            assert 'https://infinitescribe.nurmuhamadas.dev/docs/' in body_stripped, (
+                f'Missing documentation link in {label}'
             )
 
         sdist = glob.glob('dist/*.tar.gz')[0]

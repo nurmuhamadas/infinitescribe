@@ -6,6 +6,32 @@ from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 from hatchling.metadata.plugin.interface import MetadataHookInterface
 
 STAGED_README = "PYPI_README.md"
+_PYPI_CUTOFF_MARKER = "\n## Advanced Configuration\n"
+_PYPI_FOOTER = """
+## Configuration & Documentation
+
+For advanced configuration (environment variables, custom data/model directories,
+Docker, and CUDA GPU setup), see the
+[documentation](https://infinitescribe.nurmuhamadas.dev/docs/).
+
+For development setup, contributing guidelines, security reporting, and source
+code, visit the
+[GitHub repository](https://github.com/nurmuhamadas/infinitescribe).
+
+## License
+
+Licensed under the
+[GNU Affero General Public License v3.0](https://github.com/nurmuhamadas/infinitescribe/blob/main/LICENSE)
+(`AGPL-3.0-only`).
+"""
+
+
+def _build_pypi_readme(raw_readme: str) -> str:
+    """Return the user-facing PyPI README derived from the repository root README."""
+    if _PYPI_CUTOFF_MARKER not in raw_readme:
+        return raw_readme
+    prefix = raw_readme.split(_PYPI_CUTOFF_MARKER, 1)[0].rstrip()
+    return f"{prefix}\n{_PYPI_FOOTER}"
 
 
 class RootReadmeMetadataHook(MetadataHookInterface):
@@ -24,7 +50,10 @@ class RootReadmeMetadataHook(MetadataHookInterface):
         else:
             msg = f"Distribution README not found at {repo_readme} or {staged_readme}."
             raise FileNotFoundError(msg)
-        metadata["readme"] = {"content-type": "text/markdown", "text": text}
+        metadata["readme"] = {
+            "content-type": "text/markdown",
+            "text": _build_pypi_readme(text),
+        }
 
 
 class PackageBuildHook(BuildHookInterface):
