@@ -240,7 +240,7 @@ infinitescribe/
 ├── CONTRIBUTING.md       # How to contribute
 ├── CODE_OF_CONDUCT.md    # Community standards
 ├── SECURITY.md           # Private vulnerability reporting
-└── LICENSE               # MIT License
+└── LICENSE               # GNU AGPL v3.0 (AGPL-3.0-only)
 ```
 
 ## Contributing
@@ -273,4 +273,13 @@ Please do not report security vulnerabilities in public issues. See
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Licensed under the [GNU Affero General Public License v3.0](LICENSE)
+(`AGPL-3.0-only`).
+
+- **Commercial licensing:** If you want to embed, distribute, or host
+  InfiniteScribe without AGPL-3.0 source-disclosure obligations, open an issue
+  or reach out to the maintainer on GitHub to request a separate commercial
+  license.
+- **Trademarks:** The InfiniteScribe name and logo are not covered by the
+  AGPL-3.0 code license. Forks and derivative distributions must use a different
+  name and logo.

@@ -63,7 +63,7 @@ describe('seo helpers', () => {
     assert.equal(app?.url, 'https://infinitescribe.nurmuhamadas.dev/')
     assert.equal(app?.applicationCategory, 'MultimediaApplication')
     assert.equal(app?.operatingSystem, 'Linux, macOS, Windows')
-    assert.equal(app?.license, 'https://opensource.org/licenses/MIT')
+    assert.equal(app?.license, 'https://opensource.org/licenses/AGPL-3.0')
     assert.equal(
       app?.image,
       'https://infinitescribe.nurmuhamadas.dev/og-image.png',

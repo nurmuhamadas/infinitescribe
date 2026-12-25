@@ -2,7 +2,7 @@
 name = "infinitescribe"
 version = "0.1.0"
 description = "InfiniteScribe backend API"
-license = "MIT"
+license = "AGPL-3.0-only"
 requires-python = ">=3.12,<3.15"
 dependencies = [
     "aiosqlite>=0.20.0",

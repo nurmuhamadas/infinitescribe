@@ -71,7 +71,7 @@ export function buildLandingJsonLd(): JsonLdNode[] {
       image: OG_IMAGE_URL,
       applicationCategory: 'MultimediaApplication',
       operatingSystem: 'Linux, macOS, Windows',
-      license: 'https://opensource.org/licenses/MIT',
+      license: 'https://opensource.org/licenses/AGPL-3.0',
       isAccessibleForFree: true,
       codeRepository: GITHUB_URL,
       offers: {

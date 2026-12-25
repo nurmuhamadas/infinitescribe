@@ -16,7 +16,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: 'open-source-license',
     question: 'Is InfiniteScribe free and open source?',
     answer:
-      'Yes. InfiniteScribe is free to self-host and released under the permissive MIT License with no usage limits, per-minute billing, or paid tiers. You can inspect, modify, and run the full source code from the GitHub repository.',
+      'Yes. InfiniteScribe is free to self-host and released under the GNU Affero General Public License v3.0 (AGPL-3.0-only) with no usage limits, per-minute billing, or paid tiers. You can inspect, modify, and run the full source code from the GitHub repository.',
   },
   {
     id: 'models-and-languages',

@@ -22,9 +22,9 @@ export function FeatureShowcase() {
               Everything below works with the network unplugged.
             </h2>
             <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">
-              InfiniteScribe is free and open source under the MIT license. It
-              runs in your browser and on your own machine, from the first
-              upload to the last exported subtitle.
+              InfiniteScribe is free and open source under the AGPL-3.0-only
+              license. It runs in your browser and on your own machine, from the
+              first upload to the last exported subtitle.
             </p>
           </div>
 

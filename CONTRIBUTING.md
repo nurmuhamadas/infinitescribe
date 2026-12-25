@@ -101,6 +101,15 @@ site smoke tests.
    `Closes #123`).
 3. Make sure all CI checks pass and be ready to address review feedback.
 
+## Contributor License Grant
+
+By submitting a pull request or other contribution to this repository, you agree
+that your contribution is licensed under the repository's
+[`AGPL-3.0-only`](LICENSE) license, and you grant the project maintainer a
+perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to
+redistribute, relicense, or dual-license your contribution (including under a
+separate commercial license).
+
 ## AI-Assisted Contributions
 
 If you use an AI coding agent while working on InfiniteScribe, please point it to
