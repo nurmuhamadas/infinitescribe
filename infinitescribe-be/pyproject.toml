@@ -18,18 +18,18 @@ dependencies = [
 ]
 
 [project.scripts]
-infinitescribe = "app.cli:main"
+infinitescribe = "infinitescribe.cli:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
-artifacts = ["app/static/**"]
+artifacts = ["infinitescribe/static/**"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["app"]
-artifacts = ["app/static/**"]
+packages = ["infinitescribe"]
+artifacts = ["infinitescribe/static/**"]
 
 [tool.hatch.build.hooks.custom]
 path = "hatch_build.py"
@@ -52,7 +52,7 @@ markers = ["database: requires a disposable SQLite database"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["app", "tests"]
+src = ["infinitescribe", "tests"]
 
 [tool.ruff.lint]
 select = [
@@ -76,10 +76,10 @@ select = [
 "tests/**" = ["S101"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app"]
+known-first-party = ["infinitescribe"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["app", "tests"]
+files = ["infinitescribe", "tests"]
 plugins = ["pydantic.mypy"]

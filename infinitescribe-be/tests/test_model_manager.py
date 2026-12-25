@@ -10,18 +10,22 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core.config import Settings
-from app.dependencies import get_compute_device_probe
-from app.main import create_app
-from app.schemas.file import FileLanguage
-from app.schemas.system import MODEL_ESTIMATED_SIZES_BYTES, ComputeDevice, TranscriptionModel
-from app.services.media import ComputeDeviceStatus
-from app.services.model_manager import (
+from infinitescribe.core.config import Settings
+from infinitescribe.dependencies import get_compute_device_probe
+from infinitescribe.main import create_app
+from infinitescribe.schemas.file import FileLanguage
+from infinitescribe.schemas.system import (
+    MODEL_ESTIMATED_SIZES_BYTES,
+    ComputeDevice,
+    TranscriptionModel,
+)
+from infinitescribe.services.media import ComputeDeviceStatus
+from infinitescribe.services.model_manager import (
     HuggingFaceModelDownloader,
     ModelDownloadCancelledError,
     ProgressCallback,
 )
-from app.services.transcription import TranscribedSegment, TranscribedWord
+from infinitescribe.services.transcription import TranscribedSegment, TranscribedWord
 from tests.test_file_events import AsgiSseStream, _open_sse_stream
 from tests.test_transcription_worker import (
     FakeTranscriptionRunner,

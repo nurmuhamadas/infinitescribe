@@ -7,8 +7,8 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 
-from app import cli
-from app.core.config import Settings
+from infinitescribe import cli
+from infinitescribe.core.config import Settings
 
 
 class _FakeTimer:

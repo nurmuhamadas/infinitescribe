@@ -11,15 +11,15 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.config import Settings
-from app.dependencies import get_media_probe, get_model_cache_inspector
-from app.main import create_app
-from app.models.file import File
-from app.models.folder import Folder
-from app.models.project import Project
-from app.models.segment import Segment
-from app.schemas.system import TranscriptionModel
-from app.services.media import InvalidMediaError
+from infinitescribe.core.config import Settings
+from infinitescribe.dependencies import get_media_probe, get_model_cache_inspector
+from infinitescribe.main import create_app
+from infinitescribe.models.file import File
+from infinitescribe.models.folder import Folder
+from infinitescribe.models.project import Project
+from infinitescribe.models.segment import Segment
+from infinitescribe.schemas.system import TranscriptionModel
+from infinitescribe.services.media import InvalidMediaError
 
 pytestmark = pytest.mark.database
 

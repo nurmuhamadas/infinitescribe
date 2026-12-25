@@ -9,12 +9,16 @@ from pathlib import Path
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from app.core.config import Settings
-from app.dependencies import get_compute_device_probe, get_media_probe
-from app.main import create_app
-from app.schemas.file import FileLanguage
-from app.schemas.system import MODEL_ESTIMATED_SIZES_BYTES, ComputeDevice, TranscriptionModel
-from app.services.media import (
+from infinitescribe.core.config import Settings
+from infinitescribe.dependencies import get_compute_device_probe, get_media_probe
+from infinitescribe.main import create_app
+from infinitescribe.schemas.file import FileLanguage
+from infinitescribe.schemas.system import (
+    MODEL_ESTIMATED_SIZES_BYTES,
+    ComputeDevice,
+    TranscriptionModel,
+)
+from infinitescribe.services.media import (
     ComputeDeviceProbe,
     ComputeDeviceStatus,
     CTranslate2ComputeDeviceProbe,
@@ -22,7 +26,7 @@ from app.services.media import (
     MediaProbe,
     PyAvMediaProbe,
 )
-from app.services.transcription import FasterWhisperTranscriptionRunner
+from infinitescribe.services.transcription import FasterWhisperTranscriptionRunner
 
 
 class FakeMediaProbe:

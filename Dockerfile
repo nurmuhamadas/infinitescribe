@@ -21,7 +21,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
     INFINITESCRIBE_DATA_DIR=/data \
-    INFINITESCRIBE_STATIC_DIR=/app/app/static \
+    INFINITESCRIBE_STATIC_DIR=/app/infinitescribe/static \
     INFINITESCRIBE_HOST=0.0.0.0 \
     INFINITESCRIBE_PORT=8000 \
     PATH="/app/.venv/bin:$PATH"
@@ -30,10 +30,10 @@ WORKDIR /app
 
 # Copy backend source and metadata
 COPY infinitescribe-be/pyproject.toml infinitescribe-be/uv.lock infinitescribe-be/hatch_build.py infinitescribe-be/alembic.ini ./
-COPY infinitescribe-be/app ./app
+COPY infinitescribe-be/infinitescribe ./infinitescribe
 
 # Copy built frontend SPA into the location expected by the backend and wheel config
-COPY --from=frontend-builder /src/infinitescribe-fe/dist /app/app/static
+COPY --from=frontend-builder /src/infinitescribe-fe/dist /app/infinitescribe/static
 
 RUN uv sync --frozen --no-dev && mkdir -p /data
 

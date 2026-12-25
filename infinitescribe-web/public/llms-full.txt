@@ -98,7 +98,7 @@ Persists SQLite data and uploaded **Files** in `/data` on port `8000`.
 
 ### Contributor development setup
 
-- Backend (`infinitescribe-be/`): `uv sync && uv run uvicorn app.main:app --reload` (checks: `make check`, using disposable temporary SQLite files).
+- Backend (`infinitescribe-be/`): `uv sync && uv run uvicorn infinitescribe.main:app --reload` (checks: `make check`, using disposable temporary SQLite files).
 - Frontend (`infinitescribe-fe/`): `nvm use && pnpm install && pnpm dev` (checks: `pnpm check`).
 - Website & Docs (`infinitescribe-web/`): `pnpm install && pnpm dev` (checks: `pnpm check`).
 

@@ -93,7 +93,7 @@ Settings load from `INFINITESCRIBE_*` environment variables and an optional
 | `INFINITESCRIBE_AUTO_MIGRATE`          | `true`                                             | Run `alembic upgrade head` automatically on server startup |
 | `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | `524288000` (500 MB)                               | Maximum allowed upload size per **File** in bytes          |
 | `INFINITESCRIBE_WHISPER_CACHE_DIR`     | `~/.cache/huggingface/hub`                         | Custom local cache location for **Transcription Models**   |
-| `INFINITESCRIBE_STATIC_DIR`            | Bundled `app/static/` (when present)               | Custom location for a built frontend SPA                   |
+| `INFINITESCRIBE_STATIC_DIR`            | Bundled `infinitescribe/static/` (when present)    | Custom location for a built frontend SPA                   |
 | `INFINITESCRIBE_HOST`                  | `127.0.0.1`                                        | Default host interface to bind                             |
 | `INFINITESCRIBE_PORT`                  | `8000`                                             | Default port to listen on                                  |
 
@@ -174,7 +174,7 @@ Terminal 1 (`infinitescribe-be/`):
 ```bash
 cd infinitescribe-be
 uv sync
-uv run uvicorn app.main:app --reload
+uv run uvicorn infinitescribe.main:app --reload
 ```
 
 Terminal 2 (`infinitescribe-fe/`):

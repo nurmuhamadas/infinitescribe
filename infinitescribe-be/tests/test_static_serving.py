@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from app.core.config import Settings
-from app.main import create_app
+from infinitescribe.core.config import Settings
+from infinitescribe.main import create_app
 
 
 def _make_static_dir(base: Path) -> Path:
@@ -21,7 +21,7 @@ async def test_api_only_mode_when_no_static_dir_exists(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("app.main.BUNDLED_STATIC_DIR", tmp_path / "missing-bundled")
+    monkeypatch.setattr("infinitescribe.main.BUNDLED_STATIC_DIR", tmp_path / "missing-bundled")
     settings = Settings(data_dir=tmp_path / "data")
     app = create_app(settings)
     transport = ASGITransport(app=app)
@@ -93,7 +93,7 @@ async def test_bundled_static_dir_is_used_when_env_override_is_unset(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     bundled = _make_static_dir(tmp_path)
-    monkeypatch.setattr("app.main.BUNDLED_STATIC_DIR", bundled)
+    monkeypatch.setattr("infinitescribe.main.BUNDLED_STATIC_DIR", bundled)
     settings = Settings(data_dir=tmp_path / "data")
     app = create_app(settings)
     transport = ASGITransport(app=app)

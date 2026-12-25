@@ -11,10 +11,10 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core.config import Settings
-from app.schemas.file import FileLanguage
-from app.schemas.system import TranscriptionModel
-from app.services.transcription import TranscribedSegment, TranscribedWord
+from infinitescribe.core.config import Settings
+from infinitescribe.schemas.file import FileLanguage
+from infinitescribe.schemas.system import TranscriptionModel
+from infinitescribe.services.transcription import TranscribedSegment, TranscribedWord
 from tests.test_transcription_worker import (
     FakeTranscriptionRunner,
     _build_worker_app,

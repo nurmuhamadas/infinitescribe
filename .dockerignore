@@ -11,7 +11,7 @@ infinitescribe-be/.venv
 infinitescribe-be/.env
 infinitescribe-be/dist
 infinitescribe-be/storage
-infinitescribe-be/app/static
+infinitescribe-be/infinitescribe/static
 infinitescribe-be/.pytest_cache
 infinitescribe-be/.mypy_cache
 infinitescribe-be/.ruff_cache
