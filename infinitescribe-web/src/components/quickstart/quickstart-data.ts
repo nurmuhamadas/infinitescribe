@@ -59,10 +59,10 @@ export const QUICKSTART_BADGES: readonly QuickstartBadge[] = [
       '100 supported transcription languages via faster-whisper (including English, Indonesian, Spanish, Japanese, and Arabic)',
   },
   {
-    id: 'license-mit',
+    id: 'license-agpl',
     kind: 'license',
     label: 'Open Source',
-    code: 'MIT',
-    detail: 'Permissive MIT License',
+    code: 'AGPL-3.0',
+    detail: 'Copyleft AGPL-3.0-only License',
   },
 ]

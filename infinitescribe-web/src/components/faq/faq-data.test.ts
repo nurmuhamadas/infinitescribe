@@ -23,7 +23,7 @@ describe('faq-data', () => {
     assert.match(COMBINED_FAQ_COPY, /offline/i)
     assert.match(COMBINED_FAQ_COPY, /SQLite/)
     assert.match(COMBINED_FAQ_COPY, /PyAV/)
-    assert.match(COMBINED_FAQ_COPY, /MIT License/)
+    assert.match(COMBINED_FAQ_COPY, /AGPL-3\.0-only/)
     assert.match(COMBINED_FAQ_COPY, /Transcription Models/)
     assert.match(COMBINED_FAQ_COPY, /100 languages/)
     assert.match(COMBINED_FAQ_COPY, /English/)

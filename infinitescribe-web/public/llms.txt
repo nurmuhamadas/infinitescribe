@@ -2,7 +2,7 @@
 
 > Self-hosted, open-source web app for unlimited offline audio and video transcription on your own machine using `faster-whisper`.
 
-InfiniteScribe turns audio and video **Files** into searchable, editable **Transcripts** composed of timestamped **Segments**—with no cloud uploads, accounts, or per-minute billing. Licensed under MIT.
+InfiniteScribe turns audio and video **Files** into searchable, editable **Transcripts** composed of timestamped **Segments**—with no cloud uploads, accounts, or per-minute billing. Licensed under AGPL-3.0-only.
 
 - Website: https://infinitescribe.nurmuhamadas.dev/
 - Documentation: https://infinitescribe.nurmuhamadas.dev/docs/

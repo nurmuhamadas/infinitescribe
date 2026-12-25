@@ -19,10 +19,10 @@ describe('quickstart-data', () => {
     }
   })
 
-  it('includes 100-language and MIT license badges', () => {
+  it('includes 100-language and AGPL-3.0 license badges', () => {
     const codes = QUICKSTART_BADGES.map((badge) => badge.code)
     assert.ok(codes.includes('100'))
-    assert.ok(codes.includes('MIT'))
+    assert.ok(codes.includes('AGPL-3.0'))
     assert.ok(!codes.includes('en'))
     assert.ok(!codes.includes('id'))
   })

@@ -1,6 +1,6 @@
 # InfiniteScribe — Full Documentation Digest
 
-> Self-hosted, open-source web app for unlimited offline audio and video transcription on your own machine using `faster-whisper`. MIT License.
+> Self-hosted, open-source web app for unlimited offline audio and video transcription on your own machine using `faster-whisper`. AGPL-3.0-only License.
 
 - Website: https://infinitescribe.nurmuhamadas.dev/
 - Documentation: https://infinitescribe.nurmuhamadas.dev/docs/

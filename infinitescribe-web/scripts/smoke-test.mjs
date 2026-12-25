@@ -696,7 +696,7 @@ for (const stepId of ['backend', 'model', 'frontend']) {
     `Expected quickstart to render step "${stepId}"`,
   )
 }
-for (const badgeCode of ['100', 'MIT']) {
+for (const badgeCode of ['100', 'AGPL-3.0']) {
   assert.ok(
     landingHtml.includes(`data-quickstart-badge="${badgeCode}"`),
     `Expected quickstart to render badge "${badgeCode}"`,
