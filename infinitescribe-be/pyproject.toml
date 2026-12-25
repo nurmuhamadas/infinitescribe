@@ -1,9 +1,33 @@
 [project]
 name = "infinitescribe"
 version = "0.1.0"
-description = "InfiniteScribe backend API"
+description = "Self-hosted web app for local audio and video transcription"
 license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.15"
+dynamic = ["readme"]
+keywords = [
+    "transcription",
+    "speech-to-text",
+    "whisper",
+    "faster-whisper",
+    "subtitles",
+    "srt",
+    "self-hosted",
+    "local-first",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Text Processing",
+]
 dependencies = [
     "aiosqlite>=0.20.0",
     "alembic>=1.20.1",
@@ -17,12 +41,21 @@ dependencies = [
     "uvicorn[standard]",
 ]
 
+[project.urls]
+Homepage = "https://infinitescribe.nurmuhamadas.dev"
+Documentation = "https://infinitescribe.nurmuhamadas.dev/docs/"
+Repository = "https://github.com/nurmuhamadas/infinitescribe"
+Issues = "https://github.com/nurmuhamadas/infinitescribe/issues"
+
 [project.scripts]
 infinitescribe = "infinitescribe.cli:main"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata.hooks.custom]
+path = "hatch_build.py"
 
 [tool.hatch.build.targets.sdist]
 artifacts = ["infinitescribe/static/**"]
