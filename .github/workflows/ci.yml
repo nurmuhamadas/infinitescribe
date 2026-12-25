@@ -110,7 +110,7 @@ jobs:
         working-directory: infinitescribe-be
         run: uv build --clear
 
-      - name: Verify bundled SPA in sdist and wheel
+      - name: Verify bundled SPA and migrations in sdist and wheel
         working-directory: infinitescribe-be
         run: |
           python3 -c "

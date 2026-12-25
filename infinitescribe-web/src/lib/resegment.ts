@@ -1,6 +1,6 @@
 /**
  * Client-side mirror of the backend export re-segmentation
- * (`infinitescribe-be/app/services/export.py`), used by landing page demos.
+ * (`infinitescribe-be/infinitescribe/services/export.py`), used by landing page demos.
  */
 
 export interface TimedWord {

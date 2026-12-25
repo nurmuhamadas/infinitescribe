@@ -2,7 +2,7 @@ import type { TranscriptionModel } from './file'
 
 /**
  * Canonical 100-language catalog mirroring `faster_whisper.tokenizer._LANGUAGE_CODES`
- * (faster-whisper 1.2.1). Keep codes aligned with `infinitescribe-be/app/schemas/file.py`.
+ * (faster-whisper 1.2.1). Keep codes aligned with `infinitescribe-be/infinitescribe/schemas/file.py`.
  */
 export const FILE_LANGUAGE_CODES = [
   'af',
