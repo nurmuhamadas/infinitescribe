@@ -1,0 +1,125 @@
+name: Build and verify package
+description: Build the frontend SPA, build Python sdist/wheel, verify bundled contents and metadata, and smoke-test the wheel outside the repo.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 12.28.0
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: infinitescribe-fe/.nvmrc
+        cache: pnpm
+        cache-dependency-path: infinitescribe-fe/pnpm-lock.yaml
+
+    - uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: true
+        cache-dependency-glob: infinitescribe-be/uv.lock
+
+    - name: Build frontend SPA
+      shell: bash
+      working-directory: infinitescribe-fe
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm build
+
+    - name: Build sdist and wheel
+      shell: bash
+      working-directory: infinitescribe-be
+      run: uv build --clear
+
+    - name: Verify bundled SPA, migrations, license, and README in sdist and wheel
+      shell: bash
+      working-directory: infinitescribe-be
+      run: |
+        python3 -c "
+        import glob, pathlib, tarfile, zipfile
+        root_readme = pathlib.Path('../README.md').read_text(encoding='utf-8').strip()
+        root_license = pathlib.Path('../LICENSE').read_text(encoding='utf-8')
+
+        def assert_dist_metadata(raw: str, label: str) -> None:
+            headers, body = raw.split('\n\n', 1)
+            assert 'License-Expression: AGPL-3.0-only' in headers, (
+                f'Missing License-Expression in {label}'
+            )
+            assert 'Description-Content-Type: text/markdown' in headers, (
+                f'Missing Description-Content-Type in {label}'
+            )
+            assert body.strip() == root_readme, (
+                f'README body in {label} does not match repository root README.md'
+            )
+
+        sdist = glob.glob('dist/*.tar.gz')[0]
+        wheel = glob.glob('dist/*.whl')[0]
+        with tarfile.open(sdist) as tf:
+            names = tf.getnames()
+            assert any(n.endswith('infinitescribe/static/index.html') for n in names), (
+                f'Missing infinitescribe/static/index.html in {sdist}'
+            )
+            assert any(n.endswith('infinitescribe/db/migrations/env.py') for n in names), (
+                f'Missing infinitescribe/db/migrations/env.py in {sdist}'
+            )
+            license_members = [n for n in names if n.count('/') == 1 and n.endswith('/LICENSE')]
+            assert license_members, f'Missing LICENSE in {sdist}'
+            assert tf.extractfile(license_members[0]).read().decode('utf-8') == root_license, (
+                f'LICENSE in {sdist} does not match repository root LICENSE'
+            )
+            pkg_info_members = [n for n in names if n.count('/') == 1 and n.endswith('/PKG-INFO')]
+            assert pkg_info_members, f'Missing PKG-INFO in {sdist}'
+            assert_dist_metadata(
+                tf.extractfile(pkg_info_members[0]).read().decode('utf-8'),
+                f'{sdist} PKG-INFO',
+            )
+        with zipfile.ZipFile(wheel) as zf:
+            names = zf.namelist()
+            assert 'infinitescribe/static/index.html' in names, (
+                f'Missing infinitescribe/static/index.html in {wheel}'
+            )
+            assert 'infinitescribe/db/migrations/env.py' in names, (
+                f'Missing infinitescribe/db/migrations/env.py in {wheel}'
+            )
+            license_members = [n for n in names if n.endswith('.dist-info/licenses/LICENSE')]
+            assert license_members, f'Missing dist-info/licenses/LICENSE in {wheel}'
+            assert zf.read(license_members[0]).decode('utf-8') == root_license, (
+                f'LICENSE in {wheel} does not match repository root LICENSE'
+            )
+            meta_members = [n for n in names if n.endswith('.dist-info/METADATA')]
+            assert meta_members, f'Missing dist-info/METADATA in {wheel}'
+            assert_dist_metadata(
+                zf.read(meta_members[0]).decode('utf-8'),
+                f'{wheel} METADATA',
+            )
+        "
+
+    - name: Smoke test installed wheel from outside repo
+      shell: bash
+      run: |
+        WHEEL="$(pwd)/infinitescribe-be/dist/$(ls infinitescribe-be/dist | grep '\.whl$' | head -n 1)"
+        EXPECTED_VERSION="$(python3 -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('infinitescribe-be/pyproject.toml').read_text())['project']['version'])")"
+        TMPDIR="$(mktemp -d)"
+        trap 'rm -rf "$TMPDIR"' EXIT
+        cd "$TMPDIR"
+        uvx --python 3.12 --from "$WHEEL" infinitescribe --help
+        ACTUAL_VERSION="$(uvx --python 3.12 --from "$WHEEL" infinitescribe --version)"
+        echo "$ACTUAL_VERSION"
+        if [ "$ACTUAL_VERSION" != "infinitescribe $EXPECTED_VERSION" ]; then
+          echo "Expected 'infinitescribe $EXPECTED_VERSION', got '$ACTUAL_VERSION'" >&2
+          exit 1
+        fi
+        uv run --no-project --python 3.12 --with "$WHEEL" python -c "
+        import asyncio
+        from pathlib import Path
+        from infinitescribe.core.config import Settings
+        from infinitescribe.main import create_app
+
+        async def check():
+            s = Settings(data_dir=Path('$TMPDIR/data'))
+            app = create_app(s)
+            async with app.router.lifespan_context(app):
+                assert s.data_dir.joinpath('infinitescribe.db').is_file()
+
+        asyncio.run(check())
+        "
