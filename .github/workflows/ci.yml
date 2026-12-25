@@ -115,8 +115,21 @@ jobs:
         run: |
           python3 -c "
           import glob, pathlib, tarfile, zipfile
-          root_readme_first_line = pathlib.Path('../README.md').read_text(encoding='utf-8').splitlines()[0]
+          root_readme = pathlib.Path('../README.md').read_text(encoding='utf-8').strip()
           root_license = pathlib.Path('../LICENSE').read_text(encoding='utf-8')
+
+          def assert_dist_metadata(raw: str, label: str) -> None:
+              headers, body = raw.split('\n\n', 1)
+              assert 'License-Expression: AGPL-3.0-only' in headers, (
+                  f'Missing License-Expression in {label}'
+              )
+              assert 'Description-Content-Type: text/markdown' in headers, (
+                  f'Missing Description-Content-Type in {label}'
+              )
+              assert body.strip() == root_readme, (
+                  f'README body in {label} does not match repository root README.md'
+              )
+
           sdist = glob.glob('dist/*.tar.gz')[0]
           wheel = glob.glob('dist/*.whl')[0]
           with tarfile.open(sdist) as tf:
@@ -134,15 +147,9 @@ jobs:
               )
               pkg_info_members = [n for n in names if n.count('/') == 1 and n.endswith('/PKG-INFO')]
               assert pkg_info_members, f'Missing PKG-INFO in {sdist}'
-              pkg_info = tf.extractfile(pkg_info_members[0]).read().decode('utf-8')
-              assert 'License-Expression: AGPL-3.0-only' in pkg_info, (
-                  f'Missing License-Expression in {sdist} PKG-INFO'
-              )
-              assert 'Description-Content-Type: text/markdown' in pkg_info, (
-                  f'Missing Description-Content-Type in {sdist} PKG-INFO'
-              )
-              assert root_readme_first_line in pkg_info.split('\n\n', 1)[1], (
-                  f'Missing root README body in {sdist} PKG-INFO'
+              assert_dist_metadata(
+                  tf.extractfile(pkg_info_members[0]).read().decode('utf-8'),
+                  f'{sdist} PKG-INFO',
               )
           with zipfile.ZipFile(wheel) as zf:
               names = zf.namelist()
@@ -159,15 +166,9 @@ jobs:
               )
               meta_members = [n for n in names if n.endswith('.dist-info/METADATA')]
               assert meta_members, f'Missing dist-info/METADATA in {wheel}'
-              meta = zf.read(meta_members[0]).decode('utf-8')
-              assert 'License-Expression: AGPL-3.0-only' in meta, (
-                  f'Missing License-Expression in {wheel} METADATA'
-              )
-              assert 'Description-Content-Type: text/markdown' in meta, (
-                  f'Missing Description-Content-Type in {wheel} METADATA'
-              )
-              assert root_readme_first_line in meta.split('\n\n', 1)[1], (
-                  f'Missing root README body in {wheel} METADATA'
+              assert_dist_metadata(
+                  zf.read(meta_members[0]).decode('utf-8'),
+                  f'{wheel} METADATA',
               )
           "
 
