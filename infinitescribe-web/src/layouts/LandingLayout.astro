@@ -5,6 +5,7 @@ import ibmPlexSansLatinUrl from '@fontsource-variable/ibm-plex-sans/files/ibm-pl
 import instrumentSansLatinUrl from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url'
 
 import cobaltWaveform from '../assets/cobalt-waveform.svg?raw'
+import Analytics from '../components/analytics.astro'
 import SeoMeta from '../components/seo-meta.astro'
 import ThemeProvider from '../components/starlight/ThemeProvider.astro'
 import {
@@ -58,6 +59,7 @@ const schemas = buildLandingJsonLd()
     />
     <title>{title}</title>
     <SeoMeta title={title} description={description} schemas={schemas} />
+    <Analytics />
     <ThemeProvider />
   </head>
   <body class="bg-background text-foreground flex min-h-svh flex-col">

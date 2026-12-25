@@ -403,6 +403,25 @@ for (const route of requiredRoutes) {
     `Missing theme-color meta tag in ${route.file}`,
   )
 
+  const analyticsScriptMatches = [
+    ...html.matchAll(
+      /<script[^>]*\bsrc="\/_vercel\/insights\/script\.js"[^>]*><\/script>/gi,
+    ),
+  ]
+  const expectAnalytics = process.env.VERCEL_ENV === 'production'
+  assert.equal(
+    analyticsScriptMatches.length,
+    expectAnalytics ? 1 : 0,
+    `Expected ${expectAnalytics ? 1 : 0} Vercel Web Analytics script(s) in ${route.file} when VERCEL_ENV=${String(process.env.VERCEL_ENV)}`,
+  )
+  if (expectAnalytics) {
+    assert.match(
+      analyticsScriptMatches[0][0],
+      /\bdefer\b/i,
+      `Expected Vercel Web Analytics script in ${route.file} to include defer`,
+    )
+  }
+
   for (const ogProp of [
     'og:type',
     'og:site_name',

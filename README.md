@@ -32,12 +32,12 @@ runs completely offline on your machine.
 uvx infinitescribe --host 127.0.0.1 --port 8000 --data-dir /path/to/data --no-browser
 ```
 
-| Flag           | Default                                | Environment variable     | Purpose                                                    |
-| -------------- | -------------------------------------- | ------------------------ | ---------------------------------------------------------- |
-| `--host`       | `127.0.0.1`                            | `INFINITESCRIBE_HOST`    | Host interface to bind                                     |
-| `--port`       | `8000`                                 | `INFINITESCRIBE_PORT`    | Port to listen on                                          |
-| `--data-dir`   | OS user data dir (via `platformdirs`)  | `INFINITESCRIBE_DATA_DIR`| Location for `infinitescribe.db` and uploaded `storage/`   |
-| `--no-browser` | `false`                                | —                        | Skip opening the browser automatically on startup          |
+| Flag           | Default                               | Environment variable      | Purpose                                                  |
+| -------------- | ------------------------------------- | ------------------------- | -------------------------------------------------------- |
+| `--host`       | `127.0.0.1`                           | `INFINITESCRIBE_HOST`     | Host interface to bind                                   |
+| `--port`       | `8000`                                | `INFINITESCRIBE_PORT`     | Port to listen on                                        |
+| `--data-dir`   | OS user data dir (via `platformdirs`) | `INFINITESCRIBE_DATA_DIR` | Location for `infinitescribe.db` and uploaded `storage/` |
+| `--no-browser` | `false`                               | —                         | Skip opening the browser automatically on startup        |
 
 ## Project Status
 
@@ -79,20 +79,20 @@ upcoming work.
 Settings load from `INFINITESCRIBE_*` environment variables and an optional
 `.env` file (see [`infinitescribe-be/.env.example`](infinitescribe-be/.env.example)).
 
-| Variable                               | Default                                 | Purpose                                                           |
-| -------------------------------------- | --------------------------------------- | ----------------------------------------------------------------- |
-| `INFINITESCRIBE_APP_NAME`              | `InfiniteScribe API`                    | FastAPI application title                                         |
-| `INFINITESCRIBE_API_V1_PREFIX`         | `/api/v1`                               | Versioned API route prefix                                        |
-| `INFINITESCRIBE_CORS_ORIGINS`          | `["http://localhost:5173"]`             | Allowed CORS origins for browser calls                            |
-| `INFINITESCRIBE_DATA_DIR`              | OS user data dir (`platformdirs`)       | Base location for `infinitescribe.db` and `storage/`              |
-| `INFINITESCRIBE_STORAGE_DIR`           | `<data_dir>/storage`                    | Custom location for uploaded **Files**                            |
-| `INFINITESCRIBE_DATABASE_URL`          | `sqlite+aiosqlite:///<data_dir>/infinitescribe.db` | Custom SQLAlchemy async SQLite URL                     |
-| `INFINITESCRIBE_AUTO_MIGRATE`          | `true`                                  | Run `alembic upgrade head` automatically on server startup        |
-| `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | `524288000` (500 MB)                    | Maximum allowed upload size per **File** in bytes                 |
-| `INFINITESCRIBE_WHISPER_CACHE_DIR`     | `~/.cache/huggingface/hub`              | Custom local cache location for **Transcription Models**          |
-| `INFINITESCRIBE_STATIC_DIR`            | Bundled `app/static/` (when present)    | Custom location for a built frontend SPA                          |
-| `INFINITESCRIBE_HOST`                  | `127.0.0.1`                             | Default host interface to bind                                    |
-| `INFINITESCRIBE_PORT`                  | `8000`                                  | Default port to listen on                                         |
+| Variable                               | Default                                            | Purpose                                                    |
+| -------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| `INFINITESCRIBE_APP_NAME`              | `InfiniteScribe API`                               | FastAPI application title                                  |
+| `INFINITESCRIBE_API_V1_PREFIX`         | `/api/v1`                                          | Versioned API route prefix                                 |
+| `INFINITESCRIBE_CORS_ORIGINS`          | `["http://localhost:5173"]`                        | Allowed CORS origins for browser calls                     |
+| `INFINITESCRIBE_DATA_DIR`              | OS user data dir (`platformdirs`)                  | Base location for `infinitescribe.db` and `storage/`       |
+| `INFINITESCRIBE_STORAGE_DIR`           | `<data_dir>/storage`                               | Custom location for uploaded **Files**                     |
+| `INFINITESCRIBE_DATABASE_URL`          | `sqlite+aiosqlite:///<data_dir>/infinitescribe.db` | Custom SQLAlchemy async SQLite URL                         |
+| `INFINITESCRIBE_AUTO_MIGRATE`          | `true`                                             | Run `alembic upgrade head` automatically on server startup |
+| `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | `524288000` (500 MB)                               | Maximum allowed upload size per **File** in bytes          |
+| `INFINITESCRIBE_WHISPER_CACHE_DIR`     | `~/.cache/huggingface/hub`                         | Custom local cache location for **Transcription Models**   |
+| `INFINITESCRIBE_STATIC_DIR`            | Bundled `app/static/` (when present)               | Custom location for a built frontend SPA                   |
+| `INFINITESCRIBE_HOST`                  | `127.0.0.1`                                        | Default host interface to bind                             |
+| `INFINITESCRIBE_PORT`                  | `8000`                                             | Default port to listen on                                  |
 
 ### Custom data and model directories
 
@@ -260,6 +260,7 @@ Please do not report security vulnerabilities in public issues. See
 
 ## Documentation Map
 
+- Complete documentation: [infinitescribe.nurmuhamadas.dev/docs](https://infinitescribe.nurmuhamadas.dev/docs/)
 - App guides: [`infinitescribe-be/README.md`](infinitescribe-be/README.md),
   [`infinitescribe-fe/README.md`](infinitescribe-fe/README.md), and
   [`infinitescribe-web/README.md`](infinitescribe-web/README.md)
