@@ -5,16 +5,18 @@ from typing import Any
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 from hatchling.metadata.plugin.interface import MetadataHookInterface
 
+STAGED_README = "PYPI_README.md"
 
-class RootFilesMetadataHook(MetadataHookInterface):
+
+class RootReadmeMetadataHook(MetadataHookInterface):
     """Populate distribution README from the repository root README.md."""
 
-    PLUGIN_NAME = "root-files"
+    PLUGIN_NAME = "root-readme"
 
     def update(self, metadata: dict[str, Any]) -> None:
         root = Path(self.root)
         repo_readme = root.parent / "README.md"
-        staged_readme = root / "PYPI_README.md"
+        staged_readme = root / STAGED_README
         if repo_readme.is_file():
             text = repo_readme.read_text(encoding="utf-8")
         elif staged_readme.is_file():
@@ -25,27 +27,26 @@ class RootFilesMetadataHook(MetadataHookInterface):
         metadata["readme"] = {"content-type": "text/markdown", "text": text}
 
 
-class FrontendBuildHook(BuildHookInterface):
+class PackageBuildHook(BuildHookInterface):
     """Bundle built frontend SPA assets and repository root LICENSE/README."""
 
-    PLUGIN_NAME = "frontend-static"
+    PLUGIN_NAME = "package-bundle"
 
     def initialize(self, version: str, build_data: dict[str, Any]) -> None:
         if version == "editable":
             return
 
         root = Path(self.root)
+        repo_license = root.parent / "LICENSE"
 
         if self.target_name == "sdist":
             repo_readme = root.parent / "README.md"
             if repo_readme.is_file():
-                build_data["force_include"][str(repo_readme)] = "PYPI_README.md"
-            repo_license = root.parent / "LICENSE"
+                build_data["force_include"][str(repo_readme)] = STAGED_README
             if repo_license.is_file():
                 build_data["force_include"][str(repo_license)] = "LICENSE"
         elif self.target_name == "wheel":
             local_license = root / "LICENSE"
-            repo_license = root.parent / "LICENSE"
             if not local_license.is_file() and repo_license.is_file():
                 dist_name = self.metadata.name.replace("-", "_")
                 dist_ver = self.metadata.version
