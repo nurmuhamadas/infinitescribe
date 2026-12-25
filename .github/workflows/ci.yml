@@ -136,10 +136,17 @@ jobs:
       - name: Smoke test installed wheel from outside repo
         run: |
           WHEEL="$(pwd)/infinitescribe-be/dist/$(ls infinitescribe-be/dist | grep '\.whl$' | head -n 1)"
+          EXPECTED_VERSION="$(python3 -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('infinitescribe-be/pyproject.toml').read_text())['project']['version'])")"
           TMPDIR="$(mktemp -d)"
           trap 'rm -rf "$TMPDIR"' EXIT
           cd "$TMPDIR"
           uvx --python 3.12 --from "$WHEEL" infinitescribe --help
+          ACTUAL_VERSION="$(uvx --python 3.12 --from "$WHEEL" infinitescribe --version)"
+          echo "$ACTUAL_VERSION"
+          if [ "$ACTUAL_VERSION" != "infinitescribe $EXPECTED_VERSION" ]; then
+            echo "Expected 'infinitescribe $EXPECTED_VERSION', got '$ACTUAL_VERSION'" >&2
+            exit 1
+          fi
           uv run --no-project --python 3.12 --with "$WHEEL" python -c "
           import asyncio
           from pathlib import Path

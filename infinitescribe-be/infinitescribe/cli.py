@@ -1,4 +1,5 @@
 import argparse
+import importlib.metadata
 import threading
 import webbrowser
 from collections.abc import Sequence
@@ -23,6 +24,11 @@ def parse_args(
     parser = argparse.ArgumentParser(
         prog="infinitescribe",
         description="Run the InfiniteScribe server and open the web interface.",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {importlib.metadata.version('infinitescribe')}",
     )
     parser.add_argument(
         "--host",
