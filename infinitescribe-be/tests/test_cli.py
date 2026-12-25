@@ -1,3 +1,4 @@
+import importlib.metadata
 import threading
 import webbrowser
 from collections.abc import Callable
@@ -168,3 +169,22 @@ def test_main_no_browser_skips_opening_browser(
     assert captured_host == ["127.0.0.1"]
     assert captured_port == [8000]
     assert timers == []
+
+
+def test_main_version_prints_installed_package_version_and_exits_zero(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _clear_cli_env(monkeypatch)
+    monkeypatch.setattr(
+        importlib.metadata,
+        "version",
+        lambda package_name: "9.8.7" if package_name == "infinitescribe" else "",
+    )
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main(["--version"])
+
+    assert exc_info.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.out.strip() == "infinitescribe 9.8.7"
