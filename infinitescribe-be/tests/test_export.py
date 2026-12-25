@@ -5,9 +5,9 @@ import io
 import zipfile
 from dataclasses import dataclass
 
-from app.models.segment import WordTimestamp
-from app.schemas.file import ExportFormat
-from app.services.export import (
+from infinitescribe.models.segment import WordTimestamp
+from infinitescribe.schemas.file import ExportFormat
+from infinitescribe.services.export import (
     build_export_payload,
     format_csv_timestamp,
     format_srt_timestamp,

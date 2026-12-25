@@ -8,10 +8,14 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
-from app.core.config import DEFAULT_SQLITE_FILENAME, Settings
-from app.db.session import SQLITE_BUSY_TIMEOUT_MS, create_database_engine, ensure_sqlite_parent_dir
-from app.dependencies import get_db_session
-from app.main import create_app
+from infinitescribe.core.config import DEFAULT_SQLITE_FILENAME, Settings
+from infinitescribe.db.session import (
+    SQLITE_BUSY_TIMEOUT_MS,
+    create_database_engine,
+    ensure_sqlite_parent_dir,
+)
+from infinitescribe.dependencies import get_db_session
+from infinitescribe.main import create_app
 
 
 def read_example_environment() -> dict[str, str]:

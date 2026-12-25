@@ -118,12 +118,18 @@ jobs:
           sdist = glob.glob('dist/*.tar.gz')[0]
           wheel = glob.glob('dist/*.whl')[0]
           with tarfile.open(sdist) as tf:
-              assert any(n.endswith('app/static/index.html') for n in tf.getnames()), (
-                  f'Missing app/static/index.html in {sdist}'
+              assert any(n.endswith('infinitescribe/static/index.html') for n in tf.getnames()), (
+                  f'Missing infinitescribe/static/index.html in {sdist}'
+              )
+              assert any(n.endswith('infinitescribe/db/migrations/env.py') for n in tf.getnames()), (
+                  f'Missing infinitescribe/db/migrations/env.py in {sdist}'
               )
           with zipfile.ZipFile(wheel) as zf:
-              assert 'app/static/index.html' in zf.namelist(), (
-                  f'Missing app/static/index.html in {wheel}'
+              assert 'infinitescribe/static/index.html' in zf.namelist(), (
+                  f'Missing infinitescribe/static/index.html in {wheel}'
+              )
+              assert 'infinitescribe/db/migrations/env.py' in zf.namelist(), (
+                  f'Missing infinitescribe/db/migrations/env.py in {wheel}'
               )
           "
 
@@ -137,8 +143,8 @@ jobs:
           uv run --no-project --python 3.12 --with "$WHEEL" python -c "
           import asyncio
           from pathlib import Path
-          from app.core.config import Settings
-          from app.main import create_app
+          from infinitescribe.core.config import Settings
+          from infinitescribe.main import create_app
 
           async def check():
               s = Settings(data_dir=Path('$TMPDIR/data'))

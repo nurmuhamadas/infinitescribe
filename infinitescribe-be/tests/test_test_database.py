@@ -9,8 +9,8 @@ from httpx import AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import Settings
-from app.dependencies import get_db_session
+from infinitescribe.core.config import Settings
+from infinitescribe.dependencies import get_db_session
 from tests.support import TEST_DATABASE_NAME
 
 

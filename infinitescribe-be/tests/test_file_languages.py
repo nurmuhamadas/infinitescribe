@@ -1,6 +1,6 @@
 from faster_whisper.tokenizer import _LANGUAGE_CODES  # type: ignore[import-untyped]
 
-from app.schemas.file import FileLanguage
+from infinitescribe.schemas.file import FileLanguage
 
 
 def test_file_language_matches_faster_whisper_language_codes() -> None:

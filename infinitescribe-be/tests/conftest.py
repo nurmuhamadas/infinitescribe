@@ -8,11 +8,11 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-import app.models  # noqa: F401 - registers model modules with Base.metadata
-from app.core.config import Settings
-from app.db.base import Base
-from app.db.session import create_database_engine, ensure_sqlite_parent_dir
-from app.main import create_app
+import infinitescribe.models  # noqa: F401 - registers model modules with Base.metadata
+from infinitescribe.core.config import Settings
+from infinitescribe.db.base import Base
+from infinitescribe.db.session import create_database_engine, ensure_sqlite_parent_dir
+from infinitescribe.main import create_app
 from tests.support import CONFIGURED_ORIGIN, TEST_DATABASE_NAME
 
 BACKEND_DIRECTORY = Path(__file__).resolve().parents[1]

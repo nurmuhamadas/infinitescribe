@@ -6,14 +6,14 @@ FastAPI backend for InfiniteScribe. Python 3.12, dependencies managed with uv.
 
 ```bash
 uv sync
-uv run uvicorn app.main:app --reload
+uv run uvicorn infinitescribe.main:app --reload
 # Or launch via the CLI (serves bundled SPA if present and opens the browser):
 uv run infinitescribe --host 127.0.0.1 --port 8000 --no-browser
 ```
 
 Settings load from `INFINITESCRIBE_*` environment variables and an optional `.env`.
 Set `INFINITESCRIBE_STATIC_DIR` to serve a built frontend SPA (or rely on the
-bundled `app/static/` directory created when building the wheel). Without a
+bundled `infinitescribe/static/` directory created when building the wheel). Without a
 static directory, FastAPI runs API-only for local Vite HMR development.
 `GET /health` is a database-free liveness check; the versioned API is mounted
 under `/api/v1` (serving the dashboard summary, Projects, Folders, Files,
@@ -43,15 +43,15 @@ uv run alembic upgrade head
 uv run alembic current
 ```
 
-Migrations live under `app/db/migrations/versions/` and cover the `projects`,
+Migrations live under `infinitescribe/db/migrations/versions/` and cover the `projects`,
 `folders`, `files`, and `segments` tables. `alembic revision --autogenerate`
-sees models through `app/models/__init__.py`, so every model module must be
+sees models through `infinitescribe/models/__init__.py`, so every model module must be
 imported there. Generated revisions are linted and formatted by the `ruff` hooks
 in `alembic.ini`.
 
 The backend builds an async SQLAlchemy engine and a session factory at startup
 and disposes the engine on shutdown, including when shutdown is triggered by an
-error. Handlers get a session from `app.dependencies.get_db_session`; the
+error. Handlers get a session from `infinitescribe.dependencies.get_db_session`; the
 session commits when the request succeeds and rolls back when it raises, so
 handlers never manage the transaction boundary themselves.
 
@@ -80,7 +80,7 @@ tests. No external database daemon is required.
 ## Layout
 
 ```text
-app/
+infinitescribe/
 ├── core/           # settings
 ├── db/             # engine, types, declarative base, and migrations
 ├── models/         # SQLAlchemy tables; import each module in __init__.py

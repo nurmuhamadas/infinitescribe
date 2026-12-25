@@ -1,7 +1,7 @@
 from httpx import ASGITransport, AsyncClient
 
-from app.core.config import Settings
-from app.main import create_app
+from infinitescribe.core.config import Settings
+from infinitescribe.main import create_app
 
 
 async def test_unknown_path_returns_404(client: AsyncClient) -> None:

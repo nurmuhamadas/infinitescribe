@@ -6,8 +6,8 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.folder import Folder
-from app.models.project import Project
+from infinitescribe.models.folder import Folder
+from infinitescribe.models.project import Project
 
 pytestmark = pytest.mark.database
 
