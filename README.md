@@ -7,6 +7,9 @@ Organize recordings into **Projects** and nested **Folders**, upload **Files**
 for local transcription, review and edit timestamped **Segments**, and export
 **Transcripts** as `TXT`, `CSV`, or `SRT`.
 
+For complete guides, configuration details, and troubleshooting, read the
+[documentation](https://infinitescribe.nurmuhamadas.dev/docs/).
+
 ## Quick Installation
 
 Run InfiniteScribe locally with a single command using
