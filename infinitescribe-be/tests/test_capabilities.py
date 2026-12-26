@@ -129,6 +129,59 @@ async def test_capabilities_omits_ffmpeg_available(tmp_path: Path) -> None:
     assert all(model["available"] is False for model in data["models"])
 
 
+async def test_capabilities_detects_large_v3_turbo_under_mobiuslabsgmbh_cache(
+    tmp_path: Path,
+) -> None:
+    turbo_snapshot = (
+        tmp_path / "models--mobiuslabsgmbh--faster-whisper-large-v3-turbo" / "snapshots" / "rev1"
+    )
+    turbo_snapshot.mkdir(parents=True)
+    (turbo_snapshot / "model.bin").write_bytes(b"weights")
+
+    settings = Settings(whisper_cache_dir=tmp_path)
+    app = create_app(settings)
+    app.dependency_overrides[get_media_probe] = lambda: FakeMediaProbe()
+    app.dependency_overrides[get_compute_device_probe] = lambda: FakeComputeDeviceProbe(
+        ComputeDeviceStatus(device=ComputeDevice.CPU, cuda_device_count=0, warning=None)
+    )
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        response = await client.get("/api/v1/system/capabilities")
+
+    assert response.status_code == 200
+    availability = {model["name"]: model["available"] for model in response.json()["models"]}
+    assert availability["large-v3-turbo"] is True
+    assert availability["large-v3"] is False
+
+
+async def test_capabilities_ignores_legacy_systran_cache_dir_for_large_v3_turbo(
+    tmp_path: Path,
+) -> None:
+    wrong_snapshot = (
+        tmp_path / "models--Systran--faster-whisper-large-v3-turbo" / "snapshots" / "rev1"
+    )
+    wrong_snapshot.mkdir(parents=True)
+    (wrong_snapshot / "model.bin").write_bytes(b"weights")
+
+    settings = Settings(whisper_cache_dir=tmp_path)
+    app = create_app(settings)
+    app.dependency_overrides[get_media_probe] = lambda: FakeMediaProbe()
+    app.dependency_overrides[get_compute_device_probe] = lambda: FakeComputeDeviceProbe(
+        ComputeDeviceStatus(device=ComputeDevice.CPU, cuda_device_count=0, warning=None)
+    )
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        response = await client.get("/api/v1/system/capabilities")
+
+    assert response.status_code == 200
+    availability = {model["name"]: model["available"] for model in response.json()["models"]}
+    assert availability["large-v3-turbo"] is False
+
+
 async def test_capabilities_reports_cuda_probe_outcomes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -460,6 +460,42 @@ describe('SettingsPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('uses mobiuslabsgmbh repo and PyPI-friendly Python guidance for large-v3-turbo in Manual / Offline install', async () => {
+    setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
+    vi.spyOn(httpClient, 'get').mockResolvedValue(createCapabilitiesFixture())
+
+    renderSettingsPage()
+    await screen.findByText(CACHE_DIR)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Manual \/ Offline install/i }),
+    )
+
+    const panel = document.getElementById('manual-offline-install-panel')
+    if (!panel) {
+      throw new Error('Expected manual install panel')
+    }
+
+    const modelTrigger = within(panel).getByRole('combobox', {
+      name: 'Model',
+    })
+    await selectOption(modelTrigger, 'large-v3-turbo')
+
+    expect(
+      await within(panel).findByText(
+        'hf download mobiuslabsgmbh/faster-whisper-large-v3-turbo',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      within(panel).queryByText(/infinitescribe-be/i),
+    ).not.toBeInTheDocument()
+    expect(
+      within(panel).getByText(
+        /python -c "from faster_whisper import WhisperModel; WhisperModel\('large-v3-turbo'\)"/,
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('auto-selects the Windows tab on Windows user agents in Manual / Offline install', async () => {
     setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
     vi.spyOn(httpClient, 'get').mockResolvedValue(createCapabilitiesFixture())

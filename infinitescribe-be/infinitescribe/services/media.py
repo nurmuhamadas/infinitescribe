@@ -8,7 +8,11 @@ from typing import Protocol
 
 import av
 
-from infinitescribe.schemas.system import ComputeDevice, TranscriptionModel
+from infinitescribe.schemas.system import (
+    ComputeDevice,
+    TranscriptionModel,
+    model_hf_cache_dir_name,
+)
 
 
 class InvalidMediaError(ValueError):
@@ -93,7 +97,7 @@ def _is_model_cached(cache_dir: Path, model: TranscriptionModel) -> bool:
     if any(candidate.is_file() for candidate in direct_candidates):
         return True
 
-    hf_snapshots = cache_dir / f"models--Systran--faster-whisper-{model.value}" / "snapshots"
+    hf_snapshots = cache_dir / model_hf_cache_dir_name(model) / "snapshots"
     if not hf_snapshots.is_dir():
         return False
 

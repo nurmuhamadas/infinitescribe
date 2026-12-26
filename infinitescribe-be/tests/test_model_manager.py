@@ -553,6 +553,51 @@ def test_huggingface_model_downloader_delete_removes_hf_and_direct_dirs(tmp_path
     assert not direct_dir.exists()
 
 
+def test_huggingface_model_downloader_uses_expected_repo_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured_repos: list[str] = []
+
+    def _fake_snapshot_download(*, repo_id: str, cache_dir: str, **_kwargs: object) -> str:
+        captured_repos.append(repo_id)
+        return cache_dir
+
+    import huggingface_hub
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", _fake_snapshot_download)
+
+    downloader = HuggingFaceModelDownloader(cache_dir=tmp_path)
+    for model in TranscriptionModel:
+        downloader.download(model)
+
+    assert captured_repos == [
+        "Systran/faster-whisper-tiny",
+        "Systran/faster-whisper-base",
+        "Systran/faster-whisper-small",
+        "Systran/faster-whisper-medium",
+        "Systran/faster-whisper-large-v3",
+        "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+    ]
+
+
+def test_huggingface_model_downloader_delete_removes_large_v3_turbo_cache_dir(
+    tmp_path: Path,
+) -> None:
+    hf_dir = tmp_path / "models--mobiuslabsgmbh--faster-whisper-large-v3-turbo" / "snapshots" / "r1"
+    hf_dir.mkdir(parents=True)
+    (hf_dir / "model.bin").write_bytes(b"weights")
+
+    direct_dir = tmp_path / "faster-whisper-large-v3-turbo"
+    direct_dir.mkdir(parents=True)
+    (direct_dir / "model.bin").write_bytes(b"weights")
+
+    downloader = HuggingFaceModelDownloader(cache_dir=tmp_path)
+    downloader.delete(TranscriptionModel.LARGE_V3_TURBO)
+
+    assert not (tmp_path / "models--mobiuslabsgmbh--faster-whisper-large-v3-turbo").exists()
+    assert not direct_dir.exists()
+
+
 async def test_close_subscribers_delivers_sentinel_without_blocking_on_active_download(
     tmp_path: Path,
 ) -> None:

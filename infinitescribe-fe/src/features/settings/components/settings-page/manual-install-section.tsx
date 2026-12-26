@@ -55,6 +55,15 @@ const MODEL_OPTIONS = TRANSCRIPTION_MODELS.map((model) => ({
   label: model,
 }))
 
+const MODEL_REPO_IDS: Record<TranscriptionModel, string> = {
+  tiny: 'Systran/faster-whisper-tiny',
+  base: 'Systran/faster-whisper-base',
+  small: 'Systran/faster-whisper-small',
+  medium: 'Systran/faster-whisper-medium',
+  'large-v3': 'Systran/faster-whisper-large-v3',
+  'large-v3-turbo': 'mobiuslabsgmbh/faster-whisper-large-v3-turbo',
+}
+
 export function ManualInstallSection({
   defaultModel = 'small',
   whisperCacheDir,
@@ -64,8 +73,8 @@ export function ManualInstallSection({
     useState<TranscriptionModel>(defaultModel)
   const defaultOs = detectOs()
 
-  const hfCommand = `hf download Systran/faster-whisper-${selectedModel}`
-  const uvCommand = `uv run python -c "from faster_whisper import WhisperModel; WhisperModel('${selectedModel}')"`
+  const hfCommand = `hf download ${MODEL_REPO_IDS[selectedModel]}`
+  const pythonCommand = `python -c "from faster_whisper import WhisperModel; WhisperModel('${selectedModel}')"`
 
   return (
     <div className="rounded-lg border border-border bg-card">
@@ -149,9 +158,9 @@ export function ManualInstallSection({
                     command={hfCommand}
                   />
                   <CommandBlock
-                    label="Option 2: Python via uv"
-                    hint={`Run from infinitescribe-be (${guide.shellLabel})`}
-                    command={uvCommand}
+                    label="Option 2: Python"
+                    hint={`Run in the environment where InfiniteScribe is installed (${guide.shellLabel})`}
+                    command={pythonCommand}
                   />
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
