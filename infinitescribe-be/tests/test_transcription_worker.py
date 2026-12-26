@@ -1,6 +1,5 @@
 import asyncio
 import errno
-import logging
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -28,6 +27,7 @@ from infinitescribe.services.transcription import (
     TranscribedWord,
     TranscriptionCancelledError,
 )
+from tests.support import assert_exception_logged, capture_logger_errors
 from tests.test_files import StubMediaProbe, StubModelCacheInspector
 
 pytestmark = pytest.mark.database
@@ -420,21 +420,16 @@ async def test_worker_sanitizes_error_messages_and_logs_exception(
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
     ):
-        worker_logger = logging.getLogger("infinitescribe.services.worker")
-        worker_logger.addHandler(caplog.handler)
-        try:
-            with caplog.at_level(logging.ERROR, logger="infinitescribe.services.worker"):
-                upload = await client.post(
-                    f"{PROJECTS_PATH}/{project.id}/files",
-                    data={"language": "en", "model_name": "base"},
-                    files={"file": ("broken.mp3", b"audio-bytes", "audio/mpeg")},
-                )
-                assert upload.status_code == 201
-                file_id = upload.json()["id"]
+        with capture_logger_errors("infinitescribe.services.worker", caplog):
+            upload = await client.post(
+                f"{PROJECTS_PATH}/{project.id}/files",
+                data={"language": "en", "model_name": "base"},
+                files={"file": ("broken.mp3", b"audio-bytes", "audio/mpeg")},
+            )
+            assert upload.status_code == 201
+            file_id = upload.json()["id"]
 
-                failed = await _wait_for_file_status(client, project.id, file_id, {"failed"})
-        finally:
-            worker_logger.removeHandler(caplog.handler)
+            failed = await _wait_for_file_status(client, project.id, file_id, {"failed"})
 
         error_message = failed["error_message"]
         assert isinstance(error_message, str)
@@ -443,17 +438,7 @@ async def test_worker_sanitizes_error_messages_and_logs_exception(
         for forbidden in forbidden_fragments:
             assert forbidden not in error_message
 
-    error_records = [
-        record
-        for record in caplog.records
-        if record.levelno >= logging.ERROR and record.exc_info is not None
-    ]
-    assert len(error_records) == 1
-    assert error_records[0].exc_info is not None
-    logged_exc = error_records[0].exc_info[1]
-    assert type(logged_exc) is type(exc)
-    assert str(logged_exc) == str(exc)
-    assert error_records[0].exc_info[2] is not None
+    assert_exception_logged(caplog, exc)
 
 
 async def test_worker_cancellation_hook_stops_inflight_job_without_completing(

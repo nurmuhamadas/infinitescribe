@@ -50,7 +50,7 @@ TRANSCRIPTION_DISK_FULL_MESSAGE = (
     "Not enough disk space to complete transcription. Free up storage space and try again."
 )
 TRANSCRIPTION_PERMISSION_MESSAGE = (
-    "Permission denied while accessing the File or saving the transcript. "
+    "Permission denied while accessing the File or saving the Transcript. "
     "Check folder permissions and try again."
 )
 TRANSCRIPTION_CUDA_OOM_MESSAGE = (
@@ -190,6 +190,10 @@ def _iter_exception_chain(exc: BaseException) -> list[BaseException]:
     return chain
 
 
+def _has_class_name(exc: BaseException, names: frozenset[str]) -> bool:
+    return any(cls.__name__ in names for cls in type(exc).__mro__)
+
+
 def _is_disk_full_error(exc: BaseException) -> bool:
     if isinstance(exc, OSError):
         if exc.errno == errno.ENOSPC:
@@ -210,7 +214,7 @@ def _is_permission_error(exc: BaseException) -> bool:
 
 
 def _is_offline_error(exc: BaseException) -> bool:
-    if type(exc).__name__ == "OfflineModeIsEnabled":
+    if _has_class_name(exc, frozenset({"OfflineModeIsEnabled"})):
         return True
     return "offline mode" in str(exc).lower()
 
@@ -218,7 +222,7 @@ def _is_offline_error(exc: BaseException) -> bool:
 def _is_timeout_error(exc: BaseException) -> bool:
     if isinstance(exc, TimeoutError):
         return True
-    if type(exc).__name__ in _TIMEOUT_CLASS_NAMES:
+    if _has_class_name(exc, _TIMEOUT_CLASS_NAMES):
         return True
     message = str(exc).lower()
     return any(phrase in message for phrase in _TIMEOUT_PHRASES)
@@ -227,22 +231,23 @@ def _is_timeout_error(exc: BaseException) -> bool:
 def _is_network_error(exc: BaseException) -> bool:
     if isinstance(exc, (ConnectionError, socket.gaierror)):
         return True
-    if type(exc).__name__ in _NETWORK_CLASS_NAMES:
+    if _has_class_name(exc, _NETWORK_CLASS_NAMES):
         return True
     message = str(exc).lower()
     return any(phrase in message for phrase in _NETWORK_PHRASES)
 
 
 def _classify_hf_error(exc: BaseException) -> str | None:
-    cls_name = type(exc).__name__
-    if cls_name in _HF_AUTH_CLASS_NAMES:
+    if _has_class_name(exc, _HF_AUTH_CLASS_NAMES):
         return MODEL_DOWNLOAD_AUTH_MESSAGE
-    if cls_name in _HF_NOT_FOUND_CLASS_NAMES:
+    if _has_class_name(exc, _HF_NOT_FOUND_CLASS_NAMES):
         return MODEL_DOWNLOAD_NOT_FOUND_MESSAGE
 
     response = getattr(exc, "response", None)
     status_code = getattr(response, "status_code", None)
-    if cls_name in {"HfHubHTTPError", "HTTPStatusError"} or isinstance(status_code, int):
+    if _has_class_name(exc, frozenset({"HfHubHTTPError", "HTTPStatusError"})) or isinstance(
+        status_code, int
+    ):
         if status_code in {401, 403}:
             return MODEL_DOWNLOAD_AUTH_MESSAGE
         if status_code == 404:
@@ -265,8 +270,6 @@ def sanitize_model_download_error(exc: BaseException) -> str:
 
     if any(_is_disk_full_error(err) for err in chain):
         return MODEL_DOWNLOAD_DISK_FULL_MESSAGE
-    if any(_is_permission_error(err) for err in chain):
-        return MODEL_DOWNLOAD_PERMISSION_MESSAGE
     if any(_is_offline_error(err) for err in chain):
         return MODEL_DOWNLOAD_OFFLINE_MESSAGE
     if any(_is_timeout_error(err) for err in chain):
@@ -278,6 +281,9 @@ def sanitize_model_download_error(exc: BaseException) -> str:
         hf_message = _classify_hf_error(err)
         if hf_message is not None:
             return hf_message
+
+    if any(_is_permission_error(err) for err in chain):
+        return MODEL_DOWNLOAD_PERMISSION_MESSAGE
 
     return MODEL_DOWNLOAD_GENERIC_MESSAGE
 
@@ -293,7 +299,7 @@ def _is_cuda_runtime_error(exc: BaseException) -> bool:
 
 
 def _is_missing_local_model_error(exc: BaseException) -> bool:
-    if type(exc).__name__ == "LocalEntryNotFoundError":
+    if _has_class_name(exc, frozenset({"LocalEntryNotFoundError"})):
         return True
     message = str(exc).lower()
     return any(phrase in message for phrase in _MODEL_MISSING_PHRASES)
