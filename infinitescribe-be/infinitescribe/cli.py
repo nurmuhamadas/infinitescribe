@@ -10,20 +10,10 @@ import uvicorn
 from fastapi import FastAPI
 
 from infinitescribe.core.config import Settings, get_settings
-from infinitescribe.main import create_app
+from infinitescribe.main import close_sse_streams, create_app
 
 BROWSER_OPEN_DELAY_SECONDS = 0.75
 GRACEFUL_SHUTDOWN_TIMEOUT_SECONDS = 5
-
-
-def _close_sse_streams(application: FastAPI) -> None:
-    """Signal active File and Transcription Model SSE subscribers to close."""
-    broker = getattr(application.state, "file_event_broker", None)
-    if broker is not None:
-        broker.close()
-    download_manager = getattr(application.state, "model_download_manager", None)
-    if download_manager is not None:
-        download_manager.close_subscribers()
 
 
 class GracefulSSEServer(uvicorn.Server):
@@ -60,7 +50,7 @@ def create_server(
     )
     return GracefulSSEServer(
         config=config,
-        on_shutdown=lambda: _close_sse_streams(application),
+        on_shutdown=lambda: close_sse_streams(application),
     )
 
 

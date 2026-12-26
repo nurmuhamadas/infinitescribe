@@ -68,6 +68,16 @@ def _mount_spa(application: FastAPI, static_dir: Path, api_v1_prefix: str) -> No
         return FileResponse(index_file)
 
 
+def close_sse_streams(application: FastAPI) -> None:
+    """Signal active File and Transcription Model SSE subscribers to close."""
+    broker = getattr(application.state, "file_event_broker", None)
+    if broker is not None:
+        broker.close()
+    download_manager = getattr(application.state, "model_download_manager", None)
+    if download_manager is not None:
+        download_manager.close_subscribers()
+
+
 def create_app(
     settings: Settings | None = None,
     *,
