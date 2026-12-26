@@ -1,6 +1,5 @@
 import asyncio
 import errno
-import logging
 import socket
 import threading
 import time
@@ -36,6 +35,7 @@ from infinitescribe.services.model_manager import (
     ProgressCallback,
 )
 from infinitescribe.services.transcription import TranscribedSegment, TranscribedWord
+from tests.support import assert_exception_logged, capture_logger_errors
 from tests.test_file_events import AsgiSseStream, _open_sse_stream
 from tests.test_transcription_worker import (
     FakeTranscriptionRunner,
@@ -61,14 +61,12 @@ class FakeModelDownloader:
         *,
         gate: threading.Event | None = None,
         started: threading.Event | None = None,
-        fail_first_error: str | None = None,
         fail_first_exception: Exception | None = None,
         progress_steps: list[tuple[int, int]] | None = None,
     ) -> None:
         self.cache_dir = cache_dir
         self._gate = gate
         self._started = started
-        self._fail_first_error = fail_first_error
         self._fail_first_exception = fail_first_exception
         self._progress_steps = progress_steps
         self.download_calls: list[TranscriptionModel] = []
@@ -94,11 +92,6 @@ class FakeModelDownloader:
             exc = self._fail_first_exception
             self._fail_first_exception = None
             raise exc
-
-        if self._fail_first_error is not None and len(self.download_calls) == 1:
-            msg = self._fail_first_error
-            self._fail_first_error = None
-            raise RuntimeError(msg)
 
         estimated = MODEL_ESTIMATED_SIZES_BYTES[model]
         steps = self._progress_steps or [(estimated // 2, estimated), (estimated, estimated)]
@@ -369,6 +362,14 @@ def _make_hf_response(status_code: int) -> httpx2.Response:
         ),
         (
             HfHubHTTPError(
+                "403 Client Error: Access is denied (Request ID: Root=1-403perm)",
+                response=_make_hf_response(403),
+            ),
+            ("hugging face", "access"),
+            ("Root=1-403perm", "cache folder"),
+        ),
+        (
+            HfHubHTTPError(
                 "503 Server Error: Service Unavailable (Request ID: Root=1-503xyz)",
                 response=_make_hf_response(503),
             ),
@@ -411,16 +412,11 @@ async def test_failed_download_sanitizes_error_messages_across_sse_and_capabilit
     ):
         await stream.next_frame()
 
-        model_logger = logging.getLogger("infinitescribe.services.model_manager")
-        model_logger.addHandler(caplog.handler)
-        try:
-            with caplog.at_level(logging.ERROR, logger="infinitescribe.services.model_manager"):
-                res = await client.post(f"{MODELS_BASE}/tiny/download")
-                assert res.status_code == 202
+        with capture_logger_errors("infinitescribe.services.model_manager", caplog):
+            res = await client.post(f"{MODELS_BASE}/tiny/download")
+            assert res.status_code == 202
 
-                failed_events = await _collect_until_status(stream, "failed")
-        finally:
-            model_logger.removeHandler(caplog.handler)
+            failed_events = await _collect_until_status(stream, "failed")
         sse_message = failed_events[-1]["error_message"]
         assert isinstance(sse_message, str)
         for fragment in expected_fragments:
@@ -434,17 +430,7 @@ async def test_failed_download_sanitizes_error_messages_across_sse_and_capabilit
         assert tiny_cap["download_status"] == "failed"
         assert tiny_cap["error_message"] == sse_message
 
-    error_records = [
-        record
-        for record in caplog.records
-        if record.levelno >= logging.ERROR and record.exc_info is not None
-    ]
-    assert len(error_records) == 1
-    assert error_records[0].exc_info is not None
-    logged_exc = error_records[0].exc_info[1]
-    assert type(logged_exc) is type(exc)
-    assert str(logged_exc) == str(exc)
-    assert error_records[0].exc_info[2] is not None
+    assert_exception_logged(caplog, exc)
 
 
 async def test_delete_model_and_guards_for_downloading_model(tmp_path: Path) -> None:
