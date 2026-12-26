@@ -391,14 +391,19 @@ class ModelDownloadManager:
         finally:
             self._subscribers.discard(queue)
 
+    def close_subscribers(self) -> None:
+        """Signal all active SSE subscribers to terminate cleanly."""
+        self._closed = True
+        for queue in list(self._subscribers):
+            _enqueue_latest(queue, None)
+
     async def close(self) -> None:
         """Cancel any active download, wait briefly for exit, and close SSE subscribers."""
-        self._closed = True
+        self.close_subscribers()
         if self._cancel_event is not None:
             self._cancel_event.set()
         task = self._task
         if task is not None:
             with contextlib.suppress(asyncio.CancelledError):
                 await task
-        for queue in list(self._subscribers):
-            _enqueue_latest(queue, None)
+        self.close_subscribers()
