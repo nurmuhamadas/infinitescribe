@@ -60,10 +60,6 @@ class ModelDownloader(Protocol):
         ...
 
 
-def _model_repo_id(model: TranscriptionModel) -> str:
-    return MODEL_REPO_IDS[model]
-
-
 def _compute_progress_percent(downloaded_bytes: int, total_bytes: int | None) -> int:
     if total_bytes is None or total_bytes <= 0:
         return 0
@@ -144,7 +140,7 @@ class HuggingFaceModelDownloader:
 
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         snapshot_download(
-            repo_id=_model_repo_id(model),
+            repo_id=MODEL_REPO_IDS[model],
             cache_dir=str(self._cache_dir),
             tqdm_class=_TrackedTqdm,
         )
