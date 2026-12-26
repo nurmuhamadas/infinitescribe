@@ -61,6 +61,16 @@ def _clear_cli_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("INFINITESCRIBE_DATA_DIR", raising=False)
 
 
+def _capture_uvicorn_servers(monkeypatch: pytest.MonkeyPatch) -> list[uvicorn.Server]:
+    captured_servers: list[uvicorn.Server] = []
+
+    def fake_run(self: uvicorn.Server) -> None:
+        captured_servers.append(self)
+
+    monkeypatch.setattr(uvicorn.Server, "run", fake_run)
+    return captured_servers
+
+
 def test_parse_args_uses_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_cli_env(monkeypatch)
 
@@ -80,12 +90,7 @@ def test_parse_args_respects_env_overrides(
     monkeypatch.setenv("INFINITESCRIBE_HOST", "0.0.0.0")  # noqa: S104
     monkeypatch.setenv("INFINITESCRIBE_PORT", "9123")
     monkeypatch.setenv("INFINITESCRIBE_DATA_DIR", str(env_data_dir))
-    captured_servers: list[uvicorn.Server] = []
-
-    def fake_run(self: uvicorn.Server) -> None:
-        captured_servers.append(self)
-
-    monkeypatch.setattr(uvicorn.Server, "run", fake_run)
+    captured_servers = _capture_uvicorn_servers(monkeypatch)
 
     cli.main(["--no-browser"])
 
@@ -131,16 +136,12 @@ def test_main_starts_uvicorn_with_data_dir_and_opens_browser(
 ) -> None:
     _clear_cli_env(monkeypatch)
     data_dir = tmp_path / "custom-data"
-    captured_servers: list[uvicorn.Server] = []
+    captured_servers = _capture_uvicorn_servers(monkeypatch)
     timers: list[_FakeTimer] = []
     opened_urls: list[str] = []
 
-    def fake_run(self: uvicorn.Server) -> None:
-        captured_servers.append(self)
-
     monkeypatch.setattr(threading, "Timer", _make_timer_factory(timers))
     monkeypatch.setattr(webbrowser, "open", opened_urls.append)
-    monkeypatch.setattr(uvicorn.Server, "run", fake_run)
 
     cli.main(["--host", "0.0.0.0", "--port", "8123", "--data-dir", str(data_dir)])  # noqa: S104
 
@@ -163,13 +164,9 @@ def test_main_no_browser_skips_opening_browser(
 ) -> None:
     _clear_cli_env(monkeypatch)
     timers: list[_FakeTimer] = []
-    captured_servers: list[uvicorn.Server] = []
-
-    def fake_run(self: uvicorn.Server) -> None:
-        captured_servers.append(self)
+    captured_servers = _capture_uvicorn_servers(monkeypatch)
 
     monkeypatch.setattr(threading, "Timer", _make_timer_factory(timers))
-    monkeypatch.setattr(uvicorn.Server, "run", fake_run)
 
     cli.main(["--no-browser"])
 
@@ -183,12 +180,7 @@ def test_main_configures_bounded_graceful_shutdown_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _clear_cli_env(monkeypatch)
-    captured_servers: list[uvicorn.Server] = []
-
-    def fake_run(self: uvicorn.Server) -> None:
-        captured_servers.append(self)
-
-    monkeypatch.setattr(uvicorn.Server, "run", fake_run)
+    captured_servers = _capture_uvicorn_servers(monkeypatch)
 
     cli.main(["--no-browser"])
 
