@@ -23,6 +23,20 @@ MODEL_ESTIMATED_SIZES_BYTES: dict[TranscriptionModel, int] = {
     TranscriptionModel.LARGE_V3_TURBO: 1_618_821_120,
 }
 
+MODEL_REPO_IDS: dict[TranscriptionModel, str] = {
+    TranscriptionModel.TINY: "Systran/faster-whisper-tiny",
+    TranscriptionModel.BASE: "Systran/faster-whisper-base",
+    TranscriptionModel.SMALL: "Systran/faster-whisper-small",
+    TranscriptionModel.MEDIUM: "Systran/faster-whisper-medium",
+    TranscriptionModel.LARGE_V3: "Systran/faster-whisper-large-v3",
+    TranscriptionModel.LARGE_V3_TURBO: "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+}
+
+
+def model_hf_cache_dir_name(model: TranscriptionModel) -> str:
+    """Return the Hugging Face Hub cache directory name for ``model``."""
+    return f"models--{MODEL_REPO_IDS[model].replace('/', '--')}"
+
 
 class ModelDownloadStatus(StrEnum):
     """Lifecycle status of a Transcription Model download."""

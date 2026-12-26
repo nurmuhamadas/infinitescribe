@@ -10,9 +10,11 @@ from typing import Protocol
 
 from infinitescribe.schemas.system import (
     MODEL_ESTIMATED_SIZES_BYTES,
+    MODEL_REPO_IDS,
     ModelDownloadEvent,
     ModelDownloadStatus,
     TranscriptionModel,
+    model_hf_cache_dir_name,
 )
 from infinitescribe.services.error_messages import sanitize_model_download_error
 from infinitescribe.services.media import _resolve_hf_cache_dir
@@ -59,7 +61,7 @@ class ModelDownloader(Protocol):
 
 
 def _model_repo_id(model: TranscriptionModel) -> str:
-    return f"Systran/faster-whisper-{model.value}"
+    return MODEL_REPO_IDS[model]
 
 
 def _compute_progress_percent(downloaded_bytes: int, total_bytes: int | None) -> int:
@@ -149,7 +151,7 @@ class HuggingFaceModelDownloader:
 
     def delete(self, model: TranscriptionModel) -> None:
         candidates = (
-            self._cache_dir / f"models--Systran--faster-whisper-{model.value}",
+            self._cache_dir / model_hf_cache_dir_name(model),
             self._cache_dir / model.value,
             self._cache_dir / f"faster-whisper-{model.value}",
         )
