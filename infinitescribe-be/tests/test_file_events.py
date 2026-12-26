@@ -312,7 +312,10 @@ async def test_sse_streams_failed_with_error_message_and_retry_recovery(
 
         assert failed_events[-1]["file_id"] == file_id
         assert failed_events[-1]["status"] == "failed"
-        assert failed_events[-1]["error_message"] == "Corrupted audio stream"
+        error_message = failed_events[-1]["error_message"]
+        assert isinstance(error_message, str)
+        assert "corrupted" in error_message.lower()
+        assert error_message != "Corrupted audio stream"
 
         retry = await client.post(f"{PROJECTS_PATH}/{project.id}/files/{file_id}/retry")
         assert retry.status_code == 200

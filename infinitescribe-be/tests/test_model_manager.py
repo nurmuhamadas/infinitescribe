@@ -1,13 +1,23 @@
 import asyncio
+import errno
+import logging
+import socket
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from huggingface_hub.errors import (
+    GatedRepoError,
+    HfHubHTTPError,
+    OfflineModeIsEnabled,
+    RepositoryNotFoundError,
+)
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from infinitescribe.core.config import Settings
@@ -52,12 +62,14 @@ class FakeModelDownloader:
         gate: threading.Event | None = None,
         started: threading.Event | None = None,
         fail_first_error: str | None = None,
+        fail_first_exception: Exception | None = None,
         progress_steps: list[tuple[int, int]] | None = None,
     ) -> None:
         self.cache_dir = cache_dir
         self._gate = gate
         self._started = started
         self._fail_first_error = fail_first_error
+        self._fail_first_exception = fail_first_exception
         self._progress_steps = progress_steps
         self.download_calls: list[TranscriptionModel] = []
         self.deleted_models: list[TranscriptionModel] = []
@@ -77,6 +89,11 @@ class FakeModelDownloader:
         self.download_calls.append(model)
         if self._started is not None:
             self._started.set()
+
+        if self._fail_first_exception is not None and len(self.download_calls) == 1:
+            exc = self._fail_first_exception
+            self._fail_first_exception = None
+            raise exc
 
         if self._fail_first_error is not None and len(self.download_calls) == 1:
             msg = self._fail_first_error
@@ -271,7 +288,10 @@ async def test_conflict_when_starting_second_download_and_cancel_then_retry(
 
 
 async def test_failed_download_emits_error_and_retry_succeeds(tmp_path: Path) -> None:
-    downloader = FakeModelDownloader(tmp_path, fail_first_error="Network reset")
+    downloader = FakeModelDownloader(
+        tmp_path,
+        fail_first_exception=ConnectionResetError("Connection reset by peer"),
+    )
     app = _create_test_app(tmp_path, downloader)
 
     async with (
@@ -285,7 +305,10 @@ async def test_failed_download_emits_error_and_retry_succeeds(tmp_path: Path) ->
         assert res.status_code == 202
 
         failed_events = await _collect_until_status(stream, "failed")
-        assert failed_events[-1]["error_message"] == "Network reset"
+        error_message = failed_events[-1]["error_message"]
+        assert error_message is not None
+        assert "internet connection" in error_message.lower()
+        assert "Connection reset by peer" not in error_message
 
         retry_res = await client.post(f"{MODELS_BASE}/tiny/download")
         assert retry_res.status_code == 202
@@ -293,6 +316,135 @@ async def test_failed_download_emits_error_and_retry_succeeds(tmp_path: Path) ->
         completed_events = await _collect_until_status(stream, "completed")
         assert completed_events[-1]["model"] == "tiny"
         assert completed_events[-1]["error_message"] is None
+
+
+def _make_hf_response(status_code: int) -> httpx2.Response:
+    return httpx2.Response(
+        status_code,
+        request=httpx2.Request(
+            "GET",
+            "https://huggingface.co/api/models/Systran/faster-whisper-large-v3-turbo",
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("exc", "expected_fragments", "forbidden_fragments"),
+    [
+        (
+            socket.gaierror(-2, "Name or service not known"),
+            ("internet connection",),
+            ("Name or service not known", "gaierror"),
+        ),
+        (
+            TimeoutError("timed out waiting for huggingface.co"),
+            ("timed out",),
+            ("huggingface.co", "TimeoutError"),
+        ),
+        (
+            httpx2.ConnectError("All connection attempts failed to 1.2.3.4"),
+            ("internet connection",),
+            ("1.2.3.4", "ConnectError"),
+        ),
+        (
+            OfflineModeIsEnabled("Cannot reach https://huggingface.co because offline mode is on"),
+            ("offline",),
+            ("https://huggingface.co", "OfflineModeIsEnabled"),
+        ),
+        (
+            RepositoryNotFoundError(
+                "401 Client Error: Repository Not Found (Request ID: Root=1-67f0abcd)",
+                response=_make_hf_response(404),
+            ),
+            ("not be found", "hugging face"),
+            ("Root=1-67f0abcd", "401 Client Error", "Systran"),
+        ),
+        (
+            GatedRepoError(
+                "401 Client Error: Access to gated repo denied (Request ID: Root=1-deadbeef)",
+                response=_make_hf_response(401),
+            ),
+            ("hugging face", "access"),
+            ("Root=1-deadbeef", "401 Client Error"),
+        ),
+        (
+            HfHubHTTPError(
+                "503 Server Error: Service Unavailable (Request ID: Root=1-503xyz)",
+                response=_make_hf_response(503),
+            ),
+            ("hugging face",),
+            ("Root=1-503xyz", "503 Server Error"),
+        ),
+        (
+            OSError(errno.ENOSPC, "No space left on device", "/var/cache/hf/model.bin"),
+            ("disk space",),
+            ("/var/cache/hf/model.bin", "ENOSPC"),
+        ),
+        (
+            PermissionError(errno.EACCES, "Permission denied", "/root/.cache/hf/model.bin"),
+            ("permission",),
+            ("/root/.cache/hf/model.bin", "EACCES"),
+        ),
+        (
+            RuntimeError(
+                "Traceback internal /home/user/.cache/secret Request ID: Root=1-unexpected"
+            ),
+            ("unexpected error",),
+            ("Traceback", "/home/user/.cache/secret", "Root=1-unexpected"),
+        ),
+    ],
+)
+async def test_failed_download_sanitizes_error_messages_across_sse_and_capabilities(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    exc: Exception,
+    expected_fragments: tuple[str, ...],
+    forbidden_fragments: tuple[str, ...],
+) -> None:
+    downloader = FakeModelDownloader(tmp_path, fail_first_exception=exc)
+    app = _create_test_app(tmp_path, downloader)
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+        _open_sse_stream(app, f"{MODELS_BASE}/events") as stream,
+    ):
+        await stream.next_frame()
+
+        model_logger = logging.getLogger("infinitescribe.services.model_manager")
+        model_logger.addHandler(caplog.handler)
+        try:
+            with caplog.at_level(logging.ERROR, logger="infinitescribe.services.model_manager"):
+                res = await client.post(f"{MODELS_BASE}/tiny/download")
+                assert res.status_code == 202
+
+                failed_events = await _collect_until_status(stream, "failed")
+        finally:
+            model_logger.removeHandler(caplog.handler)
+        sse_message = failed_events[-1]["error_message"]
+        assert isinstance(sse_message, str)
+        for fragment in expected_fragments:
+            assert fragment in sse_message.lower()
+        for forbidden in forbidden_fragments:
+            assert forbidden not in sse_message
+
+        cap_res = await client.get(CAPABILITIES_PATH)
+        assert cap_res.status_code == 200
+        tiny_cap = next(m for m in cap_res.json()["models"] if m["name"] == "tiny")
+        assert tiny_cap["download_status"] == "failed"
+        assert tiny_cap["error_message"] == sse_message
+
+    error_records = [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.ERROR and record.exc_info is not None
+    ]
+    assert len(error_records) == 1
+    assert error_records[0].exc_info is not None
+    logged_exc = error_records[0].exc_info[1]
+    assert type(logged_exc) is type(exc)
+    assert str(logged_exc) == str(exc)
+    assert error_records[0].exc_info[2] is not None
 
 
 async def test_delete_model_and_guards_for_downloading_model(tmp_path: Path) -> None:

@@ -13,6 +13,7 @@ from infinitescribe.models.file import File
 from infinitescribe.models.segment import Segment
 from infinitescribe.schemas.file import FileLanguage, FileStatus, FileStatusEvent
 from infinitescribe.schemas.system import TranscriptionModel
+from infinitescribe.services.error_messages import sanitize_transcription_error
 from infinitescribe.services.file_events import FileEventBroker, build_file_status_event
 from infinitescribe.services.transcription import (
     TranscribedSegment,
@@ -254,7 +255,8 @@ class TranscriptionWorker:
         except Exception as exc:
             if cancel_event.is_set():
                 return
-            message = str(exc).strip() or exc.__class__.__name__
+            logger.exception("Failed to transcribe file %s", file_id)
+            message = sanitize_transcription_error(exc)
             await self._mark_failed(file_id, message)
         finally:
             self._current_file_id = None
