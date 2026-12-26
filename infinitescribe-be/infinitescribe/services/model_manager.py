@@ -14,6 +14,7 @@ from infinitescribe.schemas.system import (
     ModelDownloadStatus,
     TranscriptionModel,
 )
+from infinitescribe.services.error_messages import sanitize_model_download_error
 from infinitescribe.services.media import _resolve_hf_cache_dir
 
 logger = logging.getLogger(__name__)
@@ -319,7 +320,7 @@ class ModelDownloadManager:
                 final_event = _make_cancelled_event()
             else:
                 logger.exception("Failed to download model %s", model.value)
-                message = str(exc).strip() or exc.__class__.__name__
+                message = sanitize_model_download_error(exc)
                 final_event = ModelDownloadEvent(
                     model=model,
                     status=ModelDownloadStatus.FAILED,

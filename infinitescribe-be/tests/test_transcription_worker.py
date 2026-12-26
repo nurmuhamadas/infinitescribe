@@ -1,12 +1,16 @@
 import asyncio
+import errno
+import logging
 import threading
 from collections.abc import Callable
 from pathlib import Path
 from uuid import UUID
 
+import av.error
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from huggingface_hub.errors import LocalEntryNotFoundError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -18,6 +22,7 @@ from infinitescribe.models.project import Project
 from infinitescribe.models.segment import Segment
 from infinitescribe.schemas.file import FileLanguage, FileStatus
 from infinitescribe.schemas.system import TranscriptionModel
+from infinitescribe.services.media import InvalidMediaError
 from infinitescribe.services.transcription import (
     TranscribedSegment,
     TranscribedWord,
@@ -317,12 +322,138 @@ async def test_worker_marks_file_failed_with_error_message_on_runner_error(
         file_id = upload.json()["id"]
 
         failed = await _wait_for_file_status(client, project.id, file_id, {"failed"})
-        assert failed["error_message"] == "Model decode failed"
+        error_message = failed["error_message"]
+        assert isinstance(error_message, str)
+        assert "unexpected error" in error_message.lower()
+        assert "Model decode failed" not in error_message
 
     segments = list(
         await db_session.scalars(select(Segment).where(Segment.file_id == UUID(file_id)))
     )
     assert segments == []
+
+
+@pytest.mark.parametrize(
+    ("exc", "expected_fragments", "forbidden_fragments"),
+    [
+        (
+            RuntimeError("Library cublas64_12.dll is not found or cannot be loaded."),
+            ("cuda", "settings"),
+            ("cublas64_12.dll",),
+        ),
+        (
+            RuntimeError("Library libcudnn_ops.so.9 is not found or cannot be loaded."),
+            ("cuda", "settings"),
+            ("libcudnn_ops.so.9",),
+        ),
+        (
+            RuntimeError("CUDA failed with error out of memory"),
+            ("memory",),
+            ("CUDA failed with error",),
+        ),
+        (
+            InvalidMediaError("Could not decode /var/storage/secret/corrupt.mp3"),
+            ("decode", "corrupted"),
+            ("/var/storage/secret/corrupt.mp3",),
+        ),
+        (
+            av.error.InvalidDataError(1094995529, "Invalid data found when processing input"),
+            ("decode", "corrupted"),
+            ("1094995529", "Invalid data found when processing input"),
+        ),
+        (
+            LocalEntryNotFoundError(
+                "Cannot find the requested files in the cached path /root/.cache/hf"
+            ),
+            ("transcription model", "settings"),
+            ("/root/.cache/hf", "LocalEntryNotFoundError"),
+        ),
+        (
+            OSError(errno.ENOSPC, "No space left on device", "/var/lib/infinitescribe/data.db"),
+            ("disk space",),
+            ("/var/lib/infinitescribe/data.db", "ENOSPC"),
+        ),
+        (
+            PermissionError(errno.EACCES, "Permission denied", "/root/storage/audio.mp3"),
+            ("permission",),
+            ("/root/storage/audio.mp3", "EACCES"),
+        ),
+        (
+            RuntimeError("Traceback internal /home/user/storage/clip.mp3 Request ID: Root=1-xyz"),
+            ("unexpected error",),
+            ("Traceback", "/home/user/storage/clip.mp3", "Root=1-xyz"),
+        ),
+    ],
+)
+async def test_worker_sanitizes_error_messages_and_logs_exception(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    exc: Exception,
+    expected_fragments: tuple[str, ...],
+    forbidden_fragments: tuple[str, ...],
+) -> None:
+    project = await _create_project(db_session)
+
+    class RaisingRunner:
+        def transcribe(
+            self,
+            audio_path: Path,  # noqa: ARG002
+            *,
+            language: FileLanguage,  # noqa: ARG002
+            model_name: TranscriptionModel,  # noqa: ARG002
+            on_segment: Callable[[TranscribedSegment], None] | None = None,  # noqa: ARG002
+            is_cancelled: Callable[[], bool] | None = None,  # noqa: ARG002
+        ) -> list[TranscribedSegment]:
+            raise exc
+
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        runner=RaisingRunner(),  # type: ignore[arg-type]
+    )
+
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client,
+    ):
+        worker_logger = logging.getLogger("infinitescribe.services.worker")
+        worker_logger.addHandler(caplog.handler)
+        try:
+            with caplog.at_level(logging.ERROR, logger="infinitescribe.services.worker"):
+                upload = await client.post(
+                    f"{PROJECTS_PATH}/{project.id}/files",
+                    data={"language": "en", "model_name": "base"},
+                    files={"file": ("broken.mp3", b"audio-bytes", "audio/mpeg")},
+                )
+                assert upload.status_code == 201
+                file_id = upload.json()["id"]
+
+                failed = await _wait_for_file_status(client, project.id, file_id, {"failed"})
+        finally:
+            worker_logger.removeHandler(caplog.handler)
+
+        error_message = failed["error_message"]
+        assert isinstance(error_message, str)
+        for fragment in expected_fragments:
+            assert fragment in error_message.lower()
+        for forbidden in forbidden_fragments:
+            assert forbidden not in error_message
+
+    error_records = [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.ERROR and record.exc_info is not None
+    ]
+    assert len(error_records) == 1
+    assert error_records[0].exc_info is not None
+    logged_exc = error_records[0].exc_info[1]
+    assert type(logged_exc) is type(exc)
+    assert str(logged_exc) == str(exc)
+    assert error_records[0].exc_info[2] is not None
 
 
 async def test_worker_cancellation_hook_stops_inflight_job_without_completing(
