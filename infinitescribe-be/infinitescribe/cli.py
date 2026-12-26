@@ -1,16 +1,67 @@
 import argparse
 import importlib.metadata
+import socket
 import threading
 import webbrowser
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import uvicorn
+from fastapi import FastAPI
 
 from infinitescribe.core.config import Settings, get_settings
 from infinitescribe.main import create_app
 
 BROWSER_OPEN_DELAY_SECONDS = 0.75
+GRACEFUL_SHUTDOWN_TIMEOUT_SECONDS = 5
+
+
+def _close_sse_streams(application: FastAPI) -> None:
+    """Signal active File and Transcription Model SSE subscribers to close."""
+    broker = getattr(application.state, "file_event_broker", None)
+    if broker is not None:
+        broker.close()
+    download_manager = getattr(application.state, "model_download_manager", None)
+    if download_manager is not None:
+        download_manager.close_subscribers()
+
+
+class GracefulSSEServer(uvicorn.Server):
+    """Uvicorn server that closes active SSE streams before waiting on HTTP tasks."""
+
+    def __init__(
+        self,
+        config: uvicorn.Config,
+        *,
+        on_shutdown: Callable[[], None] | None = None,
+    ) -> None:
+        super().__init__(config=config)
+        self._on_shutdown = on_shutdown
+
+    async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
+        if self._on_shutdown is not None:
+            self._on_shutdown()
+        await super().shutdown(sockets=sockets)
+
+
+def create_server(
+    application: FastAPI,
+    *,
+    host: str,
+    port: int,
+    timeout_graceful_shutdown: int = GRACEFUL_SHUTDOWN_TIMEOUT_SECONDS,
+) -> GracefulSSEServer:
+    """Create a Uvicorn server configured for clean SSE shutdown."""
+    config = uvicorn.Config(
+        application,
+        host=host,
+        port=port,
+        timeout_graceful_shutdown=timeout_graceful_shutdown,
+    )
+    return GracefulSSEServer(
+        config=config,
+        on_shutdown=lambda: _close_sse_streams(application),
+    )
 
 
 def parse_args(
@@ -68,6 +119,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     settings = Settings(data_dir=args.data_dir) if args.data_dir is not None else base_settings
     application = create_app(settings)
 
+    server = create_server(application, host=args.host, port=args.port)
+
     timer: threading.Timer | None = None
     if not args.no_browser:
         url = _browser_url(args.host, args.port)
@@ -76,7 +129,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         timer.start()
 
     try:
-        uvicorn.run(application, host=args.host, port=args.port)
+        server.run()
+    except KeyboardInterrupt:
+        pass
     finally:
         if timer is not None:
             timer.cancel()

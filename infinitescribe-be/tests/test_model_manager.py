@@ -32,6 +32,7 @@ from infinitescribe.services.media import ComputeDeviceStatus
 from infinitescribe.services.model_manager import (
     HuggingFaceModelDownloader,
     ModelDownloadCancelledError,
+    ModelDownloadManager,
     ProgressCallback,
 )
 from infinitescribe.services.transcription import TranscribedSegment, TranscribedWord
@@ -550,3 +551,40 @@ def test_huggingface_model_downloader_delete_removes_hf_and_direct_dirs(tmp_path
 
     assert not (tmp_path / "models--Systran--faster-whisper-small").exists()
     assert not direct_dir.exists()
+
+
+async def test_close_subscribers_delivers_sentinel_without_blocking_on_active_download(
+    tmp_path: Path,
+) -> None:
+    gate = threading.Event()
+    started = threading.Event()
+    downloader = FakeModelDownloader(tmp_path, gate=gate, started=started)
+    manager = ModelDownloadManager(downloader=downloader)
+
+    async with manager.subscribe() as queue:
+        manager.start_download(TranscriptionModel.TINY)
+        assert await asyncio.to_thread(started.wait, 2.0)
+
+        # Drain the initial downloading event
+        initial = await asyncio.wait_for(queue.get(), timeout=1.0)
+        assert initial is not None
+        assert initial.status.value == "downloading"
+
+        # Closing subscribers immediately delivers None even while download is still blocked
+        manager.close_subscribers()
+        received_none = False
+        while True:
+            item = await asyncio.wait_for(queue.get(), timeout=1.0)
+            if item is None:
+                received_none = True
+                break
+        assert received_none is True
+
+        # Subsequent subscriptions also receive None immediately
+        async with manager.subscribe() as late_queue:
+            assert await asyncio.wait_for(late_queue.get(), timeout=1.0) is None
+
+    # Full close still cancels and cleans up the active download cleanly
+    gate.set()
+    await manager.close()
+    assert manager.active_model is None
