@@ -4,6 +4,9 @@ import path from 'node:path'
 import vm from 'node:vm'
 
 const distDir = path.resolve('dist')
+const pkgVersion = JSON.parse(
+  readFileSync(path.resolve('package.json'), 'utf8'),
+).version
 const SITE_ORIGIN = 'https://infinitescribe.nurmuhamadas.dev'
 const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.png`
 
@@ -651,6 +654,11 @@ assert.match(
 verifyThemeBootstrap(landingHtml, 'index.html')
 verifyThemeToggleScript(landingHtml, 'index.html', 1)
 
+assert.ok(
+  !landingHtml.includes('data-docs-version'),
+  'Expected landing page navbar not to render the docs version badge',
+)
+
 for (const route of requiredRoutes.filter((r) => r.file.startsWith('docs/'))) {
   const docHtml = readFileSync(path.join(distDir, route.file), 'utf8')
   assert.match(
@@ -661,6 +669,11 @@ for (const route of requiredRoutes.filter((r) => r.file.startsWith('docs/'))) {
   assert.ok(
     !docHtml.includes('starlight-theme-select'),
     `Expected ${route.file} not to render legacy Starlight 3-state theme select`,
+  )
+  assert.ok(
+    docHtml.includes(`data-docs-version="${pkgVersion}"`) &&
+      docHtml.includes(`v${pkgVersion}`),
+    `Expected ${route.file} navbar to render docs version badge "v${pkgVersion}"`,
   )
   verifyThemeBootstrap(docHtml, route.file)
   verifyThemeToggleScript(docHtml, route.file, 2)
