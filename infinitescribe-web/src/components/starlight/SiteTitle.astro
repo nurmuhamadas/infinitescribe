@@ -1,15 +1,26 @@
 ---
+import packageJson from '../../../package.json'
 import cobaltWaveform from '../../assets/cobalt-waveform.svg?raw'
+
+const versionLabel = `v${packageJson.version}`
 ---
 
-<a
-  href="/"
-  class="site-title sl-flex items-center gap-2.5 text-base font-semibold tracking-tight text-(--sl-color-text) no-underline"
->
+<div class="sl-flex items-center gap-2.5">
+  <a
+    href="/"
+    class="site-title sl-flex items-center gap-2.5 text-base font-semibold tracking-tight text-(--sl-color-text) no-underline"
+  >
+    <span
+      class="inline-flex size-7 shrink-0 items-center justify-center [&>svg]:size-7"
+      aria-hidden="true"
+      set:html={cobaltWaveform}
+    />
+    <span>InfiniteScribe</span>
+  </a>
   <span
-    class="inline-flex size-7 shrink-0 items-center justify-center [&>svg]:size-7"
-    aria-hidden="true"
-    set:html={cobaltWaveform}
-  />
-  <span>InfiniteScribe</span>
-</a>
+    data-docs-version={packageJson.version}
+    class="shrink-0 rounded-full border border-(--sl-color-hairline) bg-(--sl-color-bg-inline-code) px-2 py-0.5 font-mono text-[11px] leading-none font-medium tracking-tight text-(--sl-color-text)"
+  >
+    {versionLabel}
+  </span>
+</div>

@@ -11,6 +11,11 @@
           "type": "toml",
           "path": "infinitescribe-be/pyproject.toml",
           "jsonpath": "$.project.version"
+        },
+        {
+          "type": "json",
+          "path": "infinitescribe-web/package.json",
+          "jsonpath": "$.version"
         }
       ]
     }
