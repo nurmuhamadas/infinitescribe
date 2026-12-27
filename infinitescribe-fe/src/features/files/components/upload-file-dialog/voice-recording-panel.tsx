@@ -85,7 +85,7 @@ export function RecordedAudioCard({
   onDiscard,
 }: RecordedAudioCardProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
+    <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
       <div className="flex min-w-0 items-center gap-2.5">
         <span
           className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"

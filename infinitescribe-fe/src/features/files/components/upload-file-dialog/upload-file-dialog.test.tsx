@@ -743,3 +743,42 @@ describe('UploadFileDialog transcription defaults and prerequisite links', () =>
     ).toBeDisabled()
   })
 })
+
+describe('UploadFileDialog file selection layout', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    vi.restoreAllMocks()
+    vi.spyOn(
+      fetchCapabilitiesModule,
+      'fetchSystemCapabilities',
+    ).mockResolvedValue(createCapabilitiesFixture())
+    vi.spyOn(uploadFileModule, 'uploadFile').mockResolvedValue(
+      createFileFixture(),
+    )
+  })
+
+  it('constrains long filenames inside the dialog grid so the file card truncates without overflowing', async () => {
+    const longFilename = `${'very-long-recording-filename-'.repeat(6)}meeting.mp3`
+
+    renderDialog()
+
+    const dialog = await screen.findByRole('dialog', { name: /upload file/i })
+    const fileInput = dialog.querySelector('input[type="file"]')
+    expect(fileInput).not.toBeNull()
+
+    fireEvent.change(fileInput as HTMLInputElement, {
+      target: {
+        files: [new File(['audio'], longFilename, { type: 'audio/mpeg' })],
+      },
+    })
+
+    const filenameNode = await within(dialog).findByText(longFilename)
+    expect(filenameNode).toHaveAttribute('title', longFilename)
+    expect(filenameNode).toHaveClass('truncate')
+
+    const form = dialog.querySelector('form')
+    expect(form).not.toBeNull()
+    expect(dialog).toHaveClass('grid-cols-1')
+    expect(form).toHaveClass('min-w-0')
+  })
+})

@@ -62,7 +62,11 @@ export function FormDialog({
 
         {beforeForm}
 
-        <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
+        <form
+          className="flex min-w-0 flex-col gap-4"
+          noValidate
+          onSubmit={onSubmit}
+        >
           {errorMessage !== undefined && errorMessage !== null ? (
             <InlineAlert
               variant="destructive"

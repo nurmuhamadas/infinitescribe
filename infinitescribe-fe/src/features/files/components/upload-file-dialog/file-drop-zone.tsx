@@ -84,7 +84,7 @@ export function FileDropZone({
   const recordedPreviewUrl = voiceRecording.previewUrl
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
@@ -134,7 +134,7 @@ export function FileDropZone({
           onDiscard={voiceRecording.onDiscard}
         />
       ) : hasValidFile ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
+        <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
