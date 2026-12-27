@@ -1,47 +1,27 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { httpClient } from '@/lib/http-client'
 import {
   isTourMilestoneSeen,
   readTourState,
   TOUR_POPOVER_CLASS,
 } from '@/lib/tour'
-import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
 import {
   getCloseButton,
   getNextButton,
   getPopover,
   getPopoverDescription,
   getPopoverTitle,
+  mockHomeAndSettingsApi,
   renderRouteTree,
   requireElement,
   waitForTourOpen,
 } from '@/test/tour-test-helpers'
 
-const mockTourRoutesApi = () =>
-  vi.spyOn(httpClient, 'get').mockImplementation((path: string) => {
-    if (path === '/dashboard') {
-      return Promise.resolve({
-        completed_duration_seconds: 0,
-        completed_file_count: 0,
-        project_count: 0,
-        recent_files: [],
-      })
-    }
-    if (path === '/health') {
-      return Promise.resolve({ status: 'ok' })
-    }
-    if (path === '/projects') {
-      return Promise.resolve({ items: [], next_cursor: null })
-    }
-    return Promise.resolve(createCapabilitiesFixture())
-  })
-
 describe('Settings (/settings) first-time tour', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    mockTourRoutesApi()
+    mockHomeAndSettingsApi()
   })
 
   afterEach(() => {
@@ -52,9 +32,7 @@ describe('Settings (/settings) first-time tour', () => {
   it('auto-starts on /settings, walks all 4 sections in order, calls out downloading a Transcription Model, and persists only settings on completion', async () => {
     renderRouteTree('/settings')
 
-    await waitFor(() => {
-      expect(getPopover()).not.toBeNull()
-    })
+    await waitForTourOpen()
 
     // Step 1: Appearance
     expect(getPopover()).toHaveClass(TOUR_POPOVER_CLASS)
