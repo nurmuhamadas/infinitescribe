@@ -123,8 +123,9 @@ class TranscriptionWorker:
                 await self._process_file(file_id)
             except asyncio.CancelledError:
                 raise
-            except Exception:
+            except Exception as exc:
                 logger.exception("Unhandled error while processing file %s", file_id)
+                await self._mark_failed_best_effort(file_id, exc)
             finally:
                 self._queue.task_done()
 
@@ -157,13 +158,25 @@ class TranscriptionWorker:
     async def _mark_failed(self, file_id: UUID, error_message: str) -> None:
         async with self._session_factory() as session:
             file_record = await session.get(File, file_id)
-            if file_record is None:
+            if file_record is None or file_record.status not in {
+                FileStatus.QUEUED.value,
+                FileStatus.PROCESSING.value,
+            }:
                 return
             file_record.status = FileStatus.FAILED.value
             file_record.error_message = error_message
             event = build_file_status_event(file_record)
             await session.commit()
         self._publish_event(event)
+
+    async def _mark_failed_best_effort(self, file_id: UUID, exc: BaseException) -> None:
+        message = sanitize_transcription_error(exc)
+        try:
+            await self._mark_failed(file_id, message)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Failed to transition file %s to failed", file_id)
 
     async def _persist_completion(
         self,
@@ -201,6 +214,10 @@ class TranscriptionWorker:
             file_record = await session.get(File, file_id)
             if file_record is None or file_record.status != FileStatus.QUEUED.value:
                 return
+            audio_path = self._storage_dir / file_record.storage_key
+            language = FileLanguage(file_record.language)
+            model_name = TranscriptionModel(file_record.model_name)
+            duration_seconds = file_record.duration_seconds
             file_record.status = FileStatus.PROCESSING.value
             file_record.progress_percent = 0
             file_record.error_message = None
@@ -210,13 +227,7 @@ class TranscriptionWorker:
                 project_id=file_record.project_id,
                 folder_id=file_record.folder_id,
             )
-            audio_path = self._storage_dir / file_record.storage_key
-            language = FileLanguage(file_record.language)
-            model_name = TranscriptionModel(file_record.model_name)
-            duration_seconds = file_record.duration_seconds
             await session.commit()
-
-        self._publish_event(processing_event)
 
         cancel_event = threading.Event()
         self._current_file_id = file_id
@@ -239,6 +250,7 @@ class TranscriptionWorker:
                 future.result()
 
         try:
+            self._publish_event(processing_event)
             segments = await asyncio.to_thread(
                 self._runner.transcribe,
                 audio_path,
@@ -256,8 +268,7 @@ class TranscriptionWorker:
             if cancel_event.is_set():
                 return
             logger.exception("Failed to transcribe file %s", file_id)
-            message = sanitize_transcription_error(exc)
-            await self._mark_failed(file_id, message)
+            await self._mark_failed_best_effort(file_id, exc)
         finally:
             self._current_file_id = None
             self._current_model_name = None

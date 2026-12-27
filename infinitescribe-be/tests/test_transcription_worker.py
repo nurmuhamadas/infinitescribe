@@ -1,7 +1,9 @@
 import asyncio
 import errno
+import logging
 import threading
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import UUID
 
@@ -11,6 +13,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from huggingface_hub.errors import LocalEntryNotFoundError
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from infinitescribe.core.config import Settings
@@ -851,3 +854,352 @@ async def test_worker_passes_newly_supported_language_codes_unchanged(
     _audio_path, called_language, called_model = runner.calls[0]
     assert called_language == language
     assert called_model == model_name
+
+
+async def test_worker_fails_file_and_continues_queue_on_exception_before_processing(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    project = await _create_project(db_session)
+    storage_dir = tmp_path / "media"
+    storage_dir.mkdir(parents=True, exist_ok=True)
+    (storage_dir / "first-key").write_bytes(b"first-audio")
+    (storage_dir / "second-key").write_bytes(b"second-audio")
+
+    first_queued_file = File(
+        project_id=project.id,
+        name="first-pre-processing-fail.mp3",
+        original_filename="first-pre-processing-fail.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=11,
+        duration_seconds=5.0,
+        language=FileLanguage.EN.value,
+        model_name=TranscriptionModel.BASE.value,
+        status=FileStatus.QUEUED.value,
+        progress_percent=0,
+        storage_key="first-key",
+    )
+    second_queued_file = File(
+        project_id=project.id,
+        name="second-good.mp3",
+        original_filename="second-good.mp3",
+        mime_type="audio/mpeg",
+        size_bytes=12,
+        duration_seconds=5.0,
+        language=FileLanguage.EN.value,
+        model_name=TranscriptionModel.BASE.value,
+        status=FileStatus.QUEUED.value,
+        progress_percent=0,
+        storage_key="second-key",
+    )
+    db_session.add_all([first_queued_file, second_queued_file])
+    await db_session.commit()
+
+    injected_exc = RuntimeError("Transient SQLite lock at /var/db/infinitescribe.db")
+    base_session_factory = async_sessionmaker(db_engine)
+    failed_once = False
+
+    @asynccontextmanager
+    async def flaky_session_factory() -> AsyncIterator[AsyncSession]:
+        nonlocal failed_once
+        async with base_session_factory() as session:
+            original_commit = session.commit
+
+            async def flaky_commit() -> None:
+                nonlocal failed_once
+                if not failed_once and any(
+                    isinstance(obj, File)
+                    and obj.id == first_queued_file.id
+                    and obj.status == FileStatus.PROCESSING.value
+                    for obj in session.dirty
+                ):
+                    failed_once = True
+                    raise injected_exc
+                await original_commit()
+
+            session.commit = flaky_commit  # type: ignore[method-assign]
+            yield session
+
+    runner = FakeTranscriptionRunner(
+        segments=[
+            TranscribedSegment(
+                position=0,
+                start_seconds=0.0,
+                end_seconds=5.0,
+                text="Subsequent file succeeded.",
+                words=[TranscribedWord(word="Subsequent", start=0.0, end=5.0)],
+            )
+        ]
+    )
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=storage_dir,
+        runner=runner,
+    )
+    app.state.session_factory = flaky_session_factory
+
+    async with app.state.file_event_broker.subscribe(project.id) as event_queue:
+        with capture_logger_errors("infinitescribe.services.worker", caplog):
+            async with (
+                app.router.lifespan_context(app),
+                AsyncClient(
+                    transport=ASGITransport(app=app), base_url="http://testserver"
+                ) as client,
+            ):
+                failed = await _wait_for_file_status(
+                    client,
+                    project.id,
+                    str(first_queued_file.id),
+                    {"failed"},
+                    timeout_seconds=1.5,
+                )
+                completed = await _wait_for_file_status(
+                    client,
+                    project.id,
+                    str(second_queued_file.id),
+                    {"completed"},
+                    timeout_seconds=1.5,
+                )
+
+        published_events = []
+        while not event_queue.empty():
+            event = event_queue.get_nowait()
+            if event is not None:
+                published_events.append(event)
+
+    error_message = failed["error_message"]
+    assert isinstance(error_message, str)
+    assert "unexpected error" in error_message.lower()
+    assert "/var/db/infinitescribe.db" not in error_message
+    assert completed["progress_percent"] == 100
+
+    failed_events = [
+        event
+        for event in published_events
+        if event.file_id == first_queued_file.id and event.status == FileStatus.FAILED
+    ]
+    assert len(failed_events) == 1
+    assert failed_events[0].error_message == error_message
+
+    assert_exception_logged(caplog, injected_exc)
+
+
+async def test_worker_fails_file_and_continues_queue_on_exception_during_transcription(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    project = await _create_project(db_session)
+    injected_exc = RuntimeError("Unexpected CTranslate2 crash at /internal/model/weights.bin")
+    attempts = 0
+
+    class FailFirstThenSucceedRunner:
+        def transcribe(
+            self,
+            audio_path: Path,  # noqa: ARG002
+            *,
+            language: FileLanguage,  # noqa: ARG002
+            model_name: TranscriptionModel,  # noqa: ARG002
+            on_segment: Callable[[TranscribedSegment], None] | None = None,
+            is_cancelled: Callable[[], bool] | None = None,  # noqa: ARG002
+        ) -> list[TranscribedSegment]:
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                raise injected_exc
+            segment = TranscribedSegment(
+                position=0,
+                start_seconds=0.0,
+                end_seconds=10.0,
+                text="Second file transcribed.",
+                words=[TranscribedWord(word="Second", start=0.0, end=10.0)],
+            )
+            if on_segment is not None:
+                on_segment(segment)
+            return [segment]
+
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        runner=FailFirstThenSucceedRunner(),  # type: ignore[arg-type]
+    )
+
+    async with app.state.file_event_broker.subscribe(project.id) as event_queue:
+        with capture_logger_errors("infinitescribe.services.worker", caplog):
+            async with (
+                app.router.lifespan_context(app),
+                AsyncClient(
+                    transport=ASGITransport(app=app), base_url="http://testserver"
+                ) as client,
+            ):
+                first = await client.post(
+                    f"{PROJECTS_PATH}/{project.id}/files",
+                    data={"language": "en", "model_name": "base"},
+                    files={"file": ("first-fail.mp3", b"audio-1", "audio/mpeg")},
+                )
+                second = await client.post(
+                    f"{PROJECTS_PATH}/{project.id}/files",
+                    data={"language": "en", "model_name": "base"},
+                    files={"file": ("second-ok.mp3", b"audio-2", "audio/mpeg")},
+                )
+                assert first.status_code == 201
+                assert second.status_code == 201
+                first_id = first.json()["id"]
+                second_id = second.json()["id"]
+
+                failed = await _wait_for_file_status(client, project.id, first_id, {"failed"})
+                completed = await _wait_for_file_status(
+                    client, project.id, second_id, {"completed"}
+                )
+
+        published_events = []
+        while not event_queue.empty():
+            event = event_queue.get_nowait()
+            if event is not None:
+                published_events.append(event)
+
+    error_message = failed["error_message"]
+    assert isinstance(error_message, str)
+    assert "unexpected error" in error_message.lower()
+    assert "/internal/model/weights.bin" not in error_message
+    assert completed["progress_percent"] == 100
+
+    failed_events = [
+        event
+        for event in published_events
+        if event.file_id == UUID(first_id) and event.status == FileStatus.FAILED
+    ]
+    assert len(failed_events) == 1
+    assert failed_events[0].error_message == error_message
+
+    assert_exception_logged(caplog, injected_exc)
+
+
+async def test_worker_fails_file_and_continues_queue_on_exception_during_completion_persistence(
+    database_settings: Settings,
+    db_engine: AsyncEngine,
+    db_session: AsyncSession,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    project = await _create_project(db_session)
+    attempts = 0
+
+    class DuplicatePositionThenValidRunner:
+        def transcribe(
+            self,
+            audio_path: Path,  # noqa: ARG002
+            *,
+            language: FileLanguage,  # noqa: ARG002
+            model_name: TranscriptionModel,  # noqa: ARG002
+            on_segment: Callable[[TranscribedSegment], None] | None = None,
+            is_cancelled: Callable[[], bool] | None = None,  # noqa: ARG002
+        ) -> list[TranscribedSegment]:
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                # Duplicate position triggers IntegrityError while persisting completion.
+                return [
+                    TranscribedSegment(
+                        position=0,
+                        start_seconds=0.0,
+                        end_seconds=4.0,
+                        text="First duplicate",
+                        words=[],
+                    ),
+                    TranscribedSegment(
+                        position=0,
+                        start_seconds=4.0,
+                        end_seconds=8.0,
+                        text="Second duplicate",
+                        words=[],
+                    ),
+                ]
+            segment = TranscribedSegment(
+                position=0,
+                start_seconds=0.0,
+                end_seconds=10.0,
+                text="Persisted cleanly.",
+                words=[TranscribedWord(word="Persisted", start=0.0, end=10.0)],
+            )
+            if on_segment is not None:
+                on_segment(segment)
+            return [segment]
+
+    app = _build_worker_app(
+        database_settings,
+        db_engine,
+        storage_dir=tmp_path / "media",
+        runner=DuplicatePositionThenValidRunner(),  # type: ignore[arg-type]
+    )
+
+    async with app.state.file_event_broker.subscribe(project.id) as event_queue:
+        with capture_logger_errors("infinitescribe.services.worker", caplog):
+            async with (
+                app.router.lifespan_context(app),
+                AsyncClient(
+                    transport=ASGITransport(app=app), base_url="http://testserver"
+                ) as client,
+            ):
+                first = await client.post(
+                    f"{PROJECTS_PATH}/{project.id}/files",
+                    data={"language": "en", "model_name": "base"},
+                    files={"file": ("persist-fail.mp3", b"audio-1", "audio/mpeg")},
+                )
+                second = await client.post(
+                    f"{PROJECTS_PATH}/{project.id}/files",
+                    data={"language": "en", "model_name": "base"},
+                    files={"file": ("persist-ok.mp3", b"audio-2", "audio/mpeg")},
+                )
+                assert first.status_code == 201
+                assert second.status_code == 201
+                first_id = first.json()["id"]
+                second_id = second.json()["id"]
+
+                failed = await _wait_for_file_status(client, project.id, first_id, {"failed"})
+                completed = await _wait_for_file_status(
+                    client, project.id, second_id, {"completed"}
+                )
+
+        published_events = []
+        while not event_queue.empty():
+            event = event_queue.get_nowait()
+            if event is not None:
+                published_events.append(event)
+
+    error_message = failed["error_message"]
+    assert isinstance(error_message, str)
+    assert "unexpected error" in error_message.lower()
+    assert "uq_segments_file_id_position" not in error_message
+    assert "UNIQUE constraint" not in error_message
+    assert completed["progress_percent"] == 100
+
+    failed_events = [
+        event
+        for event in published_events
+        if event.file_id == UUID(first_id) and event.status == FileStatus.FAILED
+    ]
+    assert len(failed_events) == 1
+    assert failed_events[0].error_message == error_message
+
+    first_segments = list(
+        await db_session.scalars(select(Segment).where(Segment.file_id == UUID(first_id)))
+    )
+    assert first_segments == []
+
+    error_records = [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.ERROR and record.exc_info is not None
+    ]
+    assert len(error_records) == 1
+    assert error_records[0].exc_info is not None
+    assert isinstance(error_records[0].exc_info[1], IntegrityError)
+    assert error_records[0].exc_info[2] is not None
