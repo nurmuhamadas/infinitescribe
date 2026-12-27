@@ -1,9 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { TooltipProvider } from '@/components/ui/tooltip'
 import type { ProjectFile } from '@/features/files'
 import type { Folder, Project } from '@/features/projects'
 import { httpClient } from '@/lib/http-client'
@@ -13,10 +10,23 @@ import {
   readTourState,
   TOUR_POPOVER_CLASS,
 } from '@/lib/tour'
-import { ThemeProvider } from '@/providers'
+import {
+  createFileFixture,
+  createFolderFixture,
+  createProjectFixture,
+  DEFAULT_PROJECT_ID,
+} from '@/test/project-fixtures'
 import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
-
-import { routes } from './index'
+import {
+  getCloseButton,
+  getNextButton,
+  getPopover,
+  getPopoverDescription,
+  getPopoverTitle,
+  renderRouteTree,
+  requireElement,
+  waitForTourOpen,
+} from '@/test/tour-test-helpers'
 
 interface ProjectApiFixture {
   project: Project
@@ -24,48 +34,12 @@ interface ProjectApiFixture {
   filesByFolder?: Record<string, ProjectFile[]>
 }
 
-const PROJECT_1_ID = '0195a1b2-c3d4-7000-8000-000000000001'
+const PROJECT_1_ID = DEFAULT_PROJECT_ID
 const PROJECT_2_ID = '0195a1b2-c3d4-7000-8000-000000000002'
 
-const createProject = (overrides: Partial<Project> = {}): Project => ({
-  id: PROJECT_1_ID,
-  name: 'Podcast Season 1',
-  description: 'Weekly interviews and transcripts.',
-  folder_count: 0,
-  file_count: 0,
-  created_at: '2026-12-14T10:00:00Z',
-  updated_at: '2026-12-15T12:30:00Z',
-  ...overrides,
-})
-
-const createFolder = (overrides: Partial<Folder> = {}): Folder => ({
-  id: 'folder-1',
-  project_id: PROJECT_1_ID,
-  parent_id: null,
-  name: 'Season 1',
-  created_at: '2026-12-15T10:00:00Z',
-  updated_at: '2026-12-15T10:00:00Z',
-  ...overrides,
-})
-
-const createFile = (overrides: Partial<ProjectFile> = {}): ProjectFile => ({
-  id: 'file-1',
-  project_id: PROJECT_1_ID,
-  folder_id: null,
-  name: 'episode-1.mp3',
-  original_filename: 'episode-1.mp3',
-  mime_type: 'audio/mpeg',
-  size_bytes: 1_048_576,
-  duration_seconds: 120,
-  language: 'en',
-  model_name: 'base',
-  status: 'completed',
-  progress_percent: 100,
-  error_message: null,
-  created_at: '2026-12-15T10:00:00Z',
-  updated_at: '2026-12-15T10:00:00Z',
-  ...overrides,
-})
+const createProject = createProjectFixture
+const createFolder = createFolderFixture
+const createFile = createFileFixture
 
 const mockProjectRoutesApi = (fixtures: Record<string, ProjectApiFixture>) =>
   vi.spyOn(httpClient, 'get').mockImplementation((path: string, options) => {
@@ -109,44 +83,6 @@ const mockProjectRoutesApi = (fixtures: Record<string, ProjectApiFixture>) =>
 
     return Promise.resolve(createCapabilitiesFixture())
   })
-
-const renderRouteTree = (initialPath: string) => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
-  const memoryRouter = createMemoryRouter(routes, {
-    initialEntries: [initialPath],
-  })
-
-  const renderResult = render(
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <TooltipProvider>
-          <RouterProvider router={memoryRouter} />
-        </TooltipProvider>
-      </ThemeProvider>
-    </QueryClientProvider>,
-  )
-
-  return { memoryRouter, ...renderResult }
-}
-
-const getPopover = () => document.querySelector<HTMLElement>('.driver-popover')
-const getPopoverTitle = () =>
-  document.querySelector<HTMLElement>('.driver-popover-title')
-const getPopoverDescription = () =>
-  document.querySelector<HTMLElement>('.driver-popover-description')
-
-const requireElement = (selector: string): Element => {
-  const element = document.querySelector(selector)
-  if (!element) {
-    throw new Error(`Expected element matching "${selector}" to be present`)
-  }
-  return element
-}
-
-const getNextButton = () => requireElement('.driver-popover-next-btn')
-const getCloseButton = () => requireElement('.driver-popover-close-btn')
 
 describe('Project detail progressive 3-stage tour', () => {
   beforeEach(() => {
@@ -495,10 +431,7 @@ describe('Project detail progressive 3-stage tour', () => {
 
     const { memoryRouter } = renderRouteTree(`/projects/${PROJECT_1_ID}`)
 
-    await waitFor(() => {
-      expect(getPopover()).not.toBeNull()
-      expect(document.querySelector('.driver-overlay')).not.toBeNull()
-    })
+    await waitForTourOpen()
 
     await act(async () => {
       await memoryRouter.navigate('/projects')

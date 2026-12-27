@@ -1,19 +1,23 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { TooltipProvider } from '@/components/ui/tooltip'
 import { httpClient } from '@/lib/http-client'
 import {
   isTourMilestoneSeen,
   readTourState,
   TOUR_POPOVER_CLASS,
 } from '@/lib/tour'
-import { ThemeProvider } from '@/providers'
 import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
-
-import { routes } from './index'
+import {
+  getCloseButton,
+  getNextButton,
+  getPopover,
+  getPopoverDescription,
+  getPopoverTitle,
+  renderRouteTree,
+  requireElement,
+  waitForTourOpen,
+} from '@/test/tour-test-helpers'
 
 const mockHomeAndSettingsApi = () =>
   vi.spyOn(httpClient, 'get').mockImplementation((path: string) => {
@@ -33,44 +37,6 @@ const mockHomeAndSettingsApi = () =>
     }
     return Promise.resolve(createCapabilitiesFixture())
   })
-
-const renderRouteTree = (initialPath = '/') => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
-  const memoryRouter = createMemoryRouter(routes, {
-    initialEntries: [initialPath],
-  })
-
-  const renderResult = render(
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <TooltipProvider>
-          <RouterProvider router={memoryRouter} />
-        </TooltipProvider>
-      </ThemeProvider>
-    </QueryClientProvider>,
-  )
-
-  return { memoryRouter, ...renderResult }
-}
-
-const getPopover = () => document.querySelector<HTMLElement>('.driver-popover')
-const getPopoverTitle = () =>
-  document.querySelector<HTMLElement>('.driver-popover-title')
-const getPopoverDescription = () =>
-  document.querySelector<HTMLElement>('.driver-popover-description')
-
-const requireElement = (selector: string): Element => {
-  const element = document.querySelector(selector)
-  if (!element) {
-    throw new Error(`Expected element matching "${selector}" to be present`)
-  }
-  return element
-}
-
-const getNextButton = () => requireElement('.driver-popover-next-btn')
-const getCloseButton = () => requireElement('.driver-popover-close-btn')
 
 describe('Home (/) first-time navbar tour', () => {
   beforeEach(() => {
@@ -217,10 +183,7 @@ describe('Home (/) first-time navbar tour', () => {
   it('destroys the active tour cleanly with no leftover overlay DOM when navigating away', async () => {
     const { memoryRouter } = renderRouteTree('/')
 
-    await waitFor(() => {
-      expect(getPopover()).not.toBeNull()
-    })
-    expect(document.querySelector('.driver-overlay')).not.toBeNull()
+    await waitForTourOpen()
 
     await act(async () => {
       await memoryRouter.navigate('/projects')

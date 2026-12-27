@@ -22,7 +22,7 @@ Python 3.12 managed with `uv` in `infinitescribe-be/`. Uses embedded SQLite (`ai
 
 ### Frontend
 
-Run `pnpm` and `npx` commands directly from `infinitescribe-fe/` (requires Node 24.24.0 / pnpm 12.28.0; if `node -v` differs, prepend `~/.nvm/versions/node/v24.24.0/bin` to `PATH`), use `npx` instead of `pnpm dlx` for one-off CLI packages, and run `pnpm check` as the final verification gate. See `infinitescribe-fe/README.md` for commands, gates, conventions, and the TypeScript 6/7 and ESLint 9 toolchain notes.
+Run `pnpm` and `npx` commands directly from `infinitescribe-fe/` (requires Node 24.24.0 / pnpm 12.28.0; if `node -v` differs, prepend `~/.nvm/versions/node/v24.24.0/bin` to `PATH`), use `npx` instead of `pnpm dlx` for one-off CLI packages, iterate with `pnpm format && pnpm exec eslint <files> --max-warnings 0 && pnpm typecheck` (and `pnpm exec vitest run <file>`), and run `pnpm check` as the final verification gate. Read `infinitescribe-fe/README.md` before adding new frontend files or tests.
 
 ### Web / Docs
 
