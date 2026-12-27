@@ -52,10 +52,51 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      testpypi_version: ${{ steps.testpypi-version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.release-please.outputs.tag_name || github.sha }}
+
+      - name: Set dev timestamp version for TestPyPI
+        id: testpypi-version
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish-testpypi'
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import os
+          import pathlib
+          import re
+          import tomllib
+
+          pyproject_path = pathlib.Path("infinitescribe-be/pyproject.toml")
+          raw = pyproject_path.read_text(encoding="utf-8")
+          base_version = tomllib.loads(raw)["project"]["version"]
+          timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%d%H%M%S")
+          dev_version = f"{base_version}.dev{timestamp}"
+
+          updated, count = re.subn(
+              r'^(version\s*=\s*")[^"]+(")',
+              rf"\g<1>{dev_version}\g<2>",
+              raw,
+              count=1,
+              flags=re.MULTILINE,
+          )
+          if count != 1:
+              raise SystemExit(
+                  "Failed to update [project].version in infinitescribe-be/pyproject.toml"
+              )
+          if tomllib.loads(updated)["project"]["version"] != dev_version:
+              raise SystemExit(
+                  "Updated pyproject.toml did not parse back to expected dev version"
+              )
+
+          pyproject_path.write_text(updated, encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={dev_version}\n")
+          print(f"Set TestPyPI package version to {dev_version}")
+          PY
 
       - uses: ./.github/actions/build-and-verify-package
 
@@ -91,6 +132,24 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+
+      - name: Write TestPyPI job summary
+        env:
+          PACKAGE_VERSION: ${{ needs.build.outputs.testpypi_version }}
+        run: |
+          {
+            echo "### Published to TestPyPI"
+            echo ""
+            echo "- **Version:** \`${PACKAGE_VERSION}\`"
+            echo "- **Release page:** https://test.pypi.org/project/infinitescribe/${PACKAGE_VERSION}/"
+            echo ""
+            echo "Install or run this exact build:"
+            echo ""
+            echo '```bash'
+            echo "uvx --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --index-strategy unsafe-best-match infinitescribe==${PACKAGE_VERSION}"
+            echo "pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ infinitescribe==${PACKAGE_VERSION}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   publish-pypi:
     name: Publish to PyPI
