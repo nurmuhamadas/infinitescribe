@@ -61,7 +61,11 @@ export function AppLayout() {
             </span>
           </Link>
           <nav aria-label="Primary" className="ml-auto flex items-center gap-1">
-            <NavLink to="/projects" className={navLinkClassName}>
+            <NavLink
+              to="/projects"
+              data-tour="nav-projects"
+              className={navLinkClassName}
+            >
               <FolderSimpleIcon className="size-4" aria-hidden="true" />
               Projects
             </NavLink>
@@ -69,6 +73,7 @@ export function AppLayout() {
               href={appConfig.docsUrl}
               target="_blank"
               rel="noopener noreferrer"
+              data-tour="nav-docs"
               className={navLinkClassName({ isActive: false })}
             >
               <BookOpenIcon className="size-4" aria-hidden="true" />
@@ -87,6 +92,7 @@ export function AppLayout() {
                     size="icon-sm"
                     onClick={toggleTheme}
                     aria-label={themeActionLabel}
+                    data-tour="nav-theme"
                     className="text-muted-foreground hover:text-foreground"
                   />
                 }
@@ -105,6 +111,7 @@ export function AppLayout() {
                   <NavLink
                     to="/settings"
                     aria-label="Settings"
+                    data-tour="nav-settings"
                     className={navIconLinkClassName}
                   />
                 }

@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import 'driver.js/dist/driver.css';
+@import './lib/tour/driver-theme.css';
 @import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource-variable/instrument-sans';
 
