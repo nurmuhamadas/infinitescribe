@@ -30,4 +30,4 @@ Run `pnpm` commands directly from `infinitescribe-web/` (Node `24.x` / pnpm `12.
 
 ### Coding standards
 
-Judgement calls the linter cannot enforce live in `CODING_STANDARDS.md`.
+Read during code review: judgement calls the linter cannot enforce live in `CODING_STANDARDS.md`.

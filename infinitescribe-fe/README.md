@@ -106,14 +106,14 @@ files sit beside the module they cover with a `.test.ts` or `.test.tsx` suffix.
 Base UI `Select` interactions in jsdom (`pointerDown` → `mouseUp` → `click`).
 The command is part of `pnpm check`.
 
-## API configuration
+## Environment configuration
 
-`VITE_API_BASE_URL` sets the API base URL and defaults to `/api/v1` when unset.
-The committed `.env.example` documents the variable and the absolute variant
-(see the root [README](../README.md#advanced-configuration)). The dev server proxies
-`/api` and `/health` to `http://localhost:8000`; an absolute base URL such as
-`http://localhost:8000/api/v1` bypasses the proxy and uses the backend CORS
-allow-list instead.
+`src/config/env.ts` reads all `VITE_*` variables; see `.env.example` for the
+complete list and defaults (and the root
+[README](../README.md#advanced-configuration)). For API requests, the dev
+server proxies `/api` and `/health` to `http://localhost:8000`; setting
+`VITE_API_BASE_URL` to an absolute origin such as `http://localhost:8000/api/v1`
+bypasses the proxy and uses the backend CORS allow-list instead.
 
 `src/lib/http-client.ts` is a dependency-free fetch wrapper with ky-like
 options: JSON response parsing, query parameters, per-request base URL
