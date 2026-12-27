@@ -409,6 +409,7 @@ describe('Project detail progressive 3-stage tour', () => {
     })
 
     // Stage 3: dismiss via backdrop click -> marks projectDragAndDrop seen, no tour remains.
+    await waitForTourOpen()
     fireEvent.click(requireElement('.driver-overlay path'))
 
     await waitFor(() => {

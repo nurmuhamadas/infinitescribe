@@ -53,7 +53,7 @@ export const getCloseButton = () => requireElement('.driver-popover-close-btn')
 export const waitForTourOpen = async () => {
   await waitFor(() => {
     expect(getPopover()).not.toBeNull()
-    expect(document.querySelector('.driver-overlay')).not.toBeNull()
+    expect(document.querySelector('.driver-overlay path')).not.toBeNull()
   })
 }
 

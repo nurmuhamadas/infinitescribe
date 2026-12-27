@@ -167,9 +167,7 @@ describe('Home (/) first-time navbar tour', () => {
   it('marks only home seen on backdrop click and stays on /', async () => {
     const { memoryRouter } = renderRouteTree('/')
 
-    await waitFor(() => {
-      expect(getPopover()).not.toBeNull()
-    })
+    await waitForTourOpen()
 
     fireEvent.click(requireElement('.driver-overlay path'))
 
