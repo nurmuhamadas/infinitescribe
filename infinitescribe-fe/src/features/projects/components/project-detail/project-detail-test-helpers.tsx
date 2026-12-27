@@ -11,38 +11,19 @@ import {
 import { expect, vi } from 'vitest'
 
 import { httpClient } from '@/lib/http-client'
-import { markTourMilestoneSeen, TOUR_MILESTONES } from '@/lib/tour'
+import {
+  createFolderFixture,
+  createProjectFixture,
+  DEFAULT_PROJECT_ID,
+} from '@/test/project-fixtures'
+import { markAllTourMilestonesSeen } from '@/test/tour-test-helpers'
 
 import * as fetchFoldersModule from '../../api/fetch-folders'
 import * as updateFolderModule from '../../api/update-folder'
 import type { Folder } from '../../types/folder'
-import type { Project } from '../../types/project'
 import { ProjectDetail } from './project-detail'
 
-export const createProjectFixture = (
-  overrides: Partial<Project> = {},
-): Project => ({
-  id: '0195a1b2-c3d4-7000-8000-000000000001',
-  name: 'Podcast Season 1',
-  description: 'Weekly interviews and transcripts.',
-  folder_count: 0,
-  file_count: 0,
-  created_at: '2026-12-14T10:00:00Z',
-  updated_at: '2026-12-15T12:30:00Z',
-  ...overrides,
-})
-
-export const createFolderFixture = (
-  overrides: Partial<Folder> = {},
-): Folder => ({
-  id: '0195a1b2-c3d4-7000-8000-100000000001',
-  project_id: '0195a1b2-c3d4-7000-8000-000000000001',
-  parent_id: null,
-  name: 'Season 1',
-  created_at: '2026-12-15T10:00:00Z',
-  updated_at: '2026-12-15T10:00:00Z',
-  ...overrides,
-})
+export { createFolderFixture, createProjectFixture }
 
 export const createNestedFolderChain = () => {
   const season1 = createFolderFixture({
@@ -127,12 +108,10 @@ export const mockEmptyProjectFiles = () => {
 }
 
 export const renderProjectDetail = (
-  projectId = '0195a1b2-c3d4-7000-8000-000000000001',
+  projectId = DEFAULT_PROJECT_ID,
   initialEntry?: string,
 ) => {
-  for (const milestone of TOUR_MILESTONES) {
-    markTourMilestoneSeen(milestone)
-  }
+  markAllTourMilestonesSeen()
   mockEmptyProjectFiles()
 
   const queryClient = new QueryClient({

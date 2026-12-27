@@ -65,7 +65,7 @@ src/
 ├── providers/       # global React context providers
 ├── routes/          # the single browser router and its route tree
 ├── store/           # global client state
-├── test/            # shared Vitest setup and helpers (selectOption, mockMatchMedia, createCapabilitiesFixture)
+├── test/            # shared Vitest setup and helpers (selectOption, mockMatchMedia, createCapabilitiesFixture, project-fixtures, tour-test-helpers)
 ├── types/           # global TypeScript types
 ├── utils/           # shared pure helpers (api-error, route-error)
 └── views/           # thin page compositions used by routes
