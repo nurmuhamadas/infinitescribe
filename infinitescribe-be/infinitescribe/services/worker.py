@@ -170,8 +170,8 @@ class TranscriptionWorker:
         self._publish_event(event)
 
     async def _mark_failed_best_effort(self, file_id: UUID, exc: BaseException) -> None:
-        message = sanitize_transcription_error(exc)
         try:
+            message = sanitize_transcription_error(exc)
             await self._mark_failed(file_id, message)
         except asyncio.CancelledError:
             raise

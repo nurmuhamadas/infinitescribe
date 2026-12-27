@@ -22,7 +22,7 @@ from infinitescribe.main import create_app
 from infinitescribe.models.file import File
 from infinitescribe.models.project import Project
 from infinitescribe.models.segment import Segment
-from infinitescribe.schemas.file import FileLanguage, FileStatus
+from infinitescribe.schemas.file import FileLanguage, FileStatus, FileStatusEvent
 from infinitescribe.schemas.system import TranscriptionModel
 from infinitescribe.services.media import InvalidMediaError
 from infinitescribe.services.transcription import (
@@ -113,6 +113,17 @@ async def _wait_for_file_status(
         await asyncio.sleep(0.02)
     msg = f"Timed out waiting for file {file_id} to reach {expected_statuses}"
     raise TimeoutError(msg)
+
+
+def _drain_published_events(
+    event_queue: asyncio.Queue[FileStatusEvent | None],
+) -> list[FileStatusEvent]:
+    events: list[FileStatusEvent] = []
+    while not event_queue.empty():
+        event = event_queue.get_nowait()
+        if event is not None:
+            events.append(event)
+    return events
 
 
 async def test_worker_processes_queued_file_and_persists_segments_and_words(
@@ -965,11 +976,7 @@ async def test_worker_fails_file_and_continues_queue_on_exception_before_process
                     timeout_seconds=1.5,
                 )
 
-        published_events = []
-        while not event_queue.empty():
-            event = event_queue.get_nowait()
-            if event is not None:
-                published_events.append(event)
+        published_events = _drain_published_events(event_queue)
 
     error_message = failed["error_message"]
     assert isinstance(error_message, str)
@@ -1059,11 +1066,7 @@ async def test_worker_fails_file_and_continues_queue_on_exception_during_transcr
                     client, project.id, second_id, {"completed"}
                 )
 
-        published_events = []
-        while not event_queue.empty():
-            event = event_queue.get_nowait()
-            if event is not None:
-                published_events.append(event)
+        published_events = _drain_published_events(event_queue)
 
     error_message = failed["error_message"]
     assert isinstance(error_message, str)
@@ -1168,11 +1171,7 @@ async def test_worker_fails_file_and_continues_queue_on_exception_during_complet
                     client, project.id, second_id, {"completed"}
                 )
 
-        published_events = []
-        while not event_queue.empty():
-            event = event_queue.get_nowait()
-            if event is not None:
-                published_events.append(event)
+        published_events = _drain_published_events(event_queue)
 
     error_message = failed["error_message"]
     assert isinstance(error_message, str)
