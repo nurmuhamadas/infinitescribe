@@ -1,12 +1,33 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { expect } from 'vitest'
+import { expect, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { httpClient } from '@/lib/http-client'
 import { markTourMilestoneSeen, TOUR_MILESTONES } from '@/lib/tour'
 import { ThemeProvider } from '@/providers'
 import { routes } from '@/routes'
+import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
+
+export const mockHomeAndSettingsApi = () =>
+  vi.spyOn(httpClient, 'get').mockImplementation((path: string) => {
+    if (path === '/dashboard') {
+      return Promise.resolve({
+        completed_duration_seconds: 0,
+        completed_file_count: 0,
+        project_count: 0,
+        recent_files: [],
+      })
+    }
+    if (path === '/health') {
+      return Promise.resolve({ status: 'ok' })
+    }
+    if (path === '/projects') {
+      return Promise.resolve({ items: [], next_cursor: null })
+    }
+    return Promise.resolve(createCapabilitiesFixture())
+  })
 
 export const renderRouteTree = (initialPath = '/') => {
   const queryClient = new QueryClient({
