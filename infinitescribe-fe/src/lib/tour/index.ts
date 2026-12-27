@@ -17,3 +17,4 @@ export {
   useProjectDetailTour,
   type UseProjectDetailTourOptions,
 } from './use-project-detail-tour'
+export { useSettingsTour } from './use-settings-tour'

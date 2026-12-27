@@ -80,6 +80,7 @@ export function TranscriptionDefaultsSection() {
 
   return (
     <section
+      data-tour="settings-defaults"
       aria-labelledby="settings-defaults-heading"
       className="grid grid-cols-1 gap-6 border-t border-border pt-8 lg:grid-cols-[240px_1fr] lg:gap-10"
     >

@@ -55,6 +55,7 @@ export function AppearanceSection() {
 
   return (
     <section
+      data-tour="settings-appearance"
       aria-labelledby="settings-appearance-heading"
       className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr] lg:gap-10"
     >

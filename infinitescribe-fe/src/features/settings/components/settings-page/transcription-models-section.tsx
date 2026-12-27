@@ -136,6 +136,7 @@ export function TranscriptionModelsSection() {
 
   return (
     <section
+      data-tour="settings-models"
       aria-labelledby="settings-models-heading"
       className="grid grid-cols-1 gap-6 border-t border-border pt-8 lg:grid-cols-[240px_1fr] lg:gap-10"
     >
