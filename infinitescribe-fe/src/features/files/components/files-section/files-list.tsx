@@ -1,3 +1,6 @@
+import type { MouseEvent } from 'react'
+import { useNavigate } from 'react-router'
+
 import {
   Table,
   TableBody,
@@ -5,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { shouldNavigateOnRowClick } from '@/utils/table-row'
 
 import type { ProjectFile } from '../../types/file'
 import { DraggableFileRow } from './draggable-file-row'
@@ -37,6 +41,16 @@ export function FilesList({
   isDragDisabled = false,
   getFileFolderPath,
 }: FilesListProps) {
+  const navigate = useNavigate()
+
+  const handleRowClick =
+    (file: ProjectFile) => (event: MouseEvent<HTMLTableRowElement>) => {
+      if (!shouldNavigateOnRowClick(event)) {
+        return
+      }
+      void navigate(`/projects/${file.project_id}/files/${file.id}`)
+    }
+
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <Table>
@@ -86,12 +100,17 @@ export function FilesList({
                   onMoveFile={onMoveFile}
                   onDelete={onDelete}
                   disabled={isDragDisabled}
+                  onRowClick={handleRowClick(file)}
                 />
               )
             }
 
             return (
-              <TableRow key={file.id}>
+              <TableRow
+                key={file.id}
+                className="cursor-pointer"
+                onClick={handleRowClick(file)}
+              >
                 <FileRowCells
                   file={file}
                   relativePath={relativePath}

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, httpClient } from '@/lib/http-client'
@@ -148,5 +148,61 @@ describe('DashboardSection', () => {
 
     expect(await screen.findByText('14.4')).toBeInTheDocument()
     expect(getSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('navigates to file detail when clicking a recent file row and preserves project link clicks', async () => {
+    vi.spyOn(httpClient, 'get').mockResolvedValue(createDashboardFixture())
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route path="/" element={<DashboardSection />} />
+            <Route
+              path="/projects/:projectId"
+              element={<div>Project Detail Route</div>}
+            />
+            <Route
+              path="/projects/:projectId/files/:fileId"
+              element={<div>File Detail Route</div>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const statusBadge = await screen.findByText('Completed')
+    fireEvent.click(statusBadge)
+    expect(await screen.findByText('File Detail Route')).toBeInTheDocument()
+
+    unmount()
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route path="/" element={<DashboardSection />} />
+            <Route
+              path="/projects/:projectId"
+              element={<div>Project Detail Route</div>}
+            />
+            <Route
+              path="/projects/:projectId/files/:fileId"
+              element={<div>File Detail Route</div>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const projectLink = await screen.findByRole('link', {
+      name: 'Customer Interviews',
+    })
+    fireEvent.click(projectLink)
+    expect(await screen.findByText('Project Detail Route')).toBeInTheDocument()
   })
 })

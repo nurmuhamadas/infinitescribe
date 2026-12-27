@@ -67,7 +67,7 @@ src/
 ├── store/           # global client state
 ├── test/            # shared Vitest setup and helpers (selectOption, mockMatchMedia, createCapabilitiesFixture, project-fixtures, tour-test-helpers)
 ├── types/           # global TypeScript types
-├── utils/           # shared pure helpers (api-error, route-error)
+├── utils/           # shared pure helpers (api-error, route-error, table-row)
 └── views/           # thin page compositions used by routes
 ```
 

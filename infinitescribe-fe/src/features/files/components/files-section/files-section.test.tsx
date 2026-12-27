@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DndContext } from '@/lib/dnd'
 import { ApiError } from '@/lib/http-client'
 import { selectOption } from '@/test/select-option'
 import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
@@ -1123,5 +1124,142 @@ describe('FilesSection', () => {
     await vi.waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
+  })
+
+  it('opens the file detail when clicking anywhere on a file row, without triggering on action menu clicks', async () => {
+    const file = createFileFixture({
+      id: 'f-row-click',
+      name: 'standup-notes.mp3',
+      status: 'completed',
+    })
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue([file])
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <MemoryRouter initialEntries={[`/projects/${PROJECT_ID}`]}>
+        <QueryClientProvider client={queryClient}>
+          <Routes>
+            <Route
+              path="/projects/:projectId"
+              element={
+                <FilesSection
+                  projectId={PROJECT_ID}
+                  activeFolderId={null}
+                  activeFolderName={null}
+                />
+              }
+            />
+            <Route
+              path="/projects/:projectId/files/:fileId"
+              element={<div>File Detail Route</div>}
+            />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+
+    const statusBadge = await screen.findByText('Completed')
+    const tableContainer = document.querySelector(
+      '[data-slot="table-container"]',
+    )
+    expect(tableContainer).toHaveClass('scrollbar-subtle')
+
+    // Opening the action menu and selecting Rename should NOT navigate via row click
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for standup-notes.mp3' }),
+    )
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: /rename file/i }),
+    )
+    expect(screen.queryByText('File Detail Route')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
+
+    // Clicking a non-interactive cell on the row navigates to the file detail
+    fireEvent.click(statusBadge)
+    expect(await screen.findByText('File Detail Route')).toBeInTheDocument()
+  })
+
+  it('includes Open File as the first action menu item for any status and navigates to file detail', async () => {
+    const file = createFileFixture({
+      id: 'f-queued-open',
+      name: 'queued-interview.mp3',
+      status: 'queued',
+    })
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue([file])
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <MemoryRouter initialEntries={[`/projects/${PROJECT_ID}`]}>
+        <QueryClientProvider client={queryClient}>
+          <Routes>
+            <Route
+              path="/projects/:projectId"
+              element={
+                <FilesSection
+                  projectId={PROJECT_ID}
+                  activeFolderId={null}
+                  activeFolderName={null}
+                />
+              }
+            />
+            <Route
+              path="/projects/:projectId/files/:fileId"
+              element={<div>File Detail Route</div>}
+            />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('queued-interview.mp3')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for queued-interview.mp3' }),
+    )
+
+    const menuItems = await screen.findAllByRole('menuitem')
+    const firstMenuItem = menuItems[0]
+    expect(firstMenuItem).toHaveTextContent(/^Open File$/)
+    if (firstMenuItem === undefined) {
+      throw new Error('Expected Open File menu item')
+    }
+
+    fireEvent.click(firstMenuItem)
+    expect(await screen.findByText('File Detail Route')).toBeInTheDocument()
+  })
+
+  it('uses cursor-pointer on draggable file rows at rest', async () => {
+    const file = createFileFixture({
+      id: 'f-drag-cursor',
+      name: 'draggable.mp3',
+    })
+    vi.spyOn(fetchFilesModule, 'fetchFiles').mockResolvedValue([file])
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <DndContext>
+            <FilesSection
+              projectId={PROJECT_ID}
+              activeFolderId={null}
+              activeFolderName={null}
+              isDraggable
+            />
+          </DndContext>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('draggable.mp3')
+    const row = document.querySelector('[data-tour="project-file-row"]')
+    expect(row).toHaveClass('cursor-pointer')
+    expect(row).not.toHaveClass('cursor-grab')
+    expect(row).toHaveClass('active:cursor-grabbing')
   })
 })
