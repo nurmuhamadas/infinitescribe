@@ -1,5 +1,6 @@
+import type { MouseEvent } from 'react'
 import { FolderSimpleIcon, WaveformIcon } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { AppState } from '@/components/common/app-state'
 import { buttonVariants } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import {
   formatDuration,
   formatUploadedAt,
 } from '@/features/files'
+import { shouldNavigateOnRowClick } from '@/utils/table-row'
 
 import type { DashboardRecentFile } from '../../types/dashboard'
 
@@ -24,6 +26,16 @@ export interface RecentFilesPanelProps {
 }
 
 export function RecentFilesPanel({ files }: RecentFilesPanelProps) {
+  const navigate = useNavigate()
+
+  const handleRowClick =
+    (file: DashboardRecentFile) => (event: MouseEvent<HTMLTableRowElement>) => {
+      if (!shouldNavigateOnRowClick(event)) {
+        return
+      }
+      void navigate(`/projects/${file.project_id}/files/${file.id}`)
+    }
+
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
@@ -58,7 +70,11 @@ export function RecentFilesPanel({ files }: RecentFilesPanelProps) {
             </TableHeader>
             <TableBody>
               {files.map((file) => (
-                <TableRow key={file.id}>
+                <TableRow
+                  key={file.id}
+                  className="cursor-pointer"
+                  onClick={handleRowClick(file)}
+                >
                   <TableCell className="max-w-xs px-4 py-3 font-medium text-foreground">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span

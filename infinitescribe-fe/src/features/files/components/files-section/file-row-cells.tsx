@@ -1,5 +1,6 @@
 import {
   ArrowClockwiseIcon,
+  ArrowRightIcon,
   ArrowsLeftRightIcon,
   DownloadSimpleIcon,
   ExportIcon,
@@ -7,7 +8,7 @@ import {
   TrashIcon,
   WaveformIcon,
 } from '@phosphor-icons/react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import {
   ActionsMenu,
@@ -46,6 +47,9 @@ export function FileRowCells({
   onMoveFile,
   onDelete,
 }: FileRowCellsProps) {
+  const navigate = useNavigate()
+  const fileDetailPath = `/projects/${file.project_id}/files/${file.id}`
+
   return (
     <>
       <TableCell className="max-w-xs px-4 py-3 font-medium text-foreground">
@@ -58,7 +62,7 @@ export function FileRowCells({
           </span>
           <div className="flex min-w-0 flex-col">
             <Link
-              to={`/projects/${file.project_id}/files/${file.id}`}
+              to={fileDetailPath}
               className="truncate rounded-sm transition-colors hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
               title={file.name}
             >
@@ -96,6 +100,13 @@ export function FileRowCells({
         <ActionsMenu
           ariaLabel={`Actions for ${file.name}`}
           items={[
+            {
+              label: 'Open File',
+              icon: <ArrowRightIcon aria-hidden="true" />,
+              onSelect: () => {
+                void navigate(fileDetailPath)
+              },
+            },
             ...(file.status === 'failed' && onRetryFile !== undefined
               ? [
                   {
