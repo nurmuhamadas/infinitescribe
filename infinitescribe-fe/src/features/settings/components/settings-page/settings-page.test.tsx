@@ -667,8 +667,60 @@ describe('SettingsPage', () => {
     expect(within(linuxPanel).getAllByText(/CUDA 12/).length).toBeGreaterThan(0)
     expect(within(linuxPanel).getAllByText(/cuDNN 9/).length).toBeGreaterThan(0)
     expect(
+      within(linuxPanel).getAllByText(/libcublas\.so\.12/).length,
+    ).toBeGreaterThan(0)
+    expect(
+      within(linuxPanel).getAllByText(/libcudnn_ops\.so\.9/).length,
+    ).toBeGreaterThan(0)
+    expect(
+      within(linuxPanel).queryByText(/infinitescribe-be/i),
+    ).not.toBeInTheDocument()
+    expect(within(linuxPanel).queryByText(/uv run/i)).not.toBeInTheDocument()
+    expect(
       within(linuxPanel).getByText(/CUDA out-of-memory \(OOM\) recovery/i),
     ).toBeInTheDocument()
+  })
+
+  it('opens the PyPI-friendly Processing Unit troubleshooting dialog from the inline warning "How to fix" CTA', async () => {
+    setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
+    const warning =
+      "NVIDIA GPU detected, but required CUDA 12 / cuDNN 9 library 'cublas64_12.dll' could not be loaded. Transcription will run on CPU until CUDA 12 and cuDNN 9 runtime libraries are installed."
+    mockGet(() =>
+      Promise.resolve(
+        createCapabilitiesFixture({
+          compute_device: 'cpu',
+          cuda_device_count: 1,
+          compute_warning: warning,
+        }),
+      ),
+    )
+
+    renderSettingsPage()
+
+    const systemSection = screen.getByRole('region', {
+      name: /System Requirements & Runtime/i,
+    })
+    expect(await within(systemSection).findByText(warning)).toBeInTheDocument()
+
+    const alert = within(systemSection).getByRole('alert')
+    fireEvent.click(within(alert).getByRole('button', { name: 'How to fix' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByRole('tab', { name: 'Windows' }),
+    ).toHaveAttribute('aria-selected', 'true')
+
+    const windowsPanel = within(dialog).getByRole('tabpanel')
+    expect(
+      within(windowsPanel).getAllByText(/cublas64_12\.dll/).length,
+    ).toBeGreaterThan(0)
+    expect(
+      within(windowsPanel).getAllByText(/cudnn_ops64_9\.dll/).length,
+    ).toBeGreaterThan(0)
+    expect(
+      within(windowsPanel).queryByText(/infinitescribe-be/i),
+    ).not.toBeInTheDocument()
+    expect(within(windowsPanel).queryByText(/uv run/i)).not.toBeInTheDocument()
   })
 
   it('displays runtime storage_dir, formatted max upload size, and backend API status', async () => {

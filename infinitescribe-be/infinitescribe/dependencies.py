@@ -43,7 +43,8 @@ def get_compute_device_probe(request: Request) -> ComputeDeviceProbe:
     """Return the compute device probe wired to the active TranscriptionRunner."""
     runner = getattr(request.app.state, "transcription_runner", None)
     return CTranslate2ComputeDeviceProbe(
-        cuda_oom_fallback=lambda: bool(getattr(runner, "cuda_oom_fallback_occurred", False))
+        cuda_oom_fallback=lambda: bool(getattr(runner, "cuda_oom_fallback_occurred", False)),
+        cuda_runtime_fallback=lambda: getattr(runner, "cuda_runtime_fallback_error", None),
     )
 
 

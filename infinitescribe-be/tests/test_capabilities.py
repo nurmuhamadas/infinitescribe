@@ -1,3 +1,4 @@
+import ctypes
 import math
 import shutil
 import struct
@@ -185,8 +186,9 @@ async def test_capabilities_reports_cuda_probe_outcomes(
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://testserver"
     ) as client:
-        # 1. CUDA available
+        # 1. CUDA available (both CUDA 12 and cuDNN 9 libraries load)
         set_fake_ctranslate2(lambda: 2)
+        monkeypatch.setattr(ctypes, "CDLL", lambda _name: object())
         monkeypatch.setattr(shutil, "which", lambda _name: None)
         res = await client.get("/api/v1/system/capabilities")
         assert res.status_code == 200
@@ -196,6 +198,27 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_warning"] is None
         assert body["storage_dir"] == str(storage_dir)
         assert body["max_upload_size_bytes"] == 123_456
+
+        # 1b. CUDA device detected, but required CUDA 12 / cuDNN 9 library is missing
+        monkeypatch.setattr(sys, "platform", "win32")
+
+        def _missing_cublas(name: str) -> object:
+            if name == "cublas64_12.dll":
+                msg = "Could not find module 'cublas64_12.dll'"
+                raise FileNotFoundError(msg)
+            return object()
+
+        monkeypatch.setattr(ctypes, "CDLL", _missing_cublas)
+        res = await client.get("/api/v1/system/capabilities")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["compute_device"] == "cpu"
+        assert body["cuda_device_count"] == 2
+        assert body["compute_warning"] is not None
+        assert "cublas64_12.dll" in body["compute_warning"]
+        assert "CUDA 12" in body["compute_warning"]
+        assert "cuDNN 9" in body["compute_warning"]
+        assert "CPU" in body["compute_warning"]
 
         # 2. CPU-only (no nvidia-smi)
         set_fake_ctranslate2(lambda: 0)
@@ -236,6 +259,7 @@ async def test_capabilities_reports_cuda_probe_outcomes(
 
         # 5. Prior CUDA OOM fallback on the transcription runner
         set_fake_ctranslate2(lambda: 1)
+        monkeypatch.setattr(ctypes, "CDLL", lambda _name: object())
         monkeypatch.setattr(shutil, "which", lambda _name: None)
         app.state.transcription_runner._cuda_oom_fallback = True
         res = await client.get("/api/v1/system/capabilities")
@@ -245,6 +269,19 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["cuda_device_count"] == 1
         assert body["compute_warning"] is not None
         assert "out-of-memory" in body["compute_warning"].lower()
+
+        # 6. Prior non-OOM CUDA/cuDNN runtime fallback on the transcription runner
+        app.state.transcription_runner._cuda_oom_fallback = False
+        app.state.transcription_runner._cuda_runtime_fallback_error = (
+            "Library cudnn_cnn64_9.dll is not found"
+        )
+        res = await client.get("/api/v1/system/capabilities")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["compute_device"] == "cpu"
+        assert body["cuda_device_count"] == 1
+        assert body["compute_warning"] is not None
+        assert "cudnn_cnn64_9.dll" in body["compute_warning"]
 
 
 def test_ctranslate2_probe_reports_oom_fallback_even_with_zero_devices(
@@ -261,6 +298,57 @@ def test_ctranslate2_probe_reports_oom_fallback_even_with_zero_devices(
     assert status.cuda_device_count == 0
     assert status.warning is not None
     assert "out-of-memory" in status.warning.lower()
+
+
+@pytest.mark.parametrize(
+    ("platform_name", "expected_libs"),
+    [
+        ("win32", ("cublas64_12.dll", "cudnn_ops64_9.dll")),
+        ("linux", ("libcublas.so.12", "libcudnn_ops.so.9")),
+    ],
+)
+def test_ctranslate2_probe_verifies_platform_cuda_and_cudnn_libraries(
+    monkeypatch: pytest.MonkeyPatch,
+    platform_name: str,
+    expected_libs: tuple[str, str],
+) -> None:
+    fake_mod = types.ModuleType("ctranslate2")
+    fake_mod.get_cuda_device_count = lambda: 1  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "ctranslate2", fake_mod)
+    monkeypatch.setattr(sys, "platform", platform_name)
+
+    # 1. Both libraries load -> CUDA is reported with no warning.
+    loaded: list[str] = []
+
+    def _recording_loader(name: str) -> object:
+        loaded.append(name)
+        return object()
+
+    ok_probe = CTranslate2ComputeDeviceProbe(library_loader=_recording_loader)
+    ok_status = ok_probe.probe()
+    assert ok_status.device == ComputeDevice.CUDA
+    assert ok_status.cuda_device_count == 1
+    assert ok_status.warning is None
+    assert tuple(loaded) == expected_libs
+
+    # 2. Either library missing -> CPU with warning naming the missing library.
+    for missing_lib in expected_libs:
+
+        def _failing_loader(name: str, *, target: str = missing_lib) -> object:
+            if name == target:
+                msg = f"cannot open shared object file: {name}"
+                raise OSError(msg)
+            return object()
+
+        missing_probe = CTranslate2ComputeDeviceProbe(library_loader=_failing_loader)
+        missing_status = missing_probe.probe()
+        assert missing_status.device == ComputeDevice.CPU
+        assert missing_status.cuda_device_count == 1
+        assert missing_status.warning is not None
+        assert missing_lib in missing_status.warning
+        assert "CUDA 12" in missing_status.warning
+        assert "cuDNN 9" in missing_status.warning
+        assert "CPU" in missing_status.warning
 
 
 def test_faster_whisper_runner_records_cuda_oom_fallback_on_load_error(
@@ -293,6 +381,214 @@ def test_faster_whisper_runner_records_cuda_oom_fallback_on_load_error(
     assert segments == []
     assert calls == ["auto", "cpu"]
     assert runner.cuda_oom_fallback_occurred is True
+
+
+@pytest.mark.parametrize(
+    "error_message",
+    [
+        "Library cublas64_12.dll is not found or cannot be loaded",
+        "Library libcudnn_ops.so.9 is not found or cannot be loaded",
+        "CUDA failed with error insufficient driver",
+    ],
+)
+def test_faster_whisper_runner_falls_back_to_cpu_on_cuda_load_error_and_sticks(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    error_message: str,
+) -> None:
+    runner = FasterWhisperTranscriptionRunner(cache_dir=tmp_path)
+    init_calls: list[tuple[str, str, str]] = []
+
+    class _FakeWhisperModel:
+        def __init__(
+            self,
+            source: str,
+            *,
+            device: str,
+            compute_type: str,
+            **_kwargs: object,
+        ) -> None:
+            init_calls.append((source, device, compute_type))
+            if device == "auto":
+                raise RuntimeError(error_message)
+
+        def transcribe(self, _path: str, **_kwargs: object) -> tuple[list[object], object]:
+            return ([], object())
+
+    fake_fw = types.ModuleType("faster_whisper")
+    fake_fw.WhisperModel = _FakeWhisperModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_fw)
+
+    assert (
+        runner.transcribe(
+            tmp_path / "a.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+        == []
+    )
+    # Reuses cached CPU model for same model name.
+    assert (
+        runner.transcribe(
+            tmp_path / "b.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+        == []
+    )
+    # Stays on CPU (int8) for other models for the rest of the session.
+    assert (
+        runner.transcribe(
+            tmp_path / "c.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.SMALL,
+        )
+        == []
+    )
+
+    assert init_calls == [
+        ("base", "auto", "default"),
+        ("base", "cpu", "int8"),
+        ("small", "cpu", "int8"),
+    ]
+    assert runner.cuda_oom_fallback_occurred is False
+
+
+def test_faster_whisper_runner_falls_back_on_transcribe_error_and_evicts_cuda_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner = FasterWhisperTranscriptionRunner(cache_dir=tmp_path)
+    init_calls: list[tuple[str, str, str]] = []
+    transcribe_devices: list[str] = []
+
+    class _FakeWhisperModel:
+        def __init__(
+            self,
+            source: str,
+            *,
+            device: str,
+            compute_type: str,
+            **_kwargs: object,
+        ) -> None:
+            self.device = device
+            init_calls.append((source, device, compute_type))
+
+        def transcribe(self, _path: str, **_kwargs: object) -> tuple[list[object], object]:
+            transcribe_devices.append(self.device)
+            if self.device == "auto":
+                msg = "Library cudnn_ops64_9.dll is not found or cannot be loaded"
+                raise RuntimeError(msg)
+            return ([], object())
+
+    fake_fw = types.ModuleType("faster_whisper")
+    fake_fw.WhisperModel = _FakeWhisperModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_fw)
+
+    assert (
+        runner.transcribe(
+            tmp_path / "a.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+        == []
+    )
+    # Second call reuses the CPU model and never touches the broken CUDA model.
+    assert (
+        runner.transcribe(
+            tmp_path / "b.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+        == []
+    )
+    # Another model loads directly on CPU (int8).
+    assert (
+        runner.transcribe(
+            tmp_path / "c.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.SMALL,
+        )
+        == []
+    )
+
+    assert init_calls == [
+        ("base", "auto", "default"),
+        ("base", "cpu", "int8"),
+        ("small", "cpu", "int8"),
+    ]
+    assert transcribe_devices == ["auto", "cpu", "cpu", "cpu"]
+
+
+def test_faster_whisper_runner_evicts_broken_cuda_model_even_if_cpu_reload_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner = FasterWhisperTranscriptionRunner(cache_dir=tmp_path)
+    init_calls: list[tuple[str, str]] = []
+    cpu_load_attempts = 0
+
+    class _FakeWhisperModel:
+        def __init__(self, source: str, *, device: str, **_kwargs: object) -> None:
+            nonlocal cpu_load_attempts
+            self.device = device
+            init_calls.append((source, device))
+            if device == "cpu":
+                cpu_load_attempts += 1
+                if cpu_load_attempts == 1:
+                    msg = "temporary cpu load failure"
+                    raise RuntimeError(msg)
+
+        def transcribe(self, _path: str, **_kwargs: object) -> tuple[list[object], object]:
+            if self.device == "auto":
+                msg = "Library cublas64_12.dll is not found or cannot be loaded"
+                raise RuntimeError(msg)
+            return ([], object())
+
+    fake_fw = types.ModuleType("faster_whisper")
+    fake_fw.WhisperModel = _FakeWhisperModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_fw)
+
+    with pytest.raises(RuntimeError, match="temporary cpu load failure"):
+        runner.transcribe(
+            tmp_path / "a.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+
+    # Next call must NOT reuse the broken CUDA model; it loads CPU directly.
+    assert (
+        runner.transcribe(
+            tmp_path / "b.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+        == []
+    )
+    assert init_calls == [("base", "auto"), ("base", "cpu"), ("base", "cpu")]
+
+
+def test_faster_whisper_runner_does_not_fallback_on_non_cuda_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner = FasterWhisperTranscriptionRunner(cache_dir=tmp_path)
+    init_devices: list[str] = []
+
+    class _FakeWhisperModel:
+        def __init__(self, _source: str, *, device: str, **_kwargs: object) -> None:
+            init_devices.append(device)
+            msg = "corrupt model.bin"
+            raise RuntimeError(msg)
+
+    fake_fw = types.ModuleType("faster_whisper")
+    fake_fw.WhisperModel = _FakeWhisperModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_fw)
+
+    with pytest.raises(RuntimeError, match=r"corrupt model\.bin"):
+        runner.transcribe(
+            tmp_path / "a.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+    assert init_devices == ["auto"]
 
 
 def test_pyav_media_probe_reads_real_wav_and_rejects_invalid_bytes(

@@ -148,6 +148,19 @@ export function SystemRequirementsSection() {
                     variant="warning"
                     title="Processing Unit warning"
                     description={data.compute_warning}
+                    action={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setIsTroubleshootDialogOpen(true)
+                        }}
+                        className="shrink-0"
+                      >
+                        How to fix
+                      </Button>
+                    }
                   />
                 ) : null}
               </div>
