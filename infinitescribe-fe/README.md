@@ -85,8 +85,8 @@ explicit `index` import is still allowed.
 
 The `health` feature owns its request, query hook, status component, and types.
 The `dashboard` feature owns the root overview request, query hook, metrics, and
-recent files panel. The Home view imports only `@/features/dashboard` and
-`@/features/health`.
+recent files panel. The Home view composes `@/features/dashboard`,
+`@/features/health`, and the first-time navbar tour from `@/lib/tour`.
 The `projects` feature owns the project list and creation requests, query and
 mutation hooks, create dialog, folder-shaped cards, and the loading, error, and
 empty states. The Projects view imports only `@/features/projects`.
