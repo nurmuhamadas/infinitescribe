@@ -1,4 +1,6 @@
 import {
+  ArrowUpRightIcon,
+  BookOpenIcon,
   FolderSimpleIcon,
   GearIcon,
   MoonIcon,
@@ -13,6 +15,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { appConfig } from '@/config/env'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/providers'
 
@@ -62,6 +65,19 @@ export function AppLayout() {
               <FolderSimpleIcon className="size-4" aria-hidden="true" />
               Projects
             </NavLink>
+            <a
+              href={appConfig.docsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={navLinkClassName({ isActive: false })}
+            >
+              <BookOpenIcon className="size-4" aria-hidden="true" />
+              Docs
+              <ArrowUpRightIcon
+                className="size-3.5 opacity-60"
+                aria-hidden="true"
+              />
+            </a>
             <Tooltip>
               <TooltipTrigger
                 render={

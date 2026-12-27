@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
@@ -8,20 +8,39 @@ import { mockMatchMedia } from '@/test/mock-match-media'
 
 import { AppLayout } from './app-layout'
 
-const renderAppLayout = (initialEntry = '/projects') => {
+interface LayoutHarnessComponents {
+  AppLayout: typeof AppLayout
+  ThemeProvider: typeof ThemeProvider
+  TooltipProvider: typeof TooltipProvider
+}
+
+const renderAppLayout = (
+  initialEntry = '/projects',
+  components: LayoutHarnessComponents = {
+    AppLayout,
+    ThemeProvider,
+    TooltipProvider,
+  },
+) => {
+  const {
+    AppLayout: LayoutComponent,
+    ThemeProvider: ThemeProviderComponent,
+    TooltipProvider: TooltipProviderComponent,
+  } = components
+
   return render(
-    <ThemeProvider>
-      <TooltipProvider>
+    <ThemeProviderComponent>
+      <TooltipProviderComponent>
         <MemoryRouter initialEntries={[initialEntry]}>
           <Routes>
-            <Route element={<AppLayout />}>
+            <Route element={<LayoutComponent />}>
               <Route path="/projects" element={<div>Projects Content</div>} />
               <Route path="/settings" element={<div>Settings Content</div>} />
             </Route>
           </Routes>
         </MemoryRouter>
-      </TooltipProvider>
-    </ThemeProvider>,
+      </TooltipProviderComponent>
+    </ThemeProviderComponent>,
   )
 }
 
@@ -30,6 +49,11 @@ describe('AppLayout', () => {
     window.localStorage.clear()
     document.documentElement.classList.remove('dark')
     mockMatchMedia(false)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
   })
 
   it('renders the brand link to / and Projects nav item without Overview', () => {
@@ -45,6 +69,54 @@ describe('AppLayout', () => {
     expect(
       screen.queryByRole('link', { name: /overview/i }),
     ).not.toBeInTheDocument()
+  })
+
+  it('renders the Docs link immediately after Projects with default URL and safe external attributes', () => {
+    renderAppLayout()
+
+    const projectsLink = screen.getByRole('link', { name: 'Projects' })
+    const docsLink = screen.getByRole('link', { name: 'Docs' })
+    const themeButton = screen.getByRole('button', {
+      name: 'Switch to dark theme',
+    })
+
+    expect(projectsLink.nextElementSibling).toBe(docsLink)
+    expect(
+      docsLink.compareDocumentPosition(themeButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(docsLink).toHaveAttribute(
+      'href',
+      'https://infinitescribe.nurmuhamadas.dev/docs',
+    )
+    expect(docsLink).toHaveAttribute('target', '_blank')
+    expect(docsLink).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('overrides the Docs link URL when VITE_DOCS_URL is set', async () => {
+    vi.stubEnv('VITE_DOCS_URL', 'https://docs.example.com/guide')
+    vi.resetModules()
+
+    const [
+      { AppLayout: ReloadedAppLayout },
+      { ThemeProvider: ReloadedThemeProvider },
+      { TooltipProvider: ReloadedTooltipProvider },
+    ] = await Promise.all([
+      import('./app-layout'),
+      import('@/providers'),
+      import('@/components/ui/tooltip'),
+    ])
+
+    renderAppLayout('/projects', {
+      AppLayout: ReloadedAppLayout,
+      ThemeProvider: ReloadedThemeProvider,
+      TooltipProvider: ReloadedTooltipProvider,
+    })
+
+    expect(screen.getByRole('link', { name: 'Docs' })).toHaveAttribute(
+      'href',
+      'https://docs.example.com/guide',
+    )
   })
 
   it('renders the Theme Switcher button to the right of Projects and toggles theme', () => {
