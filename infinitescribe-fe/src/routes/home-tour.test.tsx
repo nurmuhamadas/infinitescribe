@@ -102,8 +102,9 @@ describe('Home (/) first-time navbar tour', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Settings' }),
     ).toBeInTheDocument()
-    expect(getPopover()).toBeNull()
-    expect(document.querySelector('.driver-overlay')).toBeNull()
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe('Appearance')
+    })
     expect(readTourState()).toEqual({ home: true })
     expect(isTourMilestoneSeen('settings')).toBe(false)
   })
