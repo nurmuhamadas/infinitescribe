@@ -41,8 +41,8 @@ pnpm preview       # serve the production build locally
 issues do not short-circuit the later gates, and run `pnpm check` before
 opening a PR. For a single test file, use `pnpm exec vitest run <path>`
 (`pnpm test -- <path>` forwards `--` literally and runs the full suite). When
-iterating on new test files, run `pnpm lint` first to catch strict ESLint rules
-faster.
+iterating on a new file, run `pnpm exec eslint <path> --max-warnings 0` first
+to catch strict ESLint rules faster than a full `pnpm lint`.
 
 ## Structure
 
@@ -83,13 +83,7 @@ feature internals are reached with relative paths from inside the feature. The
 linter blocks deep imports through both the `@/` alias and relative paths, and an
 explicit `index` import is still allowed.
 
-The `health` feature owns its request, query hook, status component, and types.
-The `dashboard` feature owns the root overview request, query hook, metrics, and
-recent files panel. The Home view composes `@/features/dashboard`,
-`@/features/health`, and the first-time navbar tour from `@/lib/tour`.
-The `projects` feature owns the project list and creation requests, query and
-mutation hooks, create dialog, folder-shaped cards, and the loading, error, and
-empty states. The Projects view imports only `@/features/projects`.
+Views compose layout, `@/lib/*` hooks, and feature root exports (`@/features/<name>`) without cross-feature deep imports. Each feature owns its own API requests, query/mutation hooks, components, and types.
 
 `src/components/common/` holds domain-agnostic UI compositions shared across
 features: `ActionsMenu` (three-dots action dropdowns), `AppState` (empty and
