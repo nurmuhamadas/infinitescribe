@@ -1,6 +1,8 @@
+import ctypes
 import math
 import os
 import shutil
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -148,15 +150,37 @@ _NVIDIA_SMI_WITHOUT_CUDA_WARNING = (
     "Ensure NVIDIA drivers, CUDA 12, and cuDNN 9 libraries are installed."
 )
 
+_WINDOWS_CUDA_LIBRARIES = ("cublas64_12.dll", "cudnn_ops64_9.dll")
+_LINUX_CUDA_LIBRARIES = ("libcublas.so.12", "libcudnn_ops.so.9")
+
+
+def _required_cuda_libraries() -> tuple[str, ...]:
+    if sys.platform == "win32":
+        return _WINDOWS_CUDA_LIBRARIES
+    if sys.platform.startswith("linux"):
+        return _LINUX_CUDA_LIBRARIES
+    return ()
+
 
 class CTranslate2ComputeDeviceProbe:
     """ComputeDeviceProbe backed by CTranslate2 and nvidia-smi detection."""
 
-    def __init__(self, *, cuda_oom_fallback: Callable[[], bool] | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        cuda_oom_fallback: Callable[[], bool] | None = None,
+        cuda_runtime_fallback: Callable[[], str | None] | None = None,
+        library_loader: Callable[[str], object] | None = None,
+    ) -> None:
         self._cuda_oom_fallback = cuda_oom_fallback
+        self._cuda_runtime_fallback = cuda_runtime_fallback
+        self._library_loader = library_loader
 
     def probe(self) -> ComputeDeviceStatus:
         oom_occurred = bool(self._cuda_oom_fallback()) if self._cuda_oom_fallback else False
+        runtime_fallback_error = (
+            self._cuda_runtime_fallback() if self._cuda_runtime_fallback else None
+        )
 
         try:
             import ctranslate2  # type: ignore[import-untyped]
@@ -177,6 +201,30 @@ class CTranslate2ComputeDeviceProbe:
             )
 
         if cuda_count > 0:
+            loader = self._library_loader or ctypes.CDLL
+            for lib_name in _required_cuda_libraries():
+                try:
+                    loader(lib_name)
+                except OSError:
+                    return ComputeDeviceStatus(
+                        device=ComputeDevice.CPU,
+                        cuda_device_count=cuda_count,
+                        warning=(
+                            f"NVIDIA GPU detected, but required CUDA 12 / cuDNN 9 library "
+                            f"'{lib_name}' could not be loaded. Transcription will run on CPU "
+                            "until CUDA 12 and cuDNN 9 runtime libraries are installed."
+                        ),
+                    )
+            if runtime_fallback_error:
+                return ComputeDeviceStatus(
+                    device=ComputeDevice.CPU,
+                    cuda_device_count=cuda_count,
+                    warning=(
+                        f"Transcription fell back from CUDA to CPU due to a CUDA/cuDNN runtime "
+                        f"error ({runtime_fallback_error}). Transcription will run on CPU until "
+                        "CUDA 12 and cuDNN 9 are properly configured and the server is restarted."
+                    ),
+                )
             return ComputeDeviceStatus(
                 device=ComputeDevice.CUDA,
                 cuda_device_count=cuda_count,

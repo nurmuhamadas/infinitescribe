@@ -12,9 +12,17 @@ from infinitescribe.schemas.system import TranscriptionModel
 logger = logging.getLogger(__name__)
 
 
+_CUDA_RUNTIME_ERROR_MARKERS = ("cuda", "cublas", "cudnn", "nvrtc")
+
+
 def _is_cuda_oom_error(exc: Exception) -> bool:
     message = str(exc).lower()
     return "cuda" in message and "out of memory" in message
+
+
+def _is_cuda_runtime_error(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return any(marker in message for marker in _CUDA_RUNTIME_ERROR_MARKERS)
 
 
 class TranscriptionCancelledError(Exception):
@@ -73,12 +81,29 @@ class FasterWhisperTranscriptionRunner:
         self._models: dict[TranscriptionModel, object] = {}
         self._lock = Lock()
         self._cuda_oom_fallback = False
+        self._cuda_runtime_fallback_error: str | None = None
+        self._force_cpu = False
 
     @property
     def cuda_oom_fallback_occurred(self) -> bool:
         """Whether this runner has fallen back from CUDA to CPU due to CUDA OOM."""
         with self._lock:
             return self._cuda_oom_fallback
+
+    @property
+    def cuda_runtime_fallback_error(self) -> str | None:
+        """Last non-OOM CUDA/cuDNN runtime error that forced CPU fallback, if any."""
+        with self._lock:
+            return self._cuda_runtime_fallback_error
+
+    def _record_cuda_fallback_locked(self, exc: Exception) -> None:
+        """Switch the runner to CPU (int8) for the rest of the session and evict CUDA models."""
+        self._force_cpu = True
+        self._models.clear()
+        if _is_cuda_oom_error(exc):
+            self._cuda_oom_fallback = True
+        elif self._cuda_runtime_fallback_error is None:
+            self._cuda_runtime_fallback_error = str(exc)
 
     def _resolve_model_source(self, model_name: TranscriptionModel) -> str:
         if self._cache_dir is not None:
@@ -116,36 +141,39 @@ class FasterWhisperTranscriptionRunner:
         force_cpu: bool = False,
     ) -> object:
         with self._lock:
+            use_cpu = force_cpu or self._force_cpu
             if not force_cpu:
                 cached = self._models.get(model_name)
                 if cached is not None:
                     return cached
 
+            if use_cpu:
+                model = self._create_whisper_model(
+                    model_name,
+                    device="cpu",
+                    compute_type="int8",
+                )
+            else:
                 try:
                     model = self._create_whisper_model(
                         model_name,
                         device="auto",
                         compute_type="default",
                     )
-                except RuntimeError as exc:
-                    if not _is_cuda_oom_error(exc):
+                except (RuntimeError, OSError) as exc:
+                    if not _is_cuda_runtime_error(exc):
                         raise
-                    self._cuda_oom_fallback = True
+                    self._record_cuda_fallback_locked(exc)
                     logger.warning(
-                        "CUDA out of memory loading model %s; falling back to CPU (int8)",
+                        "CUDA/cuDNN error loading model %s (%s); falling back to CPU (int8)",
                         model_name.value,
+                        exc,
                     )
                     model = self._create_whisper_model(
                         model_name,
                         device="cpu",
                         compute_type="int8",
                     )
-            else:
-                model = self._create_whisper_model(
-                    model_name,
-                    device="cpu",
-                    compute_type="int8",
-                )
 
             self._models[model_name] = model
             return model
@@ -206,6 +234,8 @@ class FasterWhisperTranscriptionRunner:
         if is_cancelled is not None and is_cancelled():
             raise TranscriptionCancelledError
 
+        with self._lock:
+            already_on_cpu = self._force_cpu
         model = self._get_model(model_name)
         try:
             return self._run_model(
@@ -215,15 +245,16 @@ class FasterWhisperTranscriptionRunner:
                 on_segment=on_segment,
                 is_cancelled=is_cancelled,
             )
-        except RuntimeError as exc:
-            if not _is_cuda_oom_error(exc):
+        except (RuntimeError, OSError) as exc:
+            if already_on_cpu or not _is_cuda_runtime_error(exc):
                 raise
             with self._lock:
-                self._cuda_oom_fallback = True
+                self._record_cuda_fallback_locked(exc)
             logger.warning(
-                "CUDA out of memory transcribing %s with model %s; retrying on CPU (int8)",
+                "CUDA/cuDNN error transcribing %s with model %s (%s); retrying on CPU (int8)",
                 audio_path.name,
                 model_name.value,
+                exc,
             )
             cpu_model = self._get_model(model_name, force_cpu=True)
             return self._run_model(
