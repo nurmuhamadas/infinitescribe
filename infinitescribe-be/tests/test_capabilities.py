@@ -591,6 +591,60 @@ def test_faster_whisper_runner_does_not_fallback_on_non_cuda_errors(
     assert init_devices == ["auto"]
 
 
+def test_faster_whisper_runner_ignores_cuda_in_audio_filename_and_avoids_double_cpu_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 1. Audio filename containing "cuda" must not trigger CUDA fallback on missing file error.
+    runner = FasterWhisperTranscriptionRunner(cache_dir=tmp_path)
+    init_devices: list[str] = []
+
+    class _MissingAudioWhisperModel:
+        def __init__(self, _source: str, *, device: str, **_kwargs: object) -> None:
+            init_devices.append(device)
+
+        def transcribe(self, path: str, **_kwargs: object) -> tuple[list[object], object]:
+            raise FileNotFoundError(2, "No such file or directory", path)
+
+    fake_fw = types.ModuleType("faster_whisper")
+    fake_fw.WhisperModel = _MissingAudioWhisperModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_fw)
+
+    with pytest.raises(FileNotFoundError):
+        runner.transcribe(
+            tmp_path / "cuda_talk.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+    assert init_devices == ["auto"]
+
+    # 2. If load already fell back to CPU, a runtime error in transcribe must not retry CPU twice.
+    runner2 = FasterWhisperTranscriptionRunner(cache_dir=tmp_path)
+    init_devices2: list[str] = []
+
+    class _FallbackThenFailModel:
+        def __init__(self, _source: str, *, device: str, **_kwargs: object) -> None:
+            init_devices2.append(device)
+            if device == "auto":
+                msg = "Library cublas64_12.dll is not found or cannot be loaded"
+                raise RuntimeError(msg)
+
+        def transcribe(self, _path: str, **_kwargs: object) -> tuple[list[object], object]:
+            msg = "CUDA error should not cause a second CPU load"
+            raise RuntimeError(msg)
+
+    fake_fw2 = types.ModuleType("faster_whisper")
+    fake_fw2.WhisperModel = _FallbackThenFailModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_fw2)
+
+    with pytest.raises(RuntimeError, match="second CPU load"):
+        runner2.transcribe(
+            tmp_path / "a.wav",
+            language=FileLanguage.EN,
+            model_name=TranscriptionModel.BASE,
+        )
+    assert init_devices2 == ["auto", "cpu"]
+
+
 def test_pyav_media_probe_reads_real_wav_and_rejects_invalid_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
