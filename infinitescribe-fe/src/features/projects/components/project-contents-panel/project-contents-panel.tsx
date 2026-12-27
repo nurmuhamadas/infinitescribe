@@ -14,6 +14,7 @@ import { SearchInput } from '@/components/common/search-input'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FilesSection, useFiles } from '@/features/files'
+import { useProjectDetailTour } from '@/lib/tour'
 
 import { useFolderActions } from '../../context/folder-actions-context'
 import { useFolderDrag } from '../../context/folder-drag-context'
@@ -31,12 +32,14 @@ import { FoldersSection } from './folders-section'
 interface ProjectContentsPanelProps {
   projectId: string
   projectName: string
+  projectFileCount?: number | undefined
   activeFolderId: string | null
 }
 
 export function ProjectContentsPanel({
   projectId,
   projectName,
+  projectFileCount = 0,
   activeFolderId,
 }: ProjectContentsPanelProps) {
   const queryClient = useQueryClient()
@@ -74,6 +77,16 @@ export function ProjectContentsPanel({
     [childFolders, isSearching, trimmedQuery],
   )
   const resolvedActiveFolderId = activeFolder?.id ?? null
+  const { data: visibleFiles } = useFiles(
+    projectId,
+    resolvedActiveFolderId,
+    '',
+    {
+      enabled: !isSearching && !isPending && !isError && !isFolderNotFound,
+      refetchOnMount: false,
+      retryOnMount: false,
+    },
+  )
   const {
     data: searchFiles,
     isPending: isSearchFilesPending,
@@ -93,6 +106,20 @@ export function ProjectContentsPanel({
     [nodeById, resolvedActiveFolderId],
   )
   const searchScopeName = activeFolder?.name ?? projectName
+  const hasNestedFolder = useMemo(
+    () => Array.from(nodeById.values()).some((node) => node.depth >= 2),
+    [nodeById],
+  )
+
+  useProjectDetailTour({
+    isReady: !isPending && !isError && !isFolderNotFound && !isSearching,
+    canCreateFolder,
+    hasVisibleFolderCard: childFolders.length > 0,
+    hasNestedFolder,
+    totalFolderCount: nodeById.size,
+    projectFileCount,
+    visibleFileCount: visibleFiles?.length ?? 0,
+  })
 
   if (isActiveFolderPending) {
     return (

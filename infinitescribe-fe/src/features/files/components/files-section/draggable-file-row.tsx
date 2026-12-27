@@ -21,6 +21,7 @@ export function DraggableFileRow({
 
   return (
     <TableRow
+      data-tour="project-file-row"
       {...draggable.attributes}
       {...draggable.listeners}
       className={cn(

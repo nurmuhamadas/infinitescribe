@@ -34,7 +34,7 @@ export function FolderCard({ projectId, node, relativePath }: FolderCardProps) {
   })
 
   return (
-    <li className="relative">
+    <li className="relative" data-tour="project-folder-card">
       <Link
         to={getFolderPath(projectId, folder.id)}
         {...draggable.attributes}
