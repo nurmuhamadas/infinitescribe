@@ -12,14 +12,14 @@ completely offline.
 
 InfiniteScribe supports six multilingual `faster-whisper` **Transcription Models**:
 
-| Model            | Typical trade-off                                                  |
-| ---------------- | ------------------------------------------------------------------ |
-| `tiny`           | Fastest and smallest footprint; best for quick checks on CPU.      |
-| `base`           | Fast lightweight option with slightly better accuracy than `tiny`. |
-| `small`          | Balanced speed and accuracy for everyday recordings.               |
-| `medium`         | Higher accuracy at higher memory and compute cost.                 |
-| `large-v3`       | Highest accuracy; recommended with a CUDA GPU and sufficient VRAM. |
-| `large-v3-turbo` | Near `large-v3` accuracy with substantially faster throughput.     |
+| Model            | Hugging Face repository                        | Typical trade-off                                                  |
+| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
+| `tiny`           | `Systran/faster-whisper-tiny`                  | Fastest and smallest footprint; best for quick checks on CPU.      |
+| `base`           | `Systran/faster-whisper-base`                  | Fast lightweight option with slightly better accuracy than `tiny`. |
+| `small`          | `Systran/faster-whisper-small`                 | Balanced speed and accuracy for everyday recordings.               |
+| `medium`         | `Systran/faster-whisper-medium`                | Higher accuracy at higher memory and compute cost.                 |
+| `large-v3`       | `Systran/faster-whisper-large-v3`              | Highest accuracy; recommended with a CUDA GPU and sufficient VRAM. |
+| `large-v3-turbo` | `mobiuslabsgmbh/faster-whisper-large-v3-turbo` | Near `large-v3` accuracy with substantially faster throughput.     |
 
 Before selecting a **Transcription Model** on upload, download it from
 **Settings** (`/settings`). See
@@ -142,27 +142,34 @@ upload, set your defaults in `/settings` under **Transcription Defaults**.
 
 ## Processing Unit (CUDA vs. CPU fallback)
 
-InfiniteScribe loads **Transcription Models** with `device="auto"` and
-`compute_type="default"`:
+InfiniteScribe proactively checks `ctranslate2.get_cuda_device_count()` and
+verifies that required **CUDA 12** (`cublas64_12.dll` on Windows /
+`libcublas.so.12` on Linux) runtime libraries can be loaded (older cuDNN-linked
+CTranslate2 builds also require **cuDNN 9**: `cudnn_ops64_9.dll` /
+`libcudnn_ops.so.9`):
 
-- When CTranslate2 detects one or more CUDA devices, transcription runs on your
-  NVIDIA GPU.
-- When no CUDA device is available (including macOS), CTranslate2 falls back to
-  CPU using its `default` compute type. Explicit `int8` quantization is used
-  when recovering from a CUDA out-of-memory error (see below).
+- When an NVIDIA GPU and required runtime libraries are available, transcription
+  runs on CUDA with `device="auto"` and `compute_type="default"`.
+- When an NVIDIA GPU is detected but required CUDA 12 / cuDNN 9 libraries are
+  missing, `/settings` reports **CPU** with an inline warning and a **How to
+  fix** dialog so you know before uploading a **File**.
+- When no CUDA device is available (including macOS), transcription runs on CPU.
 
-### Automatic CUDA out-of-memory fallback
+### Automatic CPU fallback (missing CUDA libraries or OOM)
 
-If a **Transcription Model** raises a CUDA out-of-memory `RuntimeError` while
-loading or transcribing:
+If a **Transcription Model** hits a missing/broken CUDA 12 or cuDNN 9 runtime
+library error or a CUDA out-of-memory (OOM) `RuntimeError` while loading or
+transcribing:
 
-1. InfiniteScribe catches the error instead of crashing the job.
+1. InfiniteScribe catches the error instead of crashing or stranding the job.
 2. It logs a warning and retries automatically on CPU with `int8` quantization.
-3. The `/settings` **Processing Unit** row displays **CPU** along with a
-   warning noting the previous fallback.
+3. Subsequent transcriptions stay on CPU (`int8`) for the remainder of the
+   server session, and the `/settings` **Processing Unit** row displays **CPU**
+   with an inline warning explaining the fallback.
 
-See [CUDA out-of-memory (OOM) CPU fallback](/docs/reference/settings-and-troubleshooting/#cuda-out-of-memory-oom-cpu-fallback)
-for steps to free VRAM and restore CUDA acceleration.
+See [Automatic CPU fallback (missing CUDA libraries or OOM)](/docs/reference/settings-and-troubleshooting/#automatic-cpu-fallback-missing-cuda-libraries-or-oom)
+for steps to install missing CUDA 12 / cuDNN 9 runtime libraries, free VRAM, and
+restore CUDA acceleration.
 
 ## Background processing and live progress
 

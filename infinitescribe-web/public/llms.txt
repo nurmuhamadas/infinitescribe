@@ -19,7 +19,7 @@ InfiniteScribe turns audio and video **Files** into searchable, editable **Trans
 - [Transcription Models & Languages](https://infinitescribe.nurmuhamadas.dev/docs/guides/transcription-models-and-languages/): The six local `faster-whisper` **Transcription Models**, 100 supported transcription languages, CUDA vs. CPU fallback, live SSE progress, and job retries.
 - [Reviewing & Editing Transcripts](https://infinitescribe.nurmuhamadas.dev/docs/guides/reviewing-and-editing-transcripts/): Synchronized HTTP Range audio playback (`0.5×`–`2×`), clicking any **Segment** to seek, and inline **Segment** text editing.
 - [Export & Re-segmentation](https://infinitescribe.nurmuhamadas.dev/docs/guides/export-and-resegmentation/): Re-segmenting **Transcripts** on the fly from word-level timestamps and exporting to `SRT`, `CSV`, `TXT`, or multi-format `.zip` bundles.
-- [Settings & Troubleshooting](https://infinitescribe.nurmuhamadas.dev/docs/reference/settings-and-troubleshooting/): `/settings` capability checks, in-app **Transcription Model** downloads, CUDA/cuDNN setup, CUDA OOM CPU fallback, and common local setup issues.
+- [Settings & Troubleshooting](https://infinitescribe.nurmuhamadas.dev/docs/reference/settings-and-troubleshooting/): `/settings` capability checks, in-app and manual **Transcription Model** downloads, proactive CUDA 12 / cuDNN 9 checks, automatic CPU (`int8`) fallback, and PyPI troubleshooting.
 
 ## Optional
 

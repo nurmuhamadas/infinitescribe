@@ -11,7 +11,8 @@ see [Quick Installation](/docs/getting-started/installation/).
 ## Environment variables (`.env`)
 
 Settings load from `INFINITESCRIBE_*` environment variables and an optional
-`.env` file (see `infinitescribe-be/.env.example`).
+`.env` file in your working directory (source checkouts include
+`infinitescribe-be/.env.example` as a template).
 
 | Variable                               | Default                                            | Purpose                                                    |
 | -------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
@@ -60,19 +61,32 @@ The recommended way to download models is directly from **Settings**
 1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
 2. `HF_HUB_CACHE`
 3. `$HF_HOME/hub`
-4. `~/.cache/huggingface/hub`
+4. `~/.cache/huggingface/hub` (Linux/macOS) or
+   `%USERPROFILE%\.cache\huggingface\hub` (Windows)
 
-To pre-populate a custom cache manually on an air-gapped or headless machine:
+To pre-populate the cache manually on an air-gapped or headless machine without
+a source checkout, use the Hugging Face CLI or Python in the environment where
+InfiniteScribe is installed:
 
 ```bash
+# For tiny, base, small, medium, or large-v3 (Systran/faster-whisper-<model>)
 hf download Systran/faster-whisper-small
-```
 
-For `large-v3-turbo`, use the `mobiuslabsgmbh` repository:
-
-```bash
+# For large-v3-turbo (mobiuslabsgmbh/faster-whisper-large-v3-turbo)
 hf download mobiuslabsgmbh/faster-whisper-large-v3-turbo
 ```
+
+Or via Python (`faster-whisper` resolves the repository automatically):
+
+```bash
+python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo')"
+```
+
+To store models in a custom directory, set `INFINITESCRIBE_WHISPER_CACHE_DIR`
+before starting InfiniteScribe (for example
+`INFINITESCRIBE_WHISPER_CACHE_DIR=/path/to/cache` on Linux/macOS or
+`$env:INFINITESCRIBE_WHISPER_CACHE_DIR="C:\path\to\cache"` in Windows
+PowerShell).
 
 After placing a model in the cache, click **Refresh** on `/settings` — no
 server restart is required.
@@ -110,24 +124,41 @@ mount a volume to `/root/.cache/huggingface/hub` or set
 
 ## CUDA GPU acceleration
 
-InfiniteScribe probes `ctranslate2.get_cuda_device_count()` automatically:
+InfiniteScribe checks `ctranslate2.get_cuda_device_count()` and proactively
+verifies that required **CUDA 12** runtime libraries can be loaded before you
+upload a **File**:
 
-- **NVIDIA CUDA:** Requires NVIDIA drivers with **CUDA 12** and **cuDNN 9**
-  runtime libraries available (`libcudnn9-cuda-12` on Linux, or CUDA 12 Toolkit
-  and cuDNN 9 on `PATH` on Windows).
+- **NVIDIA CUDA (Windows & Linux):** Requires up-to-date NVIDIA drivers plus
+  **CUDA 12** (`cublas64_12.dll` on Windows, `libcublas.so.12` on Linux) on your
+  system library path. Older cuDNN-linked CTranslate2 builds also require
+  **cuDNN 9** (`cudnn_ops64_9.dll` on Windows, `libcudnn_ops.so.9` on Linux).
+  When an NVIDIA GPU is present but required runtime libraries cannot be loaded,
+  `/settings` reports **CPU** with an inline warning and a **How to fix** dialog.
+- **Automatic CPU fallback:** If loading or transcribing hits a missing
+  CUDA 12 / cuDNN 9 library or a CUDA out-of-memory (OOM) error, InfiniteScribe
+  automatically falls back to CPU (`int8`) and stays on CPU for the rest of the
+  server session.
 - **CPU / macOS:** CTranslate2 does not support Apple Silicon Metal/MPS, so
   transcription runs on CPU. Smaller **Transcription Models** such as `base`,
   `small`, or `large-v3-turbo` are recommended for faster CPU turnaround.
 
-Verify CUDA detection from `infinitescribe-be/`:
+Verify CUDA detection in the environment where InfiniteScribe is installed:
 
 ```bash
+# Confirm your NVIDIA driver and GPU are visible
 nvidia-smi
-uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"
+
+# Linux (bash / zsh): check CTranslate2 CUDA device count and cuBLAS 12
+python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('libcublas.so.12')"
 ```
 
-See [Settings & Troubleshooting](/docs/reference/settings-and-troubleshooting/#cuda-out-of-memory-oom-cpu-fallback)
-for CUDA OOM automatic CPU fallback behavior.
+```powershell
+# Windows (PowerShell): check CTranslate2 CUDA device count and cuBLAS 12
+python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('cublas64_12.dll')"
+```
+
+See [Settings & Troubleshooting](/docs/reference/settings-and-troubleshooting/#automatic-cpu-fallback-missing-cuda-libraries-or-oom)
+for Windows/Linux CUDA 12 / cuDNN 9 setup and automatic CPU fallback recovery.
 
 ## Contributor development setup
 
