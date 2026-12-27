@@ -123,14 +123,14 @@ Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/projects-and-folders
 
 Source: https://infinitescribe.nurmuhamadas.dev/docs/guides/transcription-models-and-languages/
 
-Supported multilingual `faster-whisper` **Transcription Models**:
+Supported multilingual `faster-whisper` **Transcription Models** and Hugging Face repositories:
 
-- `tiny` — Fastest and smallest footprint; best for quick checks on CPU.
-- `base` — Fast lightweight option with slightly better accuracy than `tiny`.
-- `small` — Balanced speed and accuracy for everyday recordings.
-- `medium` — Higher accuracy at higher memory and compute cost.
-- `large-v3` — Highest accuracy; recommended with a CUDA GPU and sufficient VRAM.
-- `large-v3-turbo` — Near `large-v3` accuracy with substantially faster throughput.
+- `tiny` (`Systran/faster-whisper-tiny`) — Fastest and smallest footprint; best for quick checks on CPU.
+- `base` (`Systran/faster-whisper-base`) — Fast lightweight option with slightly better accuracy than `tiny`.
+- `small` (`Systran/faster-whisper-small`) — Balanced speed and accuracy for everyday recordings.
+- `medium` (`Systran/faster-whisper-medium`) — Higher accuracy at higher memory and compute cost.
+- `large-v3` (`Systran/faster-whisper-large-v3`) — Highest accuracy; recommended with a CUDA GPU and sufficient VRAM.
+- `large-v3-turbo` (`mobiuslabsgmbh/faster-whisper-large-v3-turbo`) — Near `large-v3` accuracy with substantially faster throughput.
 
 Supported transcription languages:
 
@@ -140,10 +140,11 @@ Supported transcription languages:
 
 Processing Unit & CUDA fallback:
 
-- InfiniteScribe loads **Transcription Models** with `device="auto"` and `compute_type="default"`.
-- When CTranslate2 detects a CUDA device (NVIDIA GPU with CUDA 12 and cuDNN 9), transcription runs on GPU.
-- When no CUDA device is available (including macOS), it runs on CPU.
-- On a CUDA out-of-memory `RuntimeError`, InfiniteScribe catches the error, logs a warning, retries automatically on CPU with `int8` quantization, and flags the fallback on `/settings`.
+- InfiniteScribe proactively checks `ctranslate2.get_cuda_device_count()` and verifies that required CUDA 12 (`cublas64_12.dll` on Windows / `libcublas.so.12` on Linux) runtime libraries can be loaded (older cuDNN-linked CTranslate2 builds also require cuDNN 9: `cudnn_ops64_9.dll` / `libcudnn_ops.so.9`).
+- When an NVIDIA GPU and required runtime libraries are available, transcription runs on CUDA with `device="auto"` and `compute_type="default"`.
+- When an NVIDIA GPU is detected without required runtime libraries, `/settings` reports `CPU` with an inline warning and a **How to fix** dialog.
+- When no CUDA device is available (including macOS), transcription runs on CPU.
+- On a missing CUDA 12 / cuDNN 9 runtime library error or a CUDA out-of-memory (OOM) `RuntimeError`, InfiniteScribe catches the error, logs a warning, retries automatically on CPU with `int8` quantization, keeps subsequent jobs on CPU for the rest of the server session, and flags the fallback on `/settings`.
 
 Job statuses & live progress:
 
@@ -207,11 +208,24 @@ Local **Transcription Model** cache resolution order:
 1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
 2. `HF_HUB_CACHE`
 3. `$HF_HOME/hub`
-4. `~/.cache/huggingface/hub`
+4. `~/.cache/huggingface/hub` (Linux/macOS) or `%USERPROFILE%\.cache\huggingface\hub` (Windows)
+
+Local cache layouts recognized as available (`model.bin`):
+
+- `<cache_dir>/<model>/model.bin`
+- `<cache_dir>/faster-whisper-<model>/model.bin`
+- `<cache_dir>/models--Systran--faster-whisper-<model>/snapshots/*/model.bin` (`tiny`, `base`, `small`, `medium`, `large-v3`)
+- `<cache_dir>/models--mobiuslabsgmbh--faster-whisper-large-v3-turbo/snapshots/*/model.bin` (`large-v3-turbo`)
+
+Manual/offline model downloads (PyPI-friendly, no source checkout required):
+
+- Hugging Face CLI: `hf download Systran/faster-whisper-<model>` (for `tiny`, `base`, `small`, `medium`, `large-v3`) or `hf download mobiuslabsgmbh/faster-whisper-large-v3-turbo` (for `large-v3-turbo`).
+- Python: `python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo')"`.
 
 Common fixes:
 
 - Port `8000` already in use: launch with `uvx infinitescribe --port 8080` or set `INFINITESCRIBE_PORT=8080`.
-- Model download failed: check network connectivity and disk space, then click **Download** again in `/settings`.
-- CUDA OOM fallback: select a smaller **Transcription Model**, free GPU VRAM, and restart InfiniteScribe to clear the in-memory fallback flag.
+- Model download failed: check network connectivity and disk space, then click **Download** again in `/settings` (or use **Manual / Offline install**).
+- Missing CUDA 12 / cuDNN 9 runtime libraries: install the NVIDIA CUDA 12 Toolkit (and cuDNN 9 if using an older cuDNN-linked CTranslate2 build) so `cublas64_12.dll` / `cudnn_ops64_9.dll` (Windows `PATH`) or `libcublas.so.12` / `libcudnn_ops.so.9` (Linux `LD_LIBRARY_PATH`) can be loaded, then restart InfiniteScribe.
+- Automatic CPU (`int8`) fallback (missing CUDA libraries or CUDA OOM): install missing CUDA 12 / cuDNN 9 libraries or select a smaller **Transcription Model** and free GPU VRAM, then restart InfiniteScribe to clear the session fallback flag.
 - Unreachable capabilities endpoint: verify InfiniteScribe is running at `http://127.0.0.1:8000` and check `INFINITESCRIBE_CORS_ORIGINS` if using an absolute `VITE_API_BASE_URL`.

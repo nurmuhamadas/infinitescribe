@@ -1,6 +1,6 @@
 ---
 title: Settings & Troubleshooting
-description: Reference for the /settings capability checks, in-app Transcription Model downloads, compute device diagnostics, and CUDA OOM CPU fallback.
+description: Reference for the /settings capability checks, in-app Transcription Model downloads, proactive CUDA 12 / cuDNN 9 checks, automatic CPU fallback, and PyPI troubleshooting.
 ---
 
 The `/settings` view in InfiniteScribe inspects your local backend environment
@@ -23,19 +23,22 @@ found in your local cache.
 
 ### Transcription Models
 
-Lists the six supported multilingual `faster-whisper` **Transcription Models**:
+Lists the six supported multilingual `faster-whisper` **Transcription Models**
+and their Hugging Face repositories:
 
-- `tiny`
-- `base`
-- `small`
-- `medium`
-- `large-v3`
-- `large-v3-turbo`
+- `tiny` (`Systran/faster-whisper-tiny`)
+- `base` (`Systran/faster-whisper-base`)
+- `small` (`Systran/faster-whisper-small`)
+- `medium` (`Systran/faster-whisper-medium`)
+- `large-v3` (`Systran/faster-whisper-large-v3`)
+- `large-v3-turbo` (`mobiuslabsgmbh/faster-whisper-large-v3-turbo`)
 
 Click **Download** on any model to fetch it directly into your local cache with
 live progress streamed over Server-Sent Events (`GET /api/v1/system/models/events`).
 You can cancel an active download or remove an unused model from disk right from
-this panel.
+this panel. Expand **Manual / Offline install** in `/settings` for OS-specific
+PyPI-friendly terminal commands (`hf download` or `python -c ...`) that work
+without a source repository checkout.
 
 For manual or air-gapped caching, the backend checks local disk in this
 resolution order:
@@ -43,7 +46,8 @@ resolution order:
 1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
 2. `HF_HUB_CACHE`
 3. `$HF_HOME/hub`
-4. `~/.cache/huggingface/hub`
+4. `~/.cache/huggingface/hub` (Linux/macOS) or
+   `%USERPROFILE%\.cache\huggingface\hub` (Windows)
 
 A model is marked **available** when a `model.bin` file exists under:
 
@@ -59,42 +63,62 @@ check — no server restart is needed.
 
 Displays live status from `GET /api/v1/system/capabilities` and `GET /health`:
 
-| Check             | Source / Env Variable                  | What it verifies                                                                              |
-| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Processing Unit   | CTranslate2 + `nvidia-smi` probe       | Active compute device (`cuda` or `cpu`), detected CUDA device count, and diagnostic warnings. |
-| Model cache dir   | `INFINITESCRIBE_WHISPER_CACHE_DIR`     | Local directory storing downloaded **Transcription Models**.                                  |
-| Storage directory | `INFINITESCRIBE_STORAGE_DIR`           | Directory used to store uploaded **Files** (default: `<data_dir>/storage`).                   |
-| Max upload size   | `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | Maximum allowed upload size per **File** (default: 500 MB / `524288000` bytes).               |
-| Backend API       | `GET /health`                          | Connectivity between the frontend and the FastAPI backend.                                    |
+| Check             | Source / Env Variable                      | What it verifies                                                                                                       |
+| ----------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Processing Unit   | CTranslate2 + CUDA 12 probe + `nvidia-smi` | Active compute device (`cuda` or `cpu`), detected CUDA device count, and inline warnings with a **How to fix** dialog. |
+| Model cache dir   | `INFINITESCRIBE_WHISPER_CACHE_DIR`         | Local directory storing downloaded **Transcription Models**.                                                           |
+| Storage directory | `INFINITESCRIBE_STORAGE_DIR`               | Directory used to store uploaded **Files** (default: `<data_dir>/storage`).                                            |
+| Max upload size   | `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES`     | Maximum allowed upload size per **File** (default: 500 MB / `524288000` bytes).                                        |
+| Backend API       | `GET /health`                              | Connectivity between the frontend and the FastAPI backend.                                                             |
 
 Media validation and duration probing use built-in PyAV, so no separate `ffmpeg`
 or `ffprobe` system installation is required.
 
 ## Processing Unit (CUDA vs. CPU)
 
-InfiniteScribe probes `ctranslate2.get_cuda_device_count()` to choose between
-NVIDIA GPU acceleration (`cuda`) and `cpu`.
+InfiniteScribe checks `ctranslate2.get_cuda_device_count()` and proactively
+verifies that required **CUDA 12** runtime libraries (`cublas64_12.dll` on
+Windows, `libcublas.so.12` on Linux) can be loaded before choosing `cuda` over
+`cpu`. Older cuDNN-linked CTranslate2 builds also require **cuDNN 9**
+(`cudnn_ops64_9.dll` on Windows, `libcudnn_ops.so.9` on Linux).
+
+If an NVIDIA GPU is detected but required runtime libraries cannot be loaded,
+`/settings` reports **CPU** with an inline warning naming the missing library
+and a **How to fix** button that opens OS-specific setup instructions.
 
 ### Check CUDA detection
+
+Run these checks in the environment where InfiniteScribe is installed (no source
+repository checkout is required):
 
 ```bash
 # Confirm your NVIDIA driver and GPU are visible
 nvidia-smi
 
-# Run from infinitescribe-be/ to verify CTranslate2 sees CUDA devices
-uv run python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"
+# Linux (bash / zsh): verify CTranslate2 CUDA devices and cuBLAS 12
+python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('libcublas.so.12')"
 ```
 
-### `nvidia-smi` works, but CTranslate2 reports `0` devices
+```powershell
+# Windows (PowerShell): verify CTranslate2 CUDA devices and cuBLAS 12
+python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('cublas64_12.dll')"
+```
 
-`faster-whisper` / CTranslate2 requires NVIDIA drivers with **CUDA 12** and
-**cuDNN 9** runtime libraries available:
+### Missing CUDA 12 / cuDNN 9 runtime libraries (or `0` CUDA devices)
 
-- **Linux:** Install the CUDA 12 toolkit and cuDNN 9 runtime packages (for
-  example `libcudnn9-cuda-12`), ensure `LD_LIBRARY_PATH` includes them, and
-  restart InfiniteScribe.
-- **Windows:** Install the NVIDIA CUDA 12 Toolkit and cuDNN 9, add their `bin`
-  directories to `PATH`, open a new PowerShell window, and restart
+`faster-whisper` / CTranslate2 requires up-to-date NVIDIA drivers with
+**CUDA 12** (`cublas64_12.dll` / `libcublas.so.12`) runtime libraries on your
+library path, and **cuDNN 9** (`cudnn_ops64_9.dll` / `libcudnn_ops.so.9`) if
+using an older cuDNN-linked CTranslate2 build:
+
+- **Windows:** Install the NVIDIA CUDA 12 Toolkit for Windows (and cuDNN 9 if
+  needed), add its `bin` directory (containing `cublas64_12.dll`, and
+  `cudnn_ops64_9.dll` when required) to your system `PATH`, open a new
+  PowerShell window, and restart InfiniteScribe.
+- **Linux:** Install the NVIDIA CUDA 12 Toolkit (or `nvidia-cublas-cu12`; add
+  `libcudnn9-cuda-12` / `nvidia-cudnn-cu12` if using a cuDNN-linked CTranslate2
+  build), ensure `LD_LIBRARY_PATH` includes the directory containing
+  `libcublas.so.12` (and `libcudnn_ops.so.9` when required), and restart
   InfiniteScribe.
 
 ### macOS runs on CPU
@@ -103,24 +127,30 @@ CTranslate2 does not support Apple Silicon GPU (Metal/MPS) or CUDA on macOS.
 Transcription runs on CPU. For faster transcription on macOS, prefer smaller
 **Transcription Models** such as `base`, `small`, or `large-v3-turbo`.
 
-## CUDA out-of-memory (OOM) CPU fallback
+## Automatic CPU fallback (missing CUDA libraries or OOM)
 
-When a **Transcription Model** fails to load or runs out of VRAM during
-transcription with a CUDA out-of-memory `RuntimeError`, InfiniteScribe
-automatically retries on CPU with `int8` quantization instead of crashing the
-job:
+If a **Transcription Model** fails to load or transcribe because a required
+CUDA 12 / cuDNN 9 runtime library (`cublas64_12.dll`, `cudnn_ops64_9.dll`,
+`libcublas.so.12`, or `libcudnn_ops.so.9`) cannot be loaded or because the GPU
+runs out of VRAM (CUDA OOM `RuntimeError`), InfiniteScribe automatically retries
+on CPU with `int8` quantization instead of crashing the job:
 
 - The backend logs a warning indicating the fallback from CUDA to CPU (`int8`).
-- The `/settings` **Processing Unit** row switches to **CPU** and displays a
-  warning noting that a previous transcription fell back due to CUDA OOM.
+- Subsequent transcriptions remain on CPU (`int8`) for the rest of the server
+  session so queued **Files** keep completing without repeating the same CUDA
+  failure.
+- The `/settings` **Processing Unit** row switches to **CPU** and displays an
+  inline warning explaining the fallback, with a **How to fix** button.
 
 To recover and re-enable CUDA:
 
-1. Select a smaller **Transcription Model** (for example `small` or `medium`
-   instead of `large-v3`) when uploading new **Files**.
-2. Close other GPU-heavy processes to free VRAM.
-3. Restart InfiniteScribe to clear the in-memory fallback flag and re-enable
-   CUDA detection.
+1. **If a CUDA 12 / cuDNN 9 library was missing:** Install the required runtime
+   libraries on `PATH` (Windows) or `LD_LIBRARY_PATH` (Linux) as shown above,
+   then restart InfiniteScribe.
+2. **If CUDA ran out of memory (OOM):** Select a smaller **Transcription Model**
+   (for example `small` or `medium` instead of `large-v3`) when uploading new
+   **Files**, close other GPU-heavy processes to free VRAM, and restart
+   InfiniteScribe to clear the session fallback flag and re-enable CUDA.
 
 ## Common setup issues
 

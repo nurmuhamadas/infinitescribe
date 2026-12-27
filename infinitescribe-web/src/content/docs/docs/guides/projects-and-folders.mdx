@@ -66,7 +66,8 @@ InfiniteScribe accepts 10 audio and video extensions:
 | Video    | `webm`, `mp4`, `mov`, `mkv`               |
 
 - **Default upload limit:** **500 MB** per **File** (`524288000` bytes). You
-  can change this with `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` in `infinitescribe-be/.env`.
+  can change this with the `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` environment
+  variable (or in a `.env` file).
 - **Media validation:** On upload, the backend uses built-in PyAV to confirm
   the recording is valid media with a positive, finite duration. No separate
   `ffmpeg` or `ffprobe` install is required.
