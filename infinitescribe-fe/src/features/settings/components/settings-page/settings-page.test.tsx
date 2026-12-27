@@ -684,7 +684,7 @@ describe('SettingsPage', () => {
   it('opens the PyPI-friendly Processing Unit troubleshooting dialog from the inline warning "How to fix" CTA', async () => {
     setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
     const warning =
-      "NVIDIA GPU detected, but required CUDA 12 / cuDNN 9 library 'cublas64_12.dll' could not be loaded. Transcription will run on CPU until CUDA 12 and cuDNN 9 runtime libraries are installed."
+      "NVIDIA GPU detected, but required CUDA 12 library 'cublas64_12.dll' could not be loaded. Transcription will run on CPU until CUDA 12 (cuBLAS 12) runtime libraries are installed."
     mockGet(() =>
       Promise.resolve(
         createCapabilitiesFixture({

@@ -147,11 +147,11 @@ _CUDA_OOM_FALLBACK_WARNING = (
 
 _NVIDIA_SMI_WITHOUT_CUDA_WARNING = (
     "NVIDIA GPU detected via nvidia-smi, but CTranslate2 reports 0 CUDA devices. "
-    "Ensure NVIDIA drivers, CUDA 12, and cuDNN 9 libraries are installed."
+    "Ensure NVIDIA drivers and CUDA 12 (cuBLAS 12) runtime libraries are installed."
 )
 
-_WINDOWS_CUDA_LIBRARIES = ("cublas64_12.dll", "cudnn_ops64_9.dll")
-_LINUX_CUDA_LIBRARIES = ("libcublas.so.12", "libcudnn_ops.so.9")
+_WINDOWS_CUDA_LIBRARIES = ("cublas64_12.dll",)
+_LINUX_CUDA_LIBRARIES = ("libcublas.so.12",)
 
 
 def _required_cuda_libraries() -> tuple[str, ...]:
@@ -210,9 +210,9 @@ class CTranslate2ComputeDeviceProbe:
                         device=ComputeDevice.CPU,
                         cuda_device_count=cuda_count,
                         warning=(
-                            f"NVIDIA GPU detected, but required CUDA 12 / cuDNN 9 library "
+                            f"NVIDIA GPU detected, but required CUDA 12 library "
                             f"'{lib_name}' could not be loaded. Transcription will run on CPU "
-                            "until CUDA 12 and cuDNN 9 runtime libraries are installed."
+                            "until CUDA 12 (cuBLAS 12) runtime libraries are installed."
                         ),
                     )
             if runtime_fallback_error:
@@ -222,7 +222,7 @@ class CTranslate2ComputeDeviceProbe:
                     warning=(
                         f"Transcription fell back from CUDA to CPU due to a CUDA/cuDNN runtime "
                         f"error ({runtime_fallback_error}). Transcription will run on CPU until "
-                        "CUDA 12 and cuDNN 9 are properly configured and the server is restarted."
+                        "CUDA 12 is properly configured and the server is restarted."
                     ),
                 )
             return ComputeDeviceStatus(

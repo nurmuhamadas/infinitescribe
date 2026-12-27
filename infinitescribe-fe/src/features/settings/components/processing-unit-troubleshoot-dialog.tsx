@@ -54,31 +54,29 @@ const CUDA_OS_GUIDES: readonly CudaOsGuide[] = [
     value: 'linux',
     shellLabel: 'bash / zsh',
     verifyCommand:
-      "python -c \"import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('libcublas.so.12'); ctypes.CDLL('libcudnn_ops.so.9')\"",
+      'python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL(\'libcublas.so.12\')"',
     intro: (
       <>
         faster-whisper / CTranslate2 requires NVIDIA drivers with{' '}
         <strong className="text-foreground">CUDA 12</strong> (
-        <code className="font-mono text-foreground">libcublas.so.12</code>) and{' '}
+        <code className="font-mono text-foreground">libcublas.so.12</code>)
+        runtime libraries available on your library path. Older cuDNN-linked
+        CTranslate2 builds also require{' '}
         <strong className="text-foreground">cuDNN 9</strong> (
-        <code className="font-mono text-foreground">libcudnn_ops.so.9</code>)
-        runtime libraries available on your library path.
+        <code className="font-mono text-foreground">libcudnn_ops.so.9</code>).
       </>
     ),
     note: (
       <>
-        Install the NVIDIA CUDA 12 Toolkit and cuDNN 9 runtime packages (for
-        example{' '}
-        <code className="font-mono text-foreground">libcudnn9-cuda-12</code> or
-        the{' '}
-        <code className="font-mono text-foreground">nvidia-cublas-cu12</code> /{' '}
-        <code className="font-mono text-foreground">nvidia-cudnn-cu12</code>{' '}
-        packages), ensure{' '}
+        Install the NVIDIA CUDA 12 Toolkit (or{' '}
+        <code className="font-mono text-foreground">nvidia-cublas-cu12</code>;
+        add <code className="font-mono text-foreground">libcudnn9-cuda-12</code>{' '}
+        / <code className="font-mono text-foreground">nvidia-cudnn-cu12</code>{' '}
+        if using an older cuDNN-linked CTranslate2 build), ensure{' '}
         <code className="font-mono text-foreground">LD_LIBRARY_PATH</code>{' '}
         includes the directory containing{' '}
-        <code className="font-mono text-foreground">libcublas.so.12</code> and{' '}
-        <code className="font-mono text-foreground">libcudnn_ops.so.9</code>,
-        then restart InfiniteScribe.
+        <code className="font-mono text-foreground">libcublas.so.12</code>, then
+        restart InfiniteScribe.
       </>
     ),
   },
@@ -86,24 +84,25 @@ const CUDA_OS_GUIDES: readonly CudaOsGuide[] = [
     value: 'windows',
     shellLabel: 'PowerShell',
     verifyCommand:
-      "python -c \"import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('cublas64_12.dll'); ctypes.CDLL('cudnn_ops64_9.dll')\"",
+      'python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL(\'cublas64_12.dll\')"',
     intro: (
       <>
         faster-whisper / CTranslate2 requires up-to-date NVIDIA drivers plus{' '}
         <strong className="text-foreground">CUDA 12</strong> (
-        <code className="font-mono text-foreground">cublas64_12.dll</code>) and{' '}
+        <code className="font-mono text-foreground">cublas64_12.dll</code>) DLLs
+        on your <code className="font-mono text-foreground">PATH</code>. Older
+        cuDNN-linked CTranslate2 builds also require{' '}
         <strong className="text-foreground">cuDNN 9</strong> (
-        <code className="font-mono text-foreground">cudnn_ops64_9.dll</code>)
-        DLLs on your <code className="font-mono text-foreground">PATH</code>.
+        <code className="font-mono text-foreground">cudnn_ops64_9.dll</code>).
       </>
     ),
     note: (
       <>
-        Install the NVIDIA CUDA 12 Toolkit and cuDNN 9 for Windows, add their{' '}
-        <code className="font-mono text-foreground">bin</code> directories
+        Install the NVIDIA CUDA 12 Toolkit for Windows (and cuDNN 9 if using an
+        older cuDNN-linked CTranslate2 build), add its{' '}
+        <code className="font-mono text-foreground">bin</code> directory
         (containing{' '}
-        <code className="font-mono text-foreground">cublas64_12.dll</code> and{' '}
-        <code className="font-mono text-foreground">cudnn_ops64_9.dll</code>) to
+        <code className="font-mono text-foreground">cublas64_12.dll</code>) to
         your system <code className="font-mono text-foreground">PATH</code>,
         open a new PowerShell window, and restart InfiniteScribe.
       </>
@@ -135,7 +134,7 @@ export function ProcessingUnitTroubleshootDialog({
             <span>Processing Unit troubleshooting</span>
           </DialogTitle>
           <DialogDescription>
-            Configure NVIDIA GPU acceleration (CUDA 12 and cuDNN 9) or resolve
+            Configure NVIDIA GPU acceleration (CUDA 12 / cuBLAS 12) or resolve
             CUDA out-of-memory fallbacks for faster-whisper / CTranslate2.
           </DialogDescription>
         </DialogHeader>
@@ -165,7 +164,7 @@ export function ProcessingUnitTroubleshootDialog({
                   command="nvidia-smi"
                 />
                 <CommandBlock
-                  label="Verify CUDA 12 & cuDNN 9 libraries"
+                  label="Verify CUDA 12 (cuBLAS 12) library"
                   hint={`Run in the environment where InfiniteScribe is installed (${guide.shellLabel})`}
                   command={guide.verifyCommand}
                 />

@@ -199,7 +199,7 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["storage_dir"] == str(storage_dir)
         assert body["max_upload_size_bytes"] == 123_456
 
-        # 1b. CUDA device detected, but required CUDA 12 / cuDNN 9 library is missing
+        # 1b. CUDA device detected, but required CUDA 12 (cuBLAS 12) library is missing
         monkeypatch.setattr(sys, "platform", "win32")
 
         def _missing_cublas(name: str) -> object:
@@ -217,7 +217,6 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_warning"] is not None
         assert "cublas64_12.dll" in body["compute_warning"]
         assert "CUDA 12" in body["compute_warning"]
-        assert "cuDNN 9" in body["compute_warning"]
         assert "CPU" in body["compute_warning"]
 
         # 2. CPU-only (no nvidia-smi)
@@ -301,23 +300,23 @@ def test_ctranslate2_probe_reports_oom_fallback_even_with_zero_devices(
 
 
 @pytest.mark.parametrize(
-    ("platform_name", "expected_libs"),
+    ("platform_name", "expected_lib"),
     [
-        ("win32", ("cublas64_12.dll", "cudnn_ops64_9.dll")),
-        ("linux", ("libcublas.so.12", "libcudnn_ops.so.9")),
+        ("win32", "cublas64_12.dll"),
+        ("linux", "libcublas.so.12"),
     ],
 )
-def test_ctranslate2_probe_verifies_platform_cuda_and_cudnn_libraries(
+def test_ctranslate2_probe_verifies_platform_cublas12_library(
     monkeypatch: pytest.MonkeyPatch,
     platform_name: str,
-    expected_libs: tuple[str, str],
+    expected_lib: str,
 ) -> None:
     fake_mod = types.ModuleType("ctranslate2")
     fake_mod.get_cuda_device_count = lambda: 1  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "ctranslate2", fake_mod)
     monkeypatch.setattr(sys, "platform", platform_name)
 
-    # 1. Both libraries load -> CUDA is reported with no warning.
+    # 1. cuBLAS 12 loads -> CUDA is reported with no warning (cuDNN is not probed).
     loaded: list[str] = []
 
     def _recording_loader(name: str) -> object:
@@ -329,26 +328,21 @@ def test_ctranslate2_probe_verifies_platform_cuda_and_cudnn_libraries(
     assert ok_status.device == ComputeDevice.CUDA
     assert ok_status.cuda_device_count == 1
     assert ok_status.warning is None
-    assert tuple(loaded) == expected_libs
+    assert loaded == [expected_lib]
 
-    # 2. Either library missing -> CPU with warning naming the missing library.
-    for missing_lib in expected_libs:
+    # 2. cuBLAS 12 missing -> CPU with warning naming the missing library.
+    def _failing_loader(name: str) -> object:
+        msg = f"cannot open shared object file: {name}"
+        raise OSError(msg)
 
-        def _failing_loader(name: str, *, target: str = missing_lib) -> object:
-            if name == target:
-                msg = f"cannot open shared object file: {name}"
-                raise OSError(msg)
-            return object()
-
-        missing_probe = CTranslate2ComputeDeviceProbe(library_loader=_failing_loader)
-        missing_status = missing_probe.probe()
-        assert missing_status.device == ComputeDevice.CPU
-        assert missing_status.cuda_device_count == 1
-        assert missing_status.warning is not None
-        assert missing_lib in missing_status.warning
-        assert "CUDA 12" in missing_status.warning
-        assert "cuDNN 9" in missing_status.warning
-        assert "CPU" in missing_status.warning
+    missing_probe = CTranslate2ComputeDeviceProbe(library_loader=_failing_loader)
+    missing_status = missing_probe.probe()
+    assert missing_status.device == ComputeDevice.CPU
+    assert missing_status.cuda_device_count == 1
+    assert missing_status.warning is not None
+    assert expected_lib in missing_status.warning
+    assert "CUDA 12" in missing_status.warning
+    assert "CPU" in missing_status.warning
 
 
 def test_faster_whisper_runner_records_cuda_oom_fallback_on_load_error(
