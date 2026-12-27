@@ -38,6 +38,7 @@ export function FoldersSection({
         <Button
           type="button"
           size="sm"
+          data-tour="project-new-folder"
           onClick={() => {
             createFolder(activeFolder)
           }}

@@ -13,3 +13,7 @@ export {
   type UseAppTourOptions,
 } from './use-app-tour'
 export { useHomeTour } from './use-home-tour'
+export {
+  useProjectDetailTour,
+  type UseProjectDetailTourOptions,
+} from './use-project-detail-tour'

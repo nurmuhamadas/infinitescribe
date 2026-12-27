@@ -26,6 +26,7 @@ export interface UseAppTourOptions {
   enabled?: boolean
   config?: Omit<Config, 'steps' | 'onDestroyed'>
   onDone?: () => void
+  onSeen?: () => void
 }
 
 const areStepTargetsPresent = (steps: DriveStep[]): boolean =>
@@ -42,12 +43,15 @@ export function useAppTour({
   enabled = true,
   config,
   onDone,
+  onSeen,
 }: UseAppTourOptions): void {
   const onDoneRef = useRef(onDone)
+  const onSeenRef = useRef(onSeen)
 
   useEffect(() => {
     onDoneRef.current = onDone
-  }, [onDone])
+    onSeenRef.current = onSeen
+  }, [onDone, onSeen])
 
   useEffect(() => {
     if (!enabled || steps.length === 0 || isTourMilestoneSeen(milestone)) {
@@ -71,8 +75,10 @@ export function useAppTour({
         if (opts.reason === 'done') {
           markTourMilestoneSeen(milestone)
           onDoneRef.current?.()
+          onSeenRef.current?.()
         } else if (opts.reason && USER_DISMISS_REASONS.has(opts.reason)) {
           markTourMilestoneSeen(milestone)
+          onSeenRef.current?.()
         }
       },
     })

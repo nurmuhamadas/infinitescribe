@@ -11,6 +11,7 @@ import {
 import { expect, vi } from 'vitest'
 
 import { httpClient } from '@/lib/http-client'
+import { markTourMilestoneSeen, TOUR_MILESTONES } from '@/lib/tour'
 
 import * as fetchFoldersModule from '../../api/fetch-folders'
 import * as updateFolderModule from '../../api/update-folder'
@@ -129,6 +130,9 @@ export const renderProjectDetail = (
   projectId = '0195a1b2-c3d4-7000-8000-000000000001',
   initialEntry?: string,
 ) => {
+  for (const milestone of TOUR_MILESTONES) {
+    markTourMilestoneSeen(milestone)
+  }
   mockEmptyProjectFiles()
 
   const queryClient = new QueryClient({

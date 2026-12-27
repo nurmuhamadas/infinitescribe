@@ -181,6 +181,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
             <ProjectContentsPanel
               projectId={project.id}
               projectName={project.name}
+              projectFileCount={project.file_count}
               activeFolderId={activeFolderId}
             />
           </div>
