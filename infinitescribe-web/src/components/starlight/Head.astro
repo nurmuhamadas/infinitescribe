@@ -2,7 +2,6 @@
 import Default from '@astrojs/starlight/components/Head.astro'
 
 import { buildDocJsonLd, DEFAULT_DESCRIPTION } from '../../lib/seo'
-import Analytics from '../analytics.astro'
 import SeoMeta from '../seo-meta.astro'
 
 const { entry } = Astro.locals.starlightRoute
@@ -19,4 +18,3 @@ const schemas = buildDocJsonLd({
   <slot />
 </Default>
 <SeoMeta title={title} description={description} schemas={schemas} />
-<Analytics />

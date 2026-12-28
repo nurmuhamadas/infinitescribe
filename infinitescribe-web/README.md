@@ -36,10 +36,11 @@ Create a Vercel project targeting this repository with:
 
 ### Web Analytics
 
-Cookie-free traffic monitoring uses Vercel Web Analytics (`src/components/analytics.astro`).
-No API keys, tokens, or secrets are stored in this repository. The script tag
-(`/_vercel/insights/script.js`) is emitted only when `VERCEL_ENV=production`, so
-local dev, preview deployments, and forks omit it automatically.
+Cookie-free traffic monitoring uses `@vercel/analytics/astro`
+(`src/components/analytics.astro`). No API keys, tokens, or secrets are stored
+in this repository. The analytics component is rendered only when
+`VERCEL_ENV=production`, so local dev, preview deployments, and forks omit it
+automatically.
 
 To start collecting traffic after deploying, open your Vercel project and click
 **Analytics → Enable**.

@@ -1,7 +1,7 @@
 ---
+import VercelAnalytics from '@vercel/analytics/astro'
+
 const enableAnalytics = process.env.VERCEL_ENV === 'production'
 ---
 
-{enableAnalytics && (
-  <script is:inline defer src="/_vercel/insights/script.js"></script>
-)}
+{enableAnalytics && <VercelAnalytics />}

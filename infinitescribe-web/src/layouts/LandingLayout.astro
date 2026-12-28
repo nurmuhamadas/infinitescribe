@@ -59,7 +59,6 @@ const schemas = buildLandingJsonLd()
     />
     <title>{title}</title>
     <SeoMeta title={title} description={description} schemas={schemas} />
-    <Analytics />
     <ThemeProvider />
   </head>
   <body class="bg-background text-foreground flex min-h-svh flex-col">
@@ -131,5 +130,6 @@ const schemas = buildLandingJsonLd()
         </div>
       </div>
     </footer>
+    <Analytics />
   </body>
 </html>

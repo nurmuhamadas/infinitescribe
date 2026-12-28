@@ -406,22 +406,56 @@ for (const route of requiredRoutes) {
     `Missing theme-color meta tag in ${route.file}`,
   )
 
-  const analyticsScriptMatches = [
-    ...html.matchAll(
-      /<script[^>]*\bsrc="\/_vercel\/insights\/script\.js"[^>]*><\/script>/gi,
-    ),
+  const analyticsElementMatches = [
+    ...html.matchAll(/<vercel-analytics\b[^>]*><\/vercel-analytics>/gi),
   ]
   const expectAnalytics = process.env.VERCEL_ENV === 'production'
   assert.equal(
-    analyticsScriptMatches.length,
+    analyticsElementMatches.length,
     expectAnalytics ? 1 : 0,
-    `Expected ${expectAnalytics ? 1 : 0} Vercel Web Analytics script(s) in ${route.file} when VERCEL_ENV=${String(process.env.VERCEL_ENV)}`,
+    `Expected ${expectAnalytics ? 1 : 0} <vercel-analytics> element(s) in ${route.file} when VERCEL_ENV=${String(process.env.VERCEL_ENV)}`,
   )
   if (expectAnalytics) {
+    const expectedPathname = new URL(route.canonical).pathname
     assert.match(
-      analyticsScriptMatches[0][0],
-      /\bdefer\b/i,
-      `Expected Vercel Web Analytics script in ${route.file} to include defer`,
+      analyticsElementMatches[0][0],
+      new RegExp(
+        `\\bdata-pathname="${expectedPathname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`,
+      ),
+      `Expected <vercel-analytics> in ${route.file} to include data-pathname="${expectedPathname}"`,
+    )
+    const headEndIndex = html.search(/<\/head>/i)
+    const analyticsIndex = html.search(/<vercel-analytics\b/i)
+    assert.ok(
+      headEndIndex !== -1 && analyticsIndex > headEndIndex,
+      `Expected <vercel-analytics> in ${route.file} to render inside <body>, not <head>`,
+    )
+    const definesElementInline =
+      /customElements\.define\((['"`])vercel-analytics\1/.test(html)
+    const moduleScriptSrcs = [
+      ...html.matchAll(
+        /<script[^>]*\btype="module"[^>]*\bsrc="([^"]+)"[^>]*><\/script>/gi,
+      ),
+    ].map((match) => match[1])
+    const definesElementExternal = moduleScriptSrcs.some((src) => {
+      if (!src.startsWith('/')) return false
+      const scriptPath = path.join(distDir, src.slice(1))
+      return (
+        existsSync(scriptPath) &&
+        /customElements\.define\((['"`])vercel-analytics\1/.test(
+          readFileSync(scriptPath, 'utf8'),
+        )
+      )
+    })
+    assert.ok(
+      definesElementInline || definesElementExternal,
+      `Expected @vercel/analytics/astro custom element script in ${route.file}`,
+    )
+  } else {
+    assert.doesNotMatch(
+      html,
+      /vercel-analytics|\/_vercel\/insights\/script\.js/i,
+      `Unexpected Vercel Web Analytics reference in ${route.file} when VERCEL_ENV=${String(process.env.VERCEL_ENV)}`,
     )
   }
 

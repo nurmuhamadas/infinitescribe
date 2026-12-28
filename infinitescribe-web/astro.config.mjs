@@ -24,6 +24,7 @@ export default defineConfig({
       ],
       customCss: ['./src/styles/docs.css'],
       components: {
+        Footer: './src/components/starlight/Footer.astro',
         Head: './src/components/starlight/Head.astro',
         SiteTitle: './src/components/starlight/SiteTitle.astro',
         ThemeProvider: './src/components/starlight/ThemeProvider.astro',
