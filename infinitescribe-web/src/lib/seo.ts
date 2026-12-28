@@ -1,5 +1,8 @@
 import { FAQ_ITEMS } from '../components/faq/faq-data.ts'
-import { QUICKSTART_STEPS } from '../components/quickstart/quickstart-data.ts'
+import {
+  LAUNCH_COMMAND,
+  QUICKSTART_STEPS,
+} from '../components/quickstart/quickstart-data.ts'
 import { DOCS_SECTIONS, SITE_URL } from './site-config.ts'
 import { GITHUB_URL, INSTALLATION_HREF } from './site-links.ts'
 
@@ -100,8 +103,7 @@ export function buildLandingJsonLd(): JsonLdNode[] {
       '@context': 'https://schema.org',
       '@type': 'HowTo',
       name: 'Run InfiniteScribe locally',
-      description:
-        'Launch InfiniteScribe locally with uvx infinitescribe, embedded SQLite, built-in PyAV media probing, and in-app faster-whisper Transcription Model downloads.',
+      description: `Launch InfiniteScribe locally with ${LAUNCH_COMMAND}, embedded SQLite, built-in PyAV media probing, and in-app faster-whisper Transcription Model downloads.`,
       totalTime: 'PT10M',
       url: canonicalUrl(INSTALLATION_HREF),
       step: QUICKSTART_STEPS.map((step, index) => ({

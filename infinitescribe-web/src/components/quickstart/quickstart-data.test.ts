@@ -8,7 +8,7 @@ describe('quickstart-data', () => {
     assert.equal(QUICKSTART_STEPS.length, 3)
 
     const allCommands = QUICKSTART_STEPS.map((step) => step.command).join('\n')
-    assert.match(allCommands, /uvx infinitescribe/)
+    assert.match(allCommands, /uvx --python 3\.12 infinitescribe/)
     assert.match(allCommands, /\/settings/)
     assert.match(allCommands, /docker compose up -d --build/)
 

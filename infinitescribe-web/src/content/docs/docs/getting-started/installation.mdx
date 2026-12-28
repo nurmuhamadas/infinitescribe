@@ -1,6 +1,6 @@
 ---
 title: Quick Installation
-description: Launch InfiniteScribe locally with a single command (uvx infinitescribe) — zero database setup, built-in PyAV media probing, and in-app Transcription Model downloads.
+description: Launch InfiniteScribe locally with a single command (uvx --python 3.12 infinitescribe) — zero database setup, built-in PyAV media probing, and in-app Transcription Model downloads.
 ---
 
 InfiniteScribe runs locally on your own machine with zero external database or
@@ -22,7 +22,7 @@ PyAV.
 Run:
 
 ```bash
-uvx infinitescribe
+uvx --python 3.12 infinitescribe
 ```
 
 That starts InfiniteScribe on `http://127.0.0.1:8000`, creates the embedded
@@ -34,7 +34,7 @@ user data directory, applies migrations automatically, and opens your browser.
 Pass flags to customize the host, port, data location, or browser launch:
 
 ```bash
-uvx infinitescribe --host 127.0.0.1 --port 8000 --data-dir /path/to/data --no-browser
+uvx --python 3.12 infinitescribe --host 127.0.0.1 --port 8000 --data-dir /path/to/data --no-browser
 ```
 
 | Flag           | Default                               | Environment variable      | Purpose                                                   |

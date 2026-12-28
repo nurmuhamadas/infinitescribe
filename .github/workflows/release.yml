@@ -146,7 +146,7 @@ jobs:
             echo "Install or run this exact build:"
             echo ""
             echo '```bash'
-            echo "uvx --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --index-strategy unsafe-best-match infinitescribe==${PACKAGE_VERSION}"
+            echo "uvx --python 3.12 --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ --index-strategy unsafe-best-match infinitescribe==${PACKAGE_VERSION}"
             echo "pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ infinitescribe==${PACKAGE_VERSION}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

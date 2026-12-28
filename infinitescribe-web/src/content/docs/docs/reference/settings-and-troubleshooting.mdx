@@ -154,13 +154,29 @@ To recover and re-enable CUDA:
 
 ## Common setup issues
 
+### `onnxruntime` wheel error on Python 3.15 (`cp315`)
+
+If running bare `uvx infinitescribe` fails with:
+
+```text
+Because onnxruntime>=1.14.0 has no wheels with a matching Python ABI tag (e.g., `cp315`)
+```
+
+`uv` defaulted to Python `3.15` (and ignores upper bounds in `requires-python`
+during tool resolution), while `onnxruntime` does not yet publish `cp315`
+wheels. Pin a supported Python version (`3.12`–`3.14`) when launching:
+
+```bash
+uvx --python 3.12 infinitescribe
+```
+
 ### Port `8000` is already in use
 
 If another process is already bound to port `8000`, launch InfiniteScribe on a
 different port:
 
 ```bash
-uvx infinitescribe --port 8080
+uvx --python 3.12 infinitescribe --port 8080
 ```
 
 Or set `INFINITESCRIBE_PORT=8080` in your environment or `.env` file.

@@ -16,7 +16,7 @@ Run InfiniteScribe locally with a single command using
 [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uvx infinitescribe
+uvx --python 3.12 infinitescribe
 ```
 
 That starts the local server on <http://127.0.0.1:8000>, initializes the
@@ -32,7 +32,7 @@ runs completely offline on your machine.
 ### CLI options
 
 ```bash
-uvx infinitescribe --host 127.0.0.1 --port 8000 --data-dir /path/to/data --no-browser
+uvx --python 3.12 infinitescribe --host 127.0.0.1 --port 8000 --data-dir /path/to/data --no-browser
 ```
 
 | Flag           | Default                               | Environment variable      | Purpose                                                  |
@@ -59,7 +59,7 @@ InfiniteScribe is in active early development. Here is what works today:
   export completed **Transcripts** to `TXT`, `CSV`, or `SRT` with configurable
   re-segmentation (`max_words`, `max_duration`, `max_chars`, `sentence_aware`).
 - **Single-command & Container Packaging:** embedded SQLite with automatic
-  migrations, bundled SPA served by FastAPI via `uvx infinitescribe`, and a
+  migrations, bundled SPA served by FastAPI via `uvx --python 3.12 infinitescribe`, and a
   single-container Docker build.
 
 **Not yet built / planned:** InfiniteScribe currently targets single-user local

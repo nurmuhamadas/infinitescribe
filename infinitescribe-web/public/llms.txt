@@ -13,7 +13,7 @@ InfiniteScribe turns audio and video **Files** into searchable, editable **Trans
 ## Documentation
 
 - [Introduction](https://infinitescribe.nurmuhamadas.dev/docs/): Overview of InfiniteScribe, what ships today, core concepts, and current scope.
-- [Quick Installation](https://infinitescribe.nurmuhamadas.dev/docs/getting-started/installation/): One-command local setup with `uvx infinitescribe`, embedded SQLite, built-in PyAV media probing, and in-app **Transcription Model** downloads.
+- [Quick Installation](https://infinitescribe.nurmuhamadas.dev/docs/getting-started/installation/): One-command local setup with `uvx --python 3.12 infinitescribe`, embedded SQLite, built-in PyAV media probing, and in-app **Transcription Model** downloads.
 - [Advanced Configuration](https://infinitescribe.nurmuhamadas.dev/docs/getting-started/advanced-configuration/): `INFINITESCRIBE_*` environment variables, custom data and model directories, single-container Docker, CUDA GPU acceleration, and contributor development setup.
 - [Projects & Folders](https://infinitescribe.nurmuhamadas.dev/docs/guides/projects-and-folders/): Creating **Projects**, organizing nested **Folders** (up to 3 levels deep), and uploading, recording, moving, searching, or downloading **Files**.
 - [Transcription Models & Languages](https://infinitescribe.nurmuhamadas.dev/docs/guides/transcription-models-and-languages/): The six local `faster-whisper` **Transcription Models**, 100 supported transcription languages, CUDA vs. CPU fallback, live SSE progress, and job retries.
