@@ -76,11 +76,15 @@ describe('seo helpers', () => {
 
     const howTo = byType.get('HowTo')
     assert.equal(howTo?.['@context'], 'https://schema.org')
+    assert.match(
+      String(howTo?.description),
+      /uvx --python 3\.12 infinitescribe/,
+    )
     const steps = howTo?.step
     assert.ok(Array.isArray(steps))
     assert.equal(steps.length, 3)
     assert.equal(steps[0]?.position, 1)
-    assert.match(String(steps[0]?.text), /uvx infinitescribe/)
+    assert.match(String(steps[0]?.text), /uvx --python 3\.12 infinitescribe/)
     assert.equal(steps[1]?.position, 2)
     assert.match(String(steps[1]?.text), /\/settings/)
     assert.equal(steps[2]?.position, 3)

@@ -17,6 +17,8 @@ export interface QuickstartBadge {
   readonly detail: string
 }
 
+export const LAUNCH_COMMAND = 'uvx --python 3.12 infinitescribe'
+
 export const QUICKSTART_STEPS: readonly QuickstartStep[] = [
   {
     id: 'backend',
@@ -24,7 +26,7 @@ export const QUICKSTART_STEPS: readonly QuickstartStep[] = [
     title: 'Launch InfiniteScribe with one command',
     description:
       'Start the server, initialize the embedded SQLite database automatically, and open the web interface in your browser.',
-    command: `uvx infinitescribe`,
+    command: LAUNCH_COMMAND,
     note: 'Requires uv (or Python 3.12). No PostgreSQL, Node.js, or separate ffmpeg install needed — media probing uses built-in PyAV.',
   },
   {
