@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/nurmuhamadas/infinitescribe/compare/v0.2.0...v0.2.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* pin Python 3.12 in uvx launch commands and docs ([6635492](https://github.com/nurmuhamadas/infinitescribe/commit/6635492180ff132f05bb9a2471ffcb808b5254f1))
+
 ## [0.2.0](https://github.com/nurmuhamadas/infinitescribe/compare/v0.1.0...v0.2.0) (2026-12-28)
 
 
