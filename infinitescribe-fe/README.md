@@ -61,11 +61,11 @@ src/
 │   ├── projects/    # project and folder requests, hooks, dialogs, cards, tree, and states
 │   └── settings/    # appearance preferences, transcription model status, and install guides
 ├── hooks/           # global custom hooks
-├── lib/             # HTTP client, query client, and third-party wrappers
-├── providers/       # global React context providers
+├── lib/             # HTTP client, query client, i18n (`lib/i18n/`), dnd, tour, and utilities
+├── providers/       # global React context providers (`AppProviders`, `LocaleProvider`, `ThemeProvider`)
 ├── routes/          # the single browser router and its route tree
 ├── store/           # global client state
-├── test/            # shared Vitest setup and helpers (selectOption, mockMatchMedia, createCapabilitiesFixture, project-fixtures, tour-test-helpers)
+├── test/            # shared Vitest setup and helpers (selectOption, mockMatchMedia, stubNavigatorLanguages, createCapabilitiesFixture, project-fixtures, tour-test-helpers)
 ├── types/           # global TypeScript types
 ├── utils/           # shared pure helpers (api-error, route-error, table-row)
 └── views/           # thin page compositions used by routes
@@ -95,10 +95,15 @@ from `src/types/pagination.ts`.
 
 `pnpm test` runs Vitest once in a jsdom environment via `vite.config.ts`. Test
 files sit beside the module they cover with a `.test.ts` or `.test.tsx` suffix.
-`src/test/setup.ts` registers Testing Library's DOM matchers, and
-`src/test/select-option.ts` provides `selectOption(trigger, optionName)` for
-Base UI `Select` interactions in jsdom (`pointerDown` → `mouseUp` → `click`).
-The command is part of `pnpm check`.
+`src/test/setup.ts` registers Testing Library's DOM matchers, clears
+`localStorage`, and resets `i18n` to `'en'` in `afterEach`. Reusable test
+helpers live in `src/test/`—including `selectOption(trigger, optionName)` for
+Base UI `Select` interactions in jsdom (`pointerDown` → `mouseUp` → `click`) and
+`stubNavigatorLanguages(languages)` for browser-locale tests. Components using
+`useLocale()` (such as `AppLayout` and Settings) require `LocaleProvider` in
+test harnesses. `src/lib/i18n/resources/parity.test.ts` enforces `en`/`id` key
+parity, interpolation placeholder parity, non-empty values, and the `"kamu"`
+register. The command is part of `pnpm check`.
 
 ## Environment configuration
 

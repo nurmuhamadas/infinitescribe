@@ -1,10 +1,14 @@
+import { useTranslation } from 'react-i18next'
+
 import { NotFound } from '@/components/layout'
 
 export function NotFoundView() {
+  const { t } = useTranslation()
+
   return (
     <NotFound
-      title="Page not found"
-      description="The page you’re looking for doesn’t exist or has been moved."
+      title={t('notFound.title')}
+      description={t('notFound.description')}
     />
   )
 }

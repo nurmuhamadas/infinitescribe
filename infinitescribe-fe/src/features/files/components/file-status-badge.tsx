@@ -1,6 +1,8 @@
 import { WarningCircleIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
+import { isSupportedLocale } from '@/lib/i18n'
 
 import type { FileStatus } from '../types/file'
 import { getStatusLabel } from '../utils/file-format'
@@ -18,10 +20,13 @@ export interface FileStatusBadgeProps {
 }
 
 export function FileStatusBadge({ status }: FileStatusBadgeProps) {
+  const { i18n } = useTranslation()
+  const locale = isSupportedLocale(i18n.language) ? i18n.language : undefined
+
   return (
     <Badge variant="outline" className={STATUS_BADGE_CLASSES[status]}>
       {status === 'failed' ? <WarningCircleIcon aria-hidden="true" /> : null}
-      {getStatusLabel(status)}
+      {getStatusLabel(status, locale)}
     </Badge>
   )
 }

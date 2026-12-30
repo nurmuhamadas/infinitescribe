@@ -160,7 +160,12 @@ export default tseslint.config(
       '@typescript-eslint/naming-convention': [
         'error',
         ...componentNamingRules,
-        { selector: 'variable', types: ['function'], format: ['PascalCase'] },
+        {
+          selector: 'variable',
+          types: ['function'],
+          modifiers: ['global'],
+          format: ['PascalCase'],
+        },
       ],
     },
   },

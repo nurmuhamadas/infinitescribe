@@ -1,5 +1,6 @@
 import { CompassIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { AppState } from '@/components/common/app-state'
@@ -12,10 +13,11 @@ export interface NotFoundProps {
 }
 
 export function NotFound({ title, description, actions }: NotFoundProps) {
+  const { t } = useTranslation()
   const resolvedActions =
     actions === undefined ? (
       <Link to="/projects" className={buttonVariants({ variant: 'outline' })}>
-        Back to projects
+        {t('common.backToProjects')}
       </Link>
     ) : (
       actions

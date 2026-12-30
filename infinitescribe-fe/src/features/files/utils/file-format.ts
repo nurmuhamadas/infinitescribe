@@ -1,19 +1,34 @@
+import {
+  getActiveLocale,
+  i18n,
+  INTL_LOCALE_MAP,
+  type AppLocale,
+} from '@/lib/i18n'
+
 import type { FileStatus } from '../types/file'
 import { FILE_LANGUAGE_BY_CODE, type FileLanguage } from '../types/languages'
 
-const UPLOADED_AT_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-})
+const STATUS_KEYS: Record<
+  FileStatus,
+  | 'files.status.queued'
+  | 'files.status.processing'
+  | 'files.status.completed'
+  | 'files.status.failed'
+> = {
+  queued: 'files.status.queued',
+  processing: 'files.status.processing',
+  completed: 'files.status.completed',
+  failed: 'files.status.failed',
+}
 
-const STATUS_LABELS: Record<FileStatus, string> = {
-  queued: 'Queued',
-  processing: 'Processing',
-  completed: 'Completed',
-  failed: 'Failed',
+function getUploadedAtFormatter(locale: AppLocale): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(INTL_LOCALE_MAP[locale], {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
 }
 
 function formatClockSeconds(totalSeconds: number): string {
@@ -49,12 +64,15 @@ export function clampProgress(percent: number): number {
   return Math.max(0, Math.min(100, Math.round(percent)))
 }
 
-export function formatUploadedAt(isoTimestamp: string): string {
+export function formatUploadedAt(
+  isoTimestamp: string,
+  locale: AppLocale = getActiveLocale(),
+): string {
   const parsed = new Date(isoTimestamp)
   if (Number.isNaN(parsed.getTime())) {
     return isoTimestamp
   }
-  return UPLOADED_AT_FORMATTER.format(parsed)
+  return getUploadedAtFormatter(locale).format(parsed)
 }
 
 export function formatFileSize(bytes: number): string {
@@ -73,6 +91,9 @@ export function getLanguageLabel(language: FileLanguage): string {
   return FILE_LANGUAGE_BY_CODE.get(language)?.name ?? language
 }
 
-export function getStatusLabel(status: FileStatus): string {
-  return STATUS_LABELS[status]
+export function getStatusLabel(
+  status: FileStatus,
+  locale: AppLocale = getActiveLocale(),
+): string {
+  return i18n.t(STATUS_KEYS[status], { lng: locale })
 }

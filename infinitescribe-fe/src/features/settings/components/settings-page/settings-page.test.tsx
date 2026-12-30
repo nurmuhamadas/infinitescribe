@@ -16,7 +16,8 @@ import {
   writeTranscriptionDefaults,
 } from '@/features/files'
 import { ApiError, httpClient } from '@/lib/http-client'
-import { THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
+import { LOCALE_STORAGE_KEY } from '@/lib/i18n'
+import { LocaleProvider, THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
 import { mockMatchMedia } from '@/test/mock-match-media'
 import { selectOption } from '@/test/select-option'
 import {
@@ -91,11 +92,13 @@ const renderSettingsPage = () => {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <TooltipProvider>
-          <SettingsPage />
-        </TooltipProvider>
-      </ThemeProvider>
+      <LocaleProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            <SettingsPage />
+          </TooltipProvider>
+        </ThemeProvider>
+      </LocaleProvider>
     </QueryClientProvider>,
   )
 }
@@ -539,6 +542,31 @@ describe('SettingsPage', () => {
     expect(lightRadio).toHaveAttribute('aria-checked', 'true')
     expect(document.documentElement).not.toHaveClass('dark')
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+
+    await screen.findByText(CACHE_DIR)
+  })
+
+  it('synchronizes the Display Language radio control with LocaleProvider', async () => {
+    vi.spyOn(httpClient, 'get').mockResolvedValue(createCapabilitiesFixture())
+
+    renderSettingsPage()
+
+    const englishRadio = screen.getByRole('radio', { name: /English/i })
+    const indonesianRadio = screen.getByRole('radio', {
+      name: /Bahasa Indonesia/i,
+    })
+
+    expect(englishRadio).toHaveAttribute('aria-checked', 'true')
+    expect(indonesianRadio).toHaveAttribute('aria-checked', 'false')
+
+    fireEvent.click(indonesianRadio)
+
+    expect(indonesianRadio).toHaveAttribute('aria-checked', 'true')
+    expect(document.documentElement.lang).toBe('id')
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('id')
+    expect(
+      screen.getByRole('heading', { name: 'Tampilan' }),
+    ).toBeInTheDocument()
 
     await screen.findByText(CACHE_DIR)
   })

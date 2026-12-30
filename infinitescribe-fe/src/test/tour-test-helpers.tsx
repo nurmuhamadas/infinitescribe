@@ -6,7 +6,7 @@ import { expect, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { httpClient } from '@/lib/http-client'
 import { markTourMilestoneSeen, TOUR_MILESTONES } from '@/lib/tour'
-import { ThemeProvider } from '@/providers'
+import { LocaleProvider, ThemeProvider } from '@/providers'
 import { routes } from '@/routes'
 import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
 
@@ -39,11 +39,13 @@ export const renderRouteTree = (initialPath = '/') => {
 
   const renderResult = render(
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <TooltipProvider>
-          <RouterProvider router={memoryRouter} />
-        </TooltipProvider>
-      </ThemeProvider>
+      <LocaleProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            <RouterProvider router={memoryRouter} />
+          </TooltipProvider>
+        </ThemeProvider>
+      </LocaleProvider>
     </QueryClientProvider>,
   )
 

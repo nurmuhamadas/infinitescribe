@@ -3,21 +3,36 @@ import {
   BookOpenIcon,
   FolderSimpleIcon,
   GearIcon,
+  GlobeIcon,
   MoonIcon,
   SunIcon,
   WaveformIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { appConfig } from '@/config/env'
+import {
+  getLocalizedDocsUrl,
+  isSupportedLocale,
+  LOCALE_LABELS,
+  SUPPORTED_LOCALES,
+} from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { useTheme } from '@/providers'
+import { useLocale, useTheme } from '@/providers'
 
 const navItemClassName = (isActive: boolean, extraClassName: string) =>
   cn(
@@ -35,11 +50,15 @@ const navIconLinkClassName = ({ isActive }: { isActive: boolean }) =>
   navItemClassName(isActive, 'size-7 justify-center')
 
 export function AppLayout() {
+  const { t } = useTranslation()
+  const { locale, setLocale } = useLocale()
   const { theme, toggleTheme } = useTheme()
   const isDark = theme === 'dark'
   const themeActionLabel = isDark
-    ? 'Switch to light theme'
-    : 'Switch to dark theme'
+    ? t('nav.switchToLightTheme')
+    : t('nav.switchToDarkTheme')
+  const docsUrl = getLocalizedDocsUrl(appConfig.docsUrl, locale)
+  const languageLabel = t('language.switcherAriaLabel')
 
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
@@ -57,32 +76,75 @@ export function AppLayout() {
               />
             </span>
             <span className="font-heading text-base font-semibold tracking-tight text-foreground">
-              InfiniteScribe
+              {t('common.appName')}
             </span>
           </Link>
-          <nav aria-label="Primary" className="ml-auto flex items-center gap-1">
+          <nav
+            aria-label={t('nav.primaryAriaLabel')}
+            className="ml-auto flex items-center gap-1"
+          >
             <NavLink
               to="/projects"
               data-tour="nav-projects"
               className={navLinkClassName}
             >
               <FolderSimpleIcon className="size-4" aria-hidden="true" />
-              Projects
+              {t('nav.projects')}
             </NavLink>
             <a
-              href={appConfig.docsUrl}
+              href={docsUrl}
               target="_blank"
               rel="noopener noreferrer"
               data-tour="nav-docs"
               className={navLinkClassName({ isActive: false })}
             >
               <BookOpenIcon className="size-4" aria-hidden="true" />
-              Docs
+              {t('nav.docs')}
               <ArrowUpRightIcon
                 className="size-3.5 opacity-60"
                 aria-hidden="true"
               />
             </a>
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          aria-label={languageLabel}
+                          data-tour="nav-language"
+                          className="h-7 gap-1 px-2 text-xs font-medium text-muted-foreground uppercase hover:text-foreground"
+                        />
+                      }
+                    />
+                  }
+                >
+                  <GlobeIcon className="size-3.5" aria-hidden="true" />
+                  <span>{locale}</span>
+                </TooltipTrigger>
+                <TooltipContent>{languageLabel}</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end" className="min-w-44">
+                <DropdownMenuRadioGroup
+                  value={locale}
+                  onValueChange={(value) => {
+                    if (isSupportedLocale(value)) {
+                      setLocale(value)
+                    }
+                  }}
+                >
+                  {SUPPORTED_LOCALES.map((option) => (
+                    <DropdownMenuRadioItem key={option} value={option}>
+                      {LOCALE_LABELS[option]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -110,7 +172,7 @@ export function AppLayout() {
                 render={
                   <NavLink
                     to="/settings"
-                    aria-label="Settings"
+                    aria-label={t('nav.settings')}
                     data-tour="nav-settings"
                     className={navIconLinkClassName}
                   />
@@ -118,7 +180,7 @@ export function AppLayout() {
               >
                 <GearIcon className="size-4" aria-hidden="true" />
               </TooltipTrigger>
-              <TooltipContent>Settings</TooltipContent>
+              <TooltipContent>{t('nav.settings')}</TooltipContent>
             </Tooltip>
           </nav>
         </div>

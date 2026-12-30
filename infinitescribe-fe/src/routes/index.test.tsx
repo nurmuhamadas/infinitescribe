@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { httpClient } from '@/lib/http-client'
-import { ThemeProvider } from '@/providers'
+import { LocaleProvider, ThemeProvider } from '@/providers'
 import {
   createCapabilitiesFixture,
   DEFAULT_WHISPER_CACHE_DIR,
@@ -20,11 +20,13 @@ describe('routes', () => {
     })
 
     render(
-      <ThemeProvider>
-        <TooltipProvider>
-          <RouterProvider router={memoryRouter} />
-        </TooltipProvider>
-      </ThemeProvider>,
+      <LocaleProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            <RouterProvider router={memoryRouter} />
+          </TooltipProvider>
+        </ThemeProvider>
+      </LocaleProvider>,
     )
 
     expect(screen.getByText('InfiniteScribe')).toBeInTheDocument()
@@ -58,11 +60,13 @@ describe('routes', () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <TooltipProvider>
-            <RouterProvider router={memoryRouter} />
-          </TooltipProvider>
-        </ThemeProvider>
+        <LocaleProvider>
+          <ThemeProvider>
+            <TooltipProvider>
+              <RouterProvider router={memoryRouter} />
+            </TooltipProvider>
+          </ThemeProvider>
+        </LocaleProvider>
       </QueryClientProvider>,
     )
 

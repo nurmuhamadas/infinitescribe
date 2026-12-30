@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, httpClient } from '@/lib/http-client'
+import { LOCALE_STORAGE_KEY } from '@/lib/i18n'
+import { LocaleProvider } from '@/providers'
 
 import type { DashboardSummary } from '../../types/dashboard'
 import { DashboardSection } from './dashboard-section'
@@ -19,9 +21,11 @@ function renderDashboard() {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <DashboardSection />
-      </MemoryRouter>
+      <LocaleProvider>
+        <MemoryRouter>
+          <DashboardSection />
+        </MemoryRouter>
+      </LocaleProvider>
     </QueryClientProvider>,
   )
 }
@@ -159,19 +163,21 @@ describe('DashboardSection', () => {
 
     const { unmount } = render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/']}>
-          <Routes>
-            <Route path="/" element={<DashboardSection />} />
-            <Route
-              path="/projects/:projectId"
-              element={<div>Project Detail Route</div>}
-            />
-            <Route
-              path="/projects/:projectId/files/:fileId"
-              element={<div>File Detail Route</div>}
-            />
-          </Routes>
-        </MemoryRouter>
+        <LocaleProvider>
+          <MemoryRouter initialEntries={['/']}>
+            <Routes>
+              <Route path="/" element={<DashboardSection />} />
+              <Route
+                path="/projects/:projectId"
+                element={<div>Project Detail Route</div>}
+              />
+              <Route
+                path="/projects/:projectId/files/:fileId"
+                element={<div>File Detail Route</div>}
+              />
+            </Routes>
+          </MemoryRouter>
+        </LocaleProvider>
       </QueryClientProvider>,
     )
 
@@ -183,19 +189,21 @@ describe('DashboardSection', () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/']}>
-          <Routes>
-            <Route path="/" element={<DashboardSection />} />
-            <Route
-              path="/projects/:projectId"
-              element={<div>Project Detail Route</div>}
-            />
-            <Route
-              path="/projects/:projectId/files/:fileId"
-              element={<div>File Detail Route</div>}
-            />
-          </Routes>
-        </MemoryRouter>
+        <LocaleProvider>
+          <MemoryRouter initialEntries={['/']}>
+            <Routes>
+              <Route path="/" element={<DashboardSection />} />
+              <Route
+                path="/projects/:projectId"
+                element={<div>Project Detail Route</div>}
+              />
+              <Route
+                path="/projects/:projectId/files/:fileId"
+                element={<div>File Detail Route</div>}
+              />
+            </Routes>
+          </MemoryRouter>
+        </LocaleProvider>
       </QueryClientProvider>,
     )
 
@@ -204,5 +212,24 @@ describe('DashboardSection', () => {
     })
     fireEvent.click(projectLink)
     expect(await screen.findByText('Project Detail Route')).toBeInTheDocument()
+  })
+
+  it('renders localized Indonesian dashboard copy and number formatting', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'id')
+    vi.spyOn(httpClient, 'get').mockResolvedValue(createDashboardFixture())
+
+    renderDashboard()
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Ringkasan' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('14,4')).toBeInTheDocument()
+    expect(screen.getByText('jam')).toBeInTheDocument()
+    expect(screen.getByText('14 j 25 mnt')).toBeInTheDocument()
+    expect(screen.getByText('File selesai')).toBeInTheDocument()
+    expect(screen.getAllByText('Proyek').length).toBe(2)
+    expect(screen.getByText('File terbaru')).toBeInTheDocument()
+    expect(screen.getByText('Selesai')).toBeInTheDocument()
+    expect(screen.getByText('Diproses')).toBeInTheDocument()
   })
 })

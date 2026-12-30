@@ -1,11 +1,15 @@
+import { useTranslation } from 'react-i18next'
+
 import { Skeleton } from '@/components/ui/skeleton'
 
 export function DashboardSkeleton() {
+  const { t } = useTranslation()
+
   return (
     <div
       className="flex flex-col gap-8"
       role="status"
-      aria-label="Loading dashboard"
+      aria-label={t('dashboard.loadingLabel')}
     >
       <div className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="flex flex-col gap-4 p-6 sm:col-span-2 sm:p-7">

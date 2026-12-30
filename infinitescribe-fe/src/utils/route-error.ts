@@ -1,5 +1,7 @@
 import { isRouteErrorResponse } from 'react-router'
 
+import { i18n } from '@/lib/i18n'
+
 export function describeRouteError(error: unknown): string {
   if (isRouteErrorResponse(error)) {
     return `${String(error.status)} ${error.statusText}`
@@ -9,5 +11,5 @@ export function describeRouteError(error: unknown): string {
     return error.message
   }
 
-  return 'An unexpected error occurred.'
+  return i18n.t('routeError.unexpected')
 }
