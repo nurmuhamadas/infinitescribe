@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProjectFile } from '@/features/files'
 import type { Folder, Project } from '@/features/projects'
 import { httpClient } from '@/lib/http-client'
+import { LOCALE_STORAGE_KEY } from '@/lib/i18n'
 import {
   isTourMilestoneSeen,
   markTourMilestoneSeen,
@@ -533,5 +534,30 @@ describe('Project detail progressive 3-stage tour', () => {
       await screen.findByRole('heading', { name: 'Project One' }),
     ).toBeInTheDocument()
     expect(getPopover()).toBeNull()
+  })
+
+  it('renders Project detail tour stages and buttons in Bahasa Indonesia when locale is id', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'id')
+    const folder = createFolder({ id: 'f-1', name: 'Season 1' })
+
+    mockProjectRoutesApi({
+      [PROJECT_1_ID]: {
+        project: createProject({ folder_count: 1 }),
+        folders: [folder],
+      },
+    })
+
+    renderRouteTree(`/projects/${PROJECT_1_ID}`)
+
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe('Buat Folder')
+    })
+    expect(getNextButton().textContent).toBe('Selesai')
+    fireEvent.click(getNextButton())
+
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe('Folder bersarang')
+    })
+    expect(getNextButton().textContent).toBe('Selesai')
   })
 })

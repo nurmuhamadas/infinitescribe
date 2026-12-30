@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -57,6 +58,8 @@ class ModelDownloadEvent(BaseModel):
     total_bytes: int | None = None
     progress_percent: int = 0
     error_message: str | None = None
+    error_code: str | None = None
+    error_params: dict[str, Any] | None = None
 
 
 class ModelCapability(BaseModel):
@@ -70,6 +73,8 @@ class ModelCapability(BaseModel):
     total_bytes: int | None = None
     progress_percent: int = 0
     error_message: str | None = None
+    error_code: str | None = None
+    error_params: dict[str, Any] | None = None
 
 
 class ComputeDevice(StrEnum):
@@ -87,5 +92,7 @@ class SystemCapabilitiesResponse(BaseModel):
     compute_device: ComputeDevice
     cuda_device_count: int
     compute_warning: str | None = None
+    compute_warning_code: str | None = None
+    compute_warning_params: dict[str, Any] | None = None
     storage_dir: str
     max_upload_size_bytes: int

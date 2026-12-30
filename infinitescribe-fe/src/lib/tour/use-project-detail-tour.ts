@@ -1,61 +1,15 @@
 import type { DriveStep } from 'driver.js'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { readTourState, type TourMilestone } from './tour-storage'
 import { useAppTour } from './use-app-tour'
 
 const EMPTY_STEPS: DriveStep[] = []
 
-const PROJECT_CREATE_FOLDER_STEPS: DriveStep[] = [
-  {
-    element: '[data-tour="project-new-folder"]',
-    popover: {
-      title: 'Create a Folder',
-      description: 'Create Folders to organize your Files inside this Project.',
-      side: 'bottom',
-      align: 'end',
-    },
-  },
-]
-
-const PROJECT_NESTED_FOLDERS_STEPS: DriveStep[] = [
-  {
-    element: '[data-tour="project-folder-card"]',
-    popover: {
-      title: 'Nested Folders',
-      description:
-        'Open a Folder or use its menu to create nested Folders up to 3 levels deep.',
-      side: 'bottom',
-      align: 'start',
-    },
-  },
-]
-
-const PROJECT_DRAG_AND_DROP_POPOVER = {
-  title: 'Drag and drop to organize',
-  description:
-    'Drag and drop Folders and Files onto Folders, the sidebar Folder tree, or the breadcrumb to move them.',
-  side: 'bottom',
-  align: 'start',
-} as const
-
-const PROJECT_DRAG_AND_DROP_FOLDER_STEPS: DriveStep[] = [
-  {
-    element: '[data-tour="project-folder-card"]',
-    popover: PROJECT_DRAG_AND_DROP_POPOVER,
-  },
-]
-
-const PROJECT_DRAG_AND_DROP_FILE_STEPS: DriveStep[] = [
-  {
-    element: '[data-tour="project-file-row"]',
-    popover: PROJECT_DRAG_AND_DROP_POPOVER,
-  },
-]
-
 interface ActiveTourStage {
   milestone: TourMilestone
-  steps: DriveStep[]
+  target: 'newFolder' | 'nestedFolders' | 'dragFolder' | 'dragFile'
 }
 
 export interface UseProjectDetailTourOptions {
@@ -93,7 +47,7 @@ function selectActiveStage(
     return options.canCreateFolder
       ? {
           milestone: 'projectCreateFolder',
-          steps: PROJECT_CREATE_FOLDER_STEPS,
+          target: 'newFolder',
         }
       : null
   }
@@ -102,7 +56,7 @@ function selectActiveStage(
     return options.hasVisibleFolderCard
       ? {
           milestone: 'projectNestedFolders',
-          steps: PROJECT_NESTED_FOLDERS_STEPS,
+          target: 'nestedFolders',
         }
       : null
   }
@@ -111,13 +65,13 @@ function selectActiveStage(
     if (options.hasVisibleFolderCard) {
       return {
         milestone: 'projectDragAndDrop',
-        steps: PROJECT_DRAG_AND_DROP_FOLDER_STEPS,
+        target: 'dragFolder',
       }
     }
     if (options.visibleFileCount > 0) {
       return {
         milestone: 'projectDragAndDrop',
-        steps: PROJECT_DRAG_AND_DROP_FILE_STEPS,
+        target: 'dragFile',
       }
     }
   }
@@ -128,6 +82,7 @@ function selectActiveStage(
 export function useProjectDetailTour(
   options: UseProjectDetailTourOptions,
 ): void {
+  const { t } = useTranslation()
   const [, setStageRevision] = useState(0)
 
   const handleSeen = useCallback(() => {
@@ -135,11 +90,60 @@ export function useProjectDetailTour(
   }, [])
 
   const activeStage = selectActiveStage(options)
+  const activeStageMilestone = activeStage?.milestone ?? 'projectCreateFolder'
+  const activeStageTarget = activeStage?.target ?? null
+
+  const steps = useMemo<DriveStep[]>(() => {
+    if (activeStageTarget === null) {
+      return EMPTY_STEPS
+    }
+    if (activeStageTarget === 'newFolder') {
+      return [
+        {
+          element: '[data-tour="project-new-folder"]',
+          popover: {
+            title: t('tour.projectDetail.createFolder.title'),
+            description: t('tour.projectDetail.createFolder.description'),
+            side: 'bottom',
+            align: 'end',
+          },
+        },
+      ]
+    }
+    if (activeStageTarget === 'nestedFolders') {
+      return [
+        {
+          element: '[data-tour="project-folder-card"]',
+          popover: {
+            title: t('tour.projectDetail.nestedFolders.title'),
+            description: t('tour.projectDetail.nestedFolders.description'),
+            side: 'bottom',
+            align: 'start',
+          },
+        },
+      ]
+    }
+    const dragPopover = {
+      title: t('tour.projectDetail.dragAndDrop.title'),
+      description: t('tour.projectDetail.dragAndDrop.description'),
+      side: 'bottom' as const,
+      align: 'start' as const,
+    }
+    return [
+      {
+        element:
+          activeStageTarget === 'dragFolder'
+            ? '[data-tour="project-folder-card"]'
+            : '[data-tour="project-file-row"]',
+        popover: dragPopover,
+      },
+    ]
+  }, [activeStageTarget, t])
 
   useAppTour({
-    milestone: activeStage?.milestone ?? 'projectCreateFolder',
-    steps: activeStage?.steps ?? EMPTY_STEPS,
-    enabled: activeStage !== null,
+    milestone: activeStageMilestone,
+    steps,
+    enabled: activeStageTarget !== null,
     onSeen: handleSeen,
   })
 }

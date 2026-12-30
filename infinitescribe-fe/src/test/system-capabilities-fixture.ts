@@ -31,6 +31,8 @@ export const createModelCapabilityFixture = (
   total_bytes: null,
   progress_percent: 0,
   error_message: null,
+  error_code: null,
+  error_params: null,
   ...overrides,
 })
 
@@ -49,6 +51,8 @@ export const createCapabilitiesFixture = (
   compute_device: 'cpu',
   cuda_device_count: 0,
   compute_warning: null,
+  compute_warning_code: null,
+  compute_warning_params: null,
   storage_dir: DEFAULT_STORAGE_DIR,
   max_upload_size_bytes: DEFAULT_MAX_UPLOAD_SIZE_BYTES,
   ...overrides,

@@ -2,11 +2,12 @@ import asyncio
 from collections.abc import AsyncIterable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from infinitescribe.core.config import Settings
+from infinitescribe.core.errors import ApiError
 from infinitescribe.dependencies import (
     get_app_settings,
     get_compute_device_probe,
@@ -57,6 +58,8 @@ def _build_model_capability(
         total_bytes=state.total_bytes,
         progress_percent=state.progress_percent,
         error_message=state.error_message,
+        error_code=state.error_code,
+        error_params=state.error_params,
     )
 
 
@@ -82,6 +85,8 @@ async def read_system_capabilities(
         compute_device=compute_status.device,
         cuda_device_count=compute_status.cuda_device_count,
         compute_warning=compute_status.warning,
+        compute_warning_code=compute_status.warning_code,
+        compute_warning_params=compute_status.warning_params,
         storage_dir=str(settings.storage_dir),
         max_upload_size_bytes=settings.max_upload_size_bytes,
     )
@@ -117,9 +122,10 @@ async def cancel_model_download(
     try:
         return download_manager.cancel_active()
     except NoActiveDownloadError as exc:
-        raise HTTPException(
+        raise ApiError(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
+            error_code="NO_ACTIVE_MODEL_DOWNLOAD",
         ) from exc
 
 
@@ -135,9 +141,11 @@ async def start_model_download(
     try:
         return download_manager.start_download(model_name)
     except ModelDownloadConflictError as exc:
-        raise HTTPException(
+        raise ApiError(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
+            error_code="MODEL_DOWNLOAD_IN_PROGRESS",
+            error_params={"model_name": exc.model_name},
         ) from exc
 
 
@@ -157,9 +165,18 @@ async def delete_model(
             model_name,
             active_transcription_model=active_model,
         )
-    except (ModelDownloadConflictError, ModelInUseError) as exc:
-        raise HTTPException(
+    except ModelDownloadConflictError as exc:
+        raise ApiError(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
+            error_code="MODEL_DELETE_WHILE_DOWNLOADING",
+            error_params={"model_name": exc.model_name},
+        ) from exc
+    except ModelInUseError as exc:
+        raise ApiError(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+            error_code="MODEL_IN_USE",
+            error_params={"model_name": exc.model_name},
         ) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)

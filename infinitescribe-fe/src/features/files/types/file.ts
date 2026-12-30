@@ -45,6 +45,8 @@ export interface ModelDownloadEvent {
   total_bytes: number | null
   progress_percent: number
   error_message: string | null
+  error_code?: string | null
+  error_params?: Record<string, unknown> | null
 }
 
 export interface ModelCapability {
@@ -56,6 +58,8 @@ export interface ModelCapability {
   total_bytes?: number | null
   progress_percent?: number
   error_message?: string | null
+  error_code?: string | null
+  error_params?: Record<string, unknown> | null
 }
 
 export type ComputeDevice = 'cuda' | 'cpu'
@@ -66,6 +70,8 @@ export interface SystemCapabilities {
   compute_device: ComputeDevice
   cuda_device_count: number
   compute_warning: string | null
+  compute_warning_code?: string | null
+  compute_warning_params?: Record<string, unknown> | null
   storage_dir: string
   max_upload_size_bytes: number
 }

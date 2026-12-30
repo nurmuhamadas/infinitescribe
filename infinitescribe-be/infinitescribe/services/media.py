@@ -6,7 +6,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 import av
 
@@ -136,6 +136,8 @@ class ComputeDeviceStatus:
     device: ComputeDevice
     cuda_device_count: int
     warning: str | None = None
+    warning_code: str | None = None
+    warning_params: dict[str, Any] | None = None
 
 
 class ComputeDeviceProbe(Protocol):
@@ -197,6 +199,8 @@ class CTranslate2ComputeDeviceProbe:
                 device=ComputeDevice.CPU,
                 cuda_device_count=0,
                 warning=f"Failed to probe CUDA availability: {exc}",
+                warning_code="CUDA_PROBE_FAILED",
+                warning_params={"error": str(exc)},
             )
 
         if oom_occurred:
@@ -204,6 +208,7 @@ class CTranslate2ComputeDeviceProbe:
                 device=ComputeDevice.CPU,
                 cuda_device_count=max(cuda_count, 0),
                 warning=_CUDA_OOM_FALLBACK_WARNING,
+                warning_code="CUDA_OOM_FALLBACK",
             )
 
         if cuda_count > 0:
@@ -220,6 +225,8 @@ class CTranslate2ComputeDeviceProbe:
                             f"'{lib_name}' could not be loaded. Transcription will run on CPU "
                             "until CUDA 12 (cuBLAS 12) runtime libraries are installed."
                         ),
+                        warning_code="CUDA_MISSING_LIBRARY",
+                        warning_params={"library": lib_name},
                     )
             if runtime_fallback_error:
                 return ComputeDeviceStatus(
@@ -230,6 +237,8 @@ class CTranslate2ComputeDeviceProbe:
                         f"error ({runtime_fallback_error}). Transcription will run on CPU until "
                         "CUDA 12 is properly configured and the server is restarted."
                     ),
+                    warning_code="CUDA_RUNTIME_FALLBACK",
+                    warning_params={"error": runtime_fallback_error},
                 )
             return ComputeDeviceStatus(
                 device=ComputeDevice.CUDA,
@@ -242,6 +251,7 @@ class CTranslate2ComputeDeviceProbe:
                 device=ComputeDevice.CPU,
                 cuda_device_count=0,
                 warning=_NVIDIA_SMI_WITHOUT_CUDA_WARNING,
+                warning_code="CUDA_NVIDIA_SMI_NO_DEVICES",
             )
 
         return ComputeDeviceStatus(

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LOCALE_STORAGE_KEY } from '@/lib/i18n'
 import {
   isTourMilestoneSeen,
   readTourState,
@@ -215,5 +216,38 @@ describe('Settings (/settings) first-time tour', () => {
     expect(document.querySelector('.driver-overlay')).toBeNull()
     expect(document.body).not.toHaveClass('driver-active')
     expect(isTourMilestoneSeen('settings')).toBe(false)
+  })
+
+  it('renders Settings tour steps and controls in Bahasa Indonesia when locale is id', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'id')
+    renderRouteTree('/settings')
+
+    await waitForTourOpen()
+
+    expect(getPopoverTitle()?.textContent).toBe('Tampilan')
+    expect(getNextButton().textContent).toBe('Lanjut')
+    expect(
+      document.querySelector('.driver-popover-progress-text')?.textContent,
+    ).toBe('1 dari 4')
+
+    fireEvent.click(getNextButton())
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe(
+        'Pengaturan Bawaan Transkripsi',
+      )
+    })
+
+    fireEvent.click(getNextButton())
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe('Model Transkripsi')
+    })
+
+    fireEvent.click(getNextButton())
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe(
+        'Persyaratan Sistem & Runtime',
+      )
+    })
+    expect(getNextButton().textContent).toBe('Selesai')
   })
 })

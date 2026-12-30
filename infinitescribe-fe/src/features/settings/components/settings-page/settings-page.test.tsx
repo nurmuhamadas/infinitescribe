@@ -793,7 +793,7 @@ describe('SettingsPage', () => {
       name: /Default Transcription Model/i,
     })
     const languageTrigger = within(defaultsSection).getByRole('combobox', {
-      name: /Default language/i,
+      name: /Default Transcription Language/i,
     })
 
     // Defaults to Auto (first available) and English.
@@ -855,7 +855,7 @@ describe('SettingsPage', () => {
     ).toHaveTextContent('small')
     expect(
       within(defaultsSection).getByRole('combobox', {
-        name: /Default language/i,
+        name: /Default Transcription Language/i,
       }),
     ).toHaveTextContent('Indonesian')
   })
@@ -907,7 +907,7 @@ describe('SettingsPage', () => {
       name: /Default Transcription Model/i,
     })
     const languageTrigger = within(defaultsSection).getByRole('combobox', {
-      name: /Default language/i,
+      name: /Default Transcription Language/i,
     })
 
     // Select large-v3 and Cantonese (yue) — valid pair persists
@@ -949,5 +949,81 @@ describe('SettingsPage', () => {
       defaultModel: 'small',
       defaultLanguage: 'ja',
     })
+  })
+
+  it('localizes Settings sections, model download error_code, and compute_warning_code when switching to Bahasa Indonesia', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'id')
+    mockGet(() =>
+      Promise.resolve(
+        createCapabilitiesFixture({
+          compute_device: 'cpu',
+          cuda_device_count: 1,
+          compute_warning:
+            "NVIDIA GPU detected, but required CUDA 12 library 'libcublas.so.12' could not be loaded.",
+          compute_warning_code: 'CUDA_MISSING_LIBRARY',
+          compute_warning_params: { library: 'libcublas.so.12' },
+          models: [
+            createModelCapabilityFixture('tiny', false, {
+              download_status: 'failed',
+              error_message: 'English fallback error',
+              error_code: 'MODEL_DOWNLOAD_NETWORK',
+            }),
+            createModelCapabilityFixture('base', true),
+            createModelCapabilityFixture('small', true),
+            createModelCapabilityFixture('medium', false),
+            createModelCapabilityFixture('large-v3', false),
+            createModelCapabilityFixture('large-v3-turbo', false),
+          ],
+        }),
+      ),
+    )
+
+    const conflictError = new ApiError(new Response(null, { status: 409 }), {
+      detail: "Model download already in progress for 'small'",
+      error_code: 'MODEL_DOWNLOAD_IN_PROGRESS',
+      error_params: { model_name: 'small' },
+    })
+    vi.spyOn(httpClient, 'post').mockRejectedValue(conflictError)
+
+    renderSettingsPage()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Pengaturan' }),
+    ).toBeInTheDocument()
+
+    // Distinguishes Bahasa Tampilan from Bahasa Transkripsi
+    expect(
+      screen.getByRole('heading', { name: 'Tampilan' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('radiogroup', { name: 'Bahasa Tampilan' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('combobox', { name: 'Bahasa Transkripsi Bawaan' }),
+    ).toBeInTheDocument()
+
+    // Localized model download error_code
+    expect(
+      await screen.findByText(
+        /Tidak bisa terhubung ke Hugging Face untuk mengunduh Model Transkripsi/i,
+      ),
+    ).toBeInTheDocument()
+
+    // Localized compute_warning_code with library parameter
+    expect(
+      await screen.findByText(
+        /GPU NVIDIA terdeteksi, tetapi pustaka CUDA 12 yang diperlukan 'libcublas\.so\.12' tidak bisa dimuat/i,
+      ),
+    ).toBeInTheDocument()
+
+    // Localized 409 conflict error_code on download action
+    const mediumRow = screen.getByText('medium').closest('tr') as HTMLElement
+    fireEvent.click(within(mediumRow).getByRole('button', { name: 'Unduh' }))
+
+    expect(
+      await screen.findByText(
+        'Unduhan Model Transkripsi sedang berlangsung untuk “small”.',
+      ),
+    ).toBeInTheDocument()
   })
 })
