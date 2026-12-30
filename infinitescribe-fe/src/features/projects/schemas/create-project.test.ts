@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { i18n } from '@/lib/i18n'
+
+import { folderNameSchema } from './create-folder'
 import { createProjectSchema } from './create-project'
 
 describe('createProjectSchema', () => {
@@ -67,5 +70,33 @@ describe('createProjectSchema', () => {
         description: 'b'.repeat(201),
       }),
     ).toThrow()
+  })
+
+  it('resolves validation messages dynamically when Display Language switches', async () => {
+    const enProjectResult = createProjectSchema.safeParse({ name: '   ' })
+    expect(enProjectResult.success).toBe(false)
+    expect(enProjectResult.error?.issues[0]?.message).toBe(
+      'Project name is required.',
+    )
+
+    const enFolderResult = folderNameSchema.safeParse({ name: 'a'.repeat(61) })
+    expect(enFolderResult.success).toBe(false)
+    expect(enFolderResult.error?.issues[0]?.message).toBe(
+      'Folder name must be 60 characters or fewer.',
+    )
+
+    await i18n.changeLanguage('id')
+
+    const idProjectResult = createProjectSchema.safeParse({ name: '   ' })
+    expect(idProjectResult.success).toBe(false)
+    expect(idProjectResult.error?.issues[0]?.message).toBe(
+      'Nama Proyek wajib diisi.',
+    )
+
+    const idFolderResult = folderNameSchema.safeParse({ name: 'a'.repeat(61) })
+    expect(idFolderResult.success).toBe(false)
+    expect(idFolderResult.error?.issues[0]?.message).toBe(
+      'Nama Folder maksimal 60 karakter.',
+    )
   })
 })

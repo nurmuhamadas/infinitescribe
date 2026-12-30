@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, httpClient } from '@/lib/http-client'
+import { LocaleProvider } from '@/providers'
 import { createCapabilitiesFixture } from '@/test/system-capabilities-fixture'
 
 import * as fetchFoldersModule from '../../api/fetch-folders'
@@ -221,21 +222,26 @@ describe('ProjectDetail', () => {
       defaultOptions: { queries: { retry: false } },
     })
     render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter
-          initialEntries={['/projects/0195a1b2-c3d4-7000-8000-000000000001']}
-        >
-          <Routes>
-            <Route
-              path="/projects/:projectId"
-              element={
-                <ProjectDetail projectId="0195a1b2-c3d4-7000-8000-000000000001" />
-              }
-            />
-            <Route path="/projects" element={<div>Projects List Route</div>} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
+      <LocaleProvider>
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter
+            initialEntries={['/projects/0195a1b2-c3d4-7000-8000-000000000001']}
+          >
+            <Routes>
+              <Route
+                path="/projects/:projectId"
+                element={
+                  <ProjectDetail projectId="0195a1b2-c3d4-7000-8000-000000000001" />
+                }
+              />
+              <Route
+                path="/projects"
+                element={<div>Projects List Route</div>}
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </LocaleProvider>,
     )
 
     await screen.findByRole('heading', { name: 'Podcast Season 1' })

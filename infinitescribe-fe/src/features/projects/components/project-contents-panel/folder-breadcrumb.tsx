@@ -1,4 +1,5 @@
 import { CaretRightIcon, StackSimpleIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { getDropTargetClassName, useDroppable } from '@/lib/dnd'
@@ -57,11 +58,12 @@ export function FolderBreadcrumb({
   activeFolder,
   ancestors,
 }: FolderBreadcrumbProps) {
+  const { t } = useTranslation()
   const projectRootHref = getFolderPath(projectId)
 
   return (
     <nav
-      aria-label="Folder path"
+      aria-label={t('folders.breadcrumbAriaLabel')}
       className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
     >
       {activeFolder === null ? (
@@ -74,7 +76,7 @@ export function FolderBreadcrumb({
             className="size-3.5 text-primary"
             aria-hidden="true"
           />
-          Project root
+          {t('folders.projectRoot')}
         </span>
       ) : (
         <>
@@ -86,7 +88,7 @@ export function FolderBreadcrumb({
             className="inline-flex shrink-0 items-center gap-1.5"
           >
             <StackSimpleIcon className="size-3.5" aria-hidden="true" />
-            Project root
+            {t('folders.projectRoot')}
           </BreadcrumbDropLink>
           {ancestors.map((ancestor, index) => {
             const isCurrent = index === ancestors.length - 1

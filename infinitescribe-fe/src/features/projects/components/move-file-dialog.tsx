@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { useMoveFile, type ProjectFile } from '@/features/files'
@@ -30,6 +31,7 @@ function MoveFileDialogForm({
   onOpenChange,
   onMoved,
 }: MoveFileDialogFormProps) {
+  const { t } = useTranslation()
   const [selectedFolderId, setSelectedFolderId] = useState<
     string | null | undefined
   >(undefined)
@@ -40,8 +42,10 @@ function MoveFileDialogForm({
 
   const getDisabledReason = useCallback(
     (candidateParentId: string | null) =>
-      candidateParentId === file.folder_id ? 'Current location' : null,
-    [file.folder_id],
+      candidateParentId === file.folder_id
+        ? t('folders.moveReasons.currentLocation')
+        : null,
+    [file.folder_id, t],
   )
 
   const handleSubmit = () => {
@@ -67,13 +71,15 @@ function MoveFileDialogForm({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Move file"
-      description={`Choose a destination for “${file.name}”.`}
-      submitLabel="Move"
-      pendingLabel="Moving…"
+      title={t('folders.dialogs.moveFileTitle')}
+      description={t('folders.dialogs.moveFileDescription', {
+        name: file.name,
+      })}
+      submitLabel={t('folders.dialogs.moveSubmit')}
+      pendingLabel={t('folders.dialogs.moving')}
       isPending={isPending}
       submitDisabled={selectedFolderId === undefined}
-      errorTitle="Could not move file"
+      errorTitle={t('folders.dialogs.moveFileErrorTitle')}
       errorMessage={isError ? getFileMoveErrorMessage(error) : null}
       onSubmit={(event) => {
         event.preventDefault()

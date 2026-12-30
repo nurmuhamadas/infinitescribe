@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 
@@ -21,6 +22,7 @@ export function DeleteFolderDialog({
   folder,
   onDeleted,
 }: DeleteFolderDialogProps) {
+  const { t } = useTranslation()
   const { mutate, isPending, isError, error, reset } =
     useDeleteFolder(projectId)
 
@@ -46,22 +48,22 @@ export function DeleteFolderDialog({
     <ConfirmDialog
       open={open && folder !== null}
       onOpenChange={onOpenChange}
-      title="Delete folder"
+      title={t('folders.dialogs.deleteTitle')}
       description={
         folder !== null
-          ? `Are you sure you want to delete “${folder.name}”? All folders and files inside it will also be permanently deleted. This action cannot be undone.`
+          ? t('folders.dialogs.deleteDescription', { name: folder.name })
           : ''
       }
-      confirmLabel="Delete"
-      pendingLabel="Deleting…"
+      confirmLabel={t('common.delete')}
+      pendingLabel={t('folders.dialogs.deleting')}
       variant="destructive"
       isPending={isPending}
-      errorTitle="Could not delete folder"
+      errorTitle={t('folders.dialogs.deleteErrorTitle')}
       errorMessage={
         isError
           ? getFolderMutationErrorMessage(
               error,
-              'This folder could not be deleted. It may have already been removed.',
+              t('folders.dialogs.deleteErrorFallback'),
             )
           : null
       }

@@ -1,11 +1,15 @@
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
+import { i18n } from '@/lib/i18n'
+import { mapApiMutationError, resolveApiErrorMessage } from '@/utils/api-error'
 
 /** Map a project mutation error into a user-facing message. */
 export function getProjectMutationErrorMessage(
   error: unknown,
   clientErrorMessage: string,
 ): string {
-  return mapApiMutationError(error, () => clientErrorMessage)
+  return mapApiMutationError(
+    error,
+    (apiError) => resolveApiErrorMessage(apiError.body) ?? clientErrorMessage,
+  )
 }
 
 /** Map a folder mutation error into a user-facing message, surfacing 409 conflicts clearly. */
@@ -16,21 +20,24 @@ export function getFolderMutationErrorMessage(
   return mapApiMutationError(error, (apiError) => {
     if (apiError.status === 409) {
       return (
-        extractApiDetail(apiError.body) ??
-        'A folder with this name already exists in this location.'
+        resolveApiErrorMessage(apiError.body) ??
+        i18n.t('folders.dialogs.duplicateNameFallback')
       )
     }
-    return extractApiDetail(apiError.body) ?? fallbackClientMessage
+    return resolveApiErrorMessage(apiError.body) ?? fallbackClientMessage
   })
 }
 
 /** Map a file move mutation error into a user-facing message. */
 export function getFileMoveErrorMessage(
   error: unknown,
-  fallbackClientMessage = 'Could not move this file. Please try again.',
+  fallbackClientMessage?: string,
 ): string {
   return mapApiMutationError(
     error,
-    (apiError) => extractApiDetail(apiError.body) ?? fallbackClientMessage,
+    (apiError) =>
+      resolveApiErrorMessage(apiError.body) ??
+      fallbackClientMessage ??
+      i18n.t('folders.dialogs.moveFileErrorFallback'),
   )
 }

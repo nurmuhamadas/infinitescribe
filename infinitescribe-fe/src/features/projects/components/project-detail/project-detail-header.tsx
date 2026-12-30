@@ -5,6 +5,7 @@ import {
   PencilSimpleIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
 import { ActionsMenu } from '@/components/common/actions-menu'
@@ -35,6 +36,7 @@ export function ProjectDetailHeader({
   onSheetOpenChange,
   mobileFolderTree,
 }: ProjectDetailHeaderProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
 
   const [isEditOpen, setIsEditOpen] = useState(false)
@@ -51,7 +53,7 @@ export function ProjectDetailHeader({
           )}
         >
           <ArrowLeftIcon data-icon="inline-start" aria-hidden="true" />
-          Back to projects
+          {t('common.backToProjects')}
         </Link>
 
         <Sheet open={isSheetOpen} onOpenChange={onSheetOpenChange}>
@@ -61,11 +63,11 @@ export function ProjectDetailHeader({
             }
           >
             <FolderSimpleIcon data-icon="inline-start" aria-hidden="true" />
-            Folders
+            {t('folders.heading')}
           </SheetTrigger>
           <SheetContent side="left">
             <SheetHeader>
-              <SheetTitle>Folders</SheetTitle>
+              <SheetTitle>{t('folders.heading')}</SheetTitle>
             </SheetHeader>
             <div className="px-4 pt-2">{mobileFolderTree}</div>
           </SheetContent>
@@ -83,22 +85,22 @@ export function ProjectDetailHeader({
               project.description === null && 'italic',
             )}
           >
-            {project.description ?? 'No description'}
+            {project.description ?? t('projects.noDescription')}
           </p>
         </div>
         <ActionsMenu
-          ariaLabel={`Actions for ${project.name}`}
+          ariaLabel={t('common.actionsFor', { name: project.name })}
           triggerVariant="outline"
           items={[
             {
-              label: 'Edit',
+              label: t('common.edit'),
               icon: <PencilSimpleIcon aria-hidden="true" />,
               onSelect: () => {
                 setIsEditOpen(true)
               },
             },
             {
-              label: 'Delete',
+              label: t('common.delete'),
               icon: <TrashIcon aria-hidden="true" />,
               variant: 'destructive',
               onSelect: () => {

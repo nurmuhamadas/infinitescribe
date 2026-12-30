@@ -104,17 +104,22 @@ missing primitives with `npx shadcn@latest add <name>`.
 
 ### Localization: live switching and nested surfaces
 
-- **Follow through to nested shared components and formatters.** When localizing
-  a screen or feature, verify that every rendered child component (badges,
-  dialogs, empty states) and formatter (`Intl.NumberFormat`,
-  `Intl.DateTimeFormat`, `Intl.DisplayNames`, label mappers) reads the active
-  locale (`useLocale()` / `INTL_LOCALE_MAP` / `getActiveLocale()`) rather than
-  leaving hardcoded English or `'en-US'` inside shared helpers.
-- **Resolve non-React copy lazily.** In Zod schemas, tour configs, error
-  mappers, and utility functions, call `i18n.t(...)` at evaluation time (for
-  example via Zod v4 `error: () => i18n.t(...)` or factory functions) instead of
-  module-level string constants, so switching Display Language updates messages
-  without reloading.
+- **Follow through to views, nested shared components, and formatters.** When
+  localizing a screen or feature, verify that every rendered view
+  (`src/views/`), child component (badges, dialogs, empty states), and
+  formatter (`Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.DisplayNames`,
+  label mappers) reads the active locale rather than leaving hardcoded English
+  or `'en-US'`. In components that only read or format with the active locale,
+  use `useTranslation()` with `getActiveLocale()` / `INTL_LOCALE_MAP` (reserve
+  `useLocale()` for controls that call `setLocale`), so leaf components
+  re-render live without requiring `<LocaleProvider>` in unit tests.
+- **Resolve copy lazily at render or evaluation time.** Store raw errors, error
+  codes, or keys in React state rather than pre-translated strings from
+  `onError`/`catch` callbacks, and in Zod schemas, tour configs, error mappers,
+  and utility functions call `i18n.t(...)` at evaluation time (for example via
+  Zod v4 `error: () => i18n.t(...)` or factory functions) instead of
+  module-level string constants, so switching Display Language updates every
+  visible message without reloading.
 - **Indonesian register and domain vocabulary.** Write Indonesian copy in the
   friendly-professional `"kamu"` register (`parity.test.ts` blocks `"Anda"`)
   using the canonical terms: **Proyek**, **Folder**, **File**, **Transkrip**,

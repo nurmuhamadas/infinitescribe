@@ -4,6 +4,7 @@ import {
   StackSimpleIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,9 +25,11 @@ interface FolderTreePanelProps {
 }
 
 function FolderTreeLoading() {
+  const { t } = useTranslation()
+
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-2 py-1">
-      <span className="sr-only">Loading folders…</span>
+      <span className="sr-only">{t('folders.loading')}</span>
       <Skeleton className="h-8 w-full rounded-md" aria-hidden="true" />
       <Skeleton className="h-8 w-5/6 rounded-md" aria-hidden="true" />
       <Skeleton className="h-8 w-4/6 rounded-md" aria-hidden="true" />
@@ -41,6 +44,7 @@ export function FolderTreePanel({
   onToggleFolder,
   onSelectFolder,
 }: FolderTreePanelProps) {
+  const { t } = useTranslation()
   const treeId = useId()
   const rootDroppable = useDroppable<FolderDropData>({
     id: `${treeId}-root`,
@@ -68,7 +72,7 @@ export function FolderTreePanel({
             className="mt-0.5 size-4 shrink-0"
             aria-hidden="true"
           />
-          <p className="leading-relaxed">Could not load folders.</p>
+          <p className="leading-relaxed">{t('folders.loadError')}</p>
         </div>
         <Button
           type="button"
@@ -81,7 +85,7 @@ export function FolderTreePanel({
           className="self-start"
         >
           <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
-          Retry
+          {t('common.retry')}
         </Button>
       </div>
     )
@@ -90,10 +94,13 @@ export function FolderTreePanel({
   const isRootActive = activeFolderId === null
 
   return (
-    <nav aria-label="Folder tree" className="flex flex-col gap-2">
+    <nav
+      aria-label={t('folders.treeAriaLabel')}
+      className="flex flex-col gap-2"
+    >
       <FolderTreeItemButton
         icon={StackSimpleIcon}
-        label="Project root"
+        label={t('folders.projectRoot')}
         isActive={isRootActive}
         {...rootDroppable.attributes}
         {...rootDroppable.listeners}
@@ -108,9 +115,11 @@ export function FolderTreePanel({
 
       {roots.length === 0 ? (
         <div className="border-t border-border/70 pt-3">
-          <p className="text-sm text-muted-foreground italic">No folders yet</p>
+          <p className="text-sm text-muted-foreground italic">
+            {t('folders.empty.title')}
+          </p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Create a folder to organize recordings in this project.
+            {t('folders.empty.description')}
           </p>
         </div>
       ) : (

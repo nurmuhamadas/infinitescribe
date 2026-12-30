@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from infinitescribe.core.config import Settings, get_settings
+from infinitescribe.core.errors import register_exception_handlers
 from infinitescribe.db.session import (
     create_database_engine,
     ensure_sqlite_parent_dir,
@@ -132,6 +133,8 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    register_exception_handlers(application)
 
     application.include_router(health_router)
     application.include_router(create_v1_router(resolved_settings.api_v1_prefix))

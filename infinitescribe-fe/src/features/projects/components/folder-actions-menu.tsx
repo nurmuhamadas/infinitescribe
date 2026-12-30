@@ -5,6 +5,7 @@ import {
   PencilSimpleIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import {
   ActionsMenu,
@@ -30,19 +31,20 @@ export function FolderActionsMenu({
   triggerSize = 'icon-sm',
   triggerClassName,
 }: FolderActionsMenuProps) {
+  const { t } = useTranslation()
   const { createFolder, renameFolder, moveFolder, deleteFolder } =
     useFolderActions()
 
   const items: ActionMenuItem[] = [
     {
-      label: 'Rename',
+      label: t('common.rename'),
       icon: <PencilSimpleIcon aria-hidden="true" />,
       onSelect: () => {
         renameFolder(folder)
       },
     },
     {
-      label: 'Move',
+      label: t('common.move'),
       icon: <ArrowsLeftRightIcon aria-hidden="true" />,
       onSelect: () => {
         moveFolder(folder)
@@ -51,7 +53,7 @@ export function FolderActionsMenu({
     ...(canNest
       ? [
           {
-            label: 'New folder',
+            label: t('folders.newFolder'),
             icon: <FolderPlusIcon aria-hidden="true" />,
             onSelect: () => {
               createFolder(folder)
@@ -60,7 +62,7 @@ export function FolderActionsMenu({
         ]
       : []),
     {
-      label: 'Delete',
+      label: t('common.delete'),
       icon: <TrashIcon aria-hidden="true" />,
       variant: 'destructive',
       onSelect: () => {
@@ -71,7 +73,7 @@ export function FolderActionsMenu({
 
   return (
     <ActionsMenu
-      ariaLabel={`Actions for ${folder.name}`}
+      ariaLabel={t('common.actionsFor', { name: folder.name })}
       items={items}
       triggerVariant={triggerVariant}
       triggerSize={triggerSize}

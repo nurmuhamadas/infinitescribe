@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { CaretRightIcon, FolderSimpleIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { getDropTargetClassName, useDraggable, useDroppable } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,7 @@ export function FolderTreeRow({
   expansion,
   onSelect,
 }: FolderTreeRowProps) {
+  const { t } = useTranslation()
   const canNest = depth < MAX_FOLDER_DEPTH
   const rowId = useId()
   const { isPendingMove } = useFolderDrag()
@@ -58,8 +60,8 @@ export function FolderTreeRow({
           }
           aria-label={
             expansion.isExpanded
-              ? `Collapse ${folder.name}`
-              : `Expand ${folder.name}`
+              ? t('folders.collapse', { name: folder.name })
+              : t('folders.expand', { name: folder.name })
           }
           onClick={expansion.onToggle}
           className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"

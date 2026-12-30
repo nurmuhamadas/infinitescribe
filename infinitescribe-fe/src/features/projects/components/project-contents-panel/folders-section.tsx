@@ -1,7 +1,9 @@
 import { FolderSimpleIcon, PlusIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { AppState } from '@/components/common/app-state'
 import { Button } from '@/components/ui/button'
+import { getActiveLocale, INTL_LOCALE_MAP } from '@/lib/i18n'
 
 import { useFolderActions } from '../../context/folder-actions-context'
 import type { Folder } from '../../types/folder'
@@ -19,7 +21,12 @@ export function FoldersSection({
   activeFolder,
   folders,
 }: FoldersSectionProps) {
+  const { t } = useTranslation()
   const { createFolder } = useFolderActions()
+  const formattedCount = new Intl.NumberFormat(
+    INTL_LOCALE_MAP[getActiveLocale()],
+  ).format(folders.length)
+
   return (
     <section
       aria-labelledby="contents-folders-heading"
@@ -30,9 +37,9 @@ export function FoldersSection({
           id="contents-folders-heading"
           className="font-heading text-sm font-semibold tracking-tight text-foreground"
         >
-          Folders{' '}
+          {t('folders.heading')}{' '}
           <span className="font-normal text-muted-foreground tabular-nums">
-            ({folders.length})
+            ({formattedCount})
           </span>
         </h2>
         <Button
@@ -44,7 +51,7 @@ export function FoldersSection({
           }}
         >
           <PlusIcon data-icon="inline-start" aria-hidden="true" />
-          New folder
+          {t('folders.newFolder')}
         </Button>
       </div>
       {folders.length > 0 ? (
@@ -63,13 +70,13 @@ export function FoldersSection({
           icon={<FolderSimpleIcon weight="duotone" />}
           title={
             activeFolder !== null
-              ? `No folders in ${activeFolder.name}`
-              : 'No folders yet'
+              ? t('folders.empty.inFolderTitle', { name: activeFolder.name })
+              : t('folders.empty.title')
           }
           description={
             activeFolder !== null
-              ? 'Create a folder to organize recordings inside this folder.'
-              : 'Create a folder to organize recordings in this project.'
+              ? t('folders.empty.inFolderDescription')
+              : t('folders.empty.description')
           }
           className="border-dashed bg-muted/25 py-10"
         />

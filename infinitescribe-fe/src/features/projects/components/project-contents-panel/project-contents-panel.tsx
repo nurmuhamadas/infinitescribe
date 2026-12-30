@@ -7,6 +7,7 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { AppState } from '@/components/common/app-state'
@@ -42,6 +43,7 @@ export function ProjectContentsPanel({
   projectFileCount = 0,
   activeFolderId,
 }: ProjectContentsPanelProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { moveFile } = useFolderActions()
   const { isPendingMove } = useFolderDrag()
@@ -128,7 +130,7 @@ export function ProjectContentsPanel({
         aria-live="polite"
         className="flex min-w-0 flex-col gap-6"
       >
-        <span className="sr-only">Loading folder…</span>
+        <span className="sr-only">{t('folders.loadingFolder')}</span>
         <Skeleton className="h-4 w-48" aria-hidden="true" />
         <div
           className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
@@ -146,8 +148,8 @@ export function ProjectContentsPanel({
       <AppState
         role="alert"
         icon={<WarningCircleIcon weight="duotone" />}
-        title="Could not load folder"
-        description="Something went wrong while loading folders for this project."
+        title={t('folders.loadFolderError')}
+        description={t('folders.loadFolderErrorDescription')}
         primaryAction={
           <Button
             type="button"
@@ -158,7 +160,7 @@ export function ProjectContentsPanel({
             }}
           >
             <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
-            Retry
+            {t('common.retry')}
           </Button>
         }
         secondaryAction={
@@ -166,7 +168,7 @@ export function ProjectContentsPanel({
             to={projectRootHref}
             className={buttonVariants({ variant: 'ghost' })}
           >
-            Back to project root
+            {t('folders.backToRoot')}
           </Link>
         }
       />
@@ -177,14 +179,14 @@ export function ProjectContentsPanel({
     return (
       <AppState
         icon={<FolderSimpleDashedIcon weight="duotone" />}
-        title="Folder not found"
-        description="This folder doesn’t exist in this project or may have been deleted."
+        title={t('folders.notFound.title')}
+        description={t('folders.notFound.description')}
         primaryAction={
           <Link
             to={projectRootHref}
             className={buttonVariants({ variant: 'outline' })}
           >
-            Back to project root
+            {t('folders.backToRoot')}
           </Link>
         }
       />
@@ -225,15 +227,18 @@ export function ProjectContentsPanel({
       <SearchInput
         value={searchQuery}
         onValueChange={setSearchQuery}
-        ariaLabel={`Search folders and files in ${searchScopeName}`}
-        placeholder={`Search folders and files in ${searchScopeName}…`}
+        ariaLabel={t('folders.search.ariaLabel', { name: searchScopeName })}
+        placeholder={t('folders.search.placeholder', { name: searchScopeName })}
       />
 
       {showEmptySearchState ? (
         <AppState
           icon={<MagnifyingGlassIcon weight="duotone" />}
-          title="No matching folders or files"
-          description={`Nothing in ${searchScopeName} matches “${trimmedQuery}”.`}
+          title={t('folders.search.noMatchTitle')}
+          description={t('folders.search.noMatchDescription', {
+            name: searchScopeName,
+            query: trimmedQuery,
+          })}
           primaryAction={
             <Button
               type="button"
@@ -242,7 +247,7 @@ export function ProjectContentsPanel({
                 setSearchQuery('')
               }}
             >
-              Clear search
+              {t('common.clearSearch')}
             </Button>
           }
           className="border-dashed bg-muted/25 py-12"

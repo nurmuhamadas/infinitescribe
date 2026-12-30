@@ -73,7 +73,10 @@ async def test_get_project_returns_404_when_not_found(database_client: AsyncClie
     response = await database_client.get(f"{PROJECTS_PATH}/{missing_id}")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Project not found"}
+    assert response.json() == {
+        "detail": "Project not found",
+        "error_code": "PROJECT_NOT_FOUND",
+    }
 
 
 async def test_list_projects_returns_fields_and_zero_counts(
@@ -376,6 +379,10 @@ async def test_list_projects_rejects_malformed_cursor_with_400(
     response = await database_client.get(PROJECTS_PATH, params={"cursor": bad_cursor})
 
     assert response.status_code == 400
+    assert response.json() == {
+        "detail": "Invalid cursor",
+        "error_code": "INVALID_CURSOR",
+    }
 
 
 async def test_list_projects_rejects_cursor_for_different_sort_with_400(
@@ -394,6 +401,10 @@ async def test_list_projects_rejects_cursor_for_different_sort_with_400(
         params={"sort": "created_desc", "cursor": cursor},
     )
     assert response.status_code == 400
+    assert response.json() == {
+        "detail": "Invalid cursor",
+        "error_code": "INVALID_CURSOR",
+    }
 
 
 async def test_project_ids_are_uuidv7_with_timestamps(db_session: AsyncSession) -> None:
@@ -539,6 +550,7 @@ async def test_create_project_rejects_invalid_payloads_with_422(
 
     assert response.status_code == 422
     body = response.json()
+    assert body["error_code"] == "VALIDATION_ERROR"
     assert isinstance(body["detail"], list)
     assert len(body["detail"]) >= 1
 
@@ -642,7 +654,10 @@ async def test_update_project_returns_404_when_missing(
     )
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Project not found"}
+    assert response.json() == {
+        "detail": "Project not found",
+        "error_code": "PROJECT_NOT_FOUND",
+    }
 
 
 async def test_delete_project_returns_204_and_removes_project(
@@ -665,4 +680,7 @@ async def test_delete_project_returns_404_when_missing(
     response = await database_client.delete(f"{PROJECTS_PATH}/{missing_id}")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Project not found"}
+    assert response.json() == {
+        "detail": "Project not found",
+        "error_code": "PROJECT_NOT_FOUND",
+    }

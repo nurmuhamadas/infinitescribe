@@ -1,4 +1,5 @@
 import { FolderSimpleIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { getDropTargetClassName, useDraggable, useDroppable } from '@/lib/dnd'
@@ -20,6 +21,8 @@ interface FolderCardProps {
 }
 
 export function FolderCard({ projectId, node, relativePath }: FolderCardProps) {
+  // Subscribe to i18n language changes so formatFolderCount re-renders live.
+  useTranslation()
   const { folder, depth, children } = node
   const canNest = depth < MAX_FOLDER_DEPTH
   const { isPendingMove } = useFolderDrag()

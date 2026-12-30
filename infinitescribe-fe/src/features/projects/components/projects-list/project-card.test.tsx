@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
+import { LocaleProvider } from '@/providers'
+
 import { ProjectCard } from './project-card'
 
 const projectFixture = {
@@ -17,11 +19,13 @@ const projectFixture = {
 describe('ProjectCard', () => {
   it('links to the project detail route', () => {
     render(
-      <MemoryRouter>
-        <ul>
-          <ProjectCard project={projectFixture} />
-        </ul>
-      </MemoryRouter>,
+      <LocaleProvider>
+        <MemoryRouter>
+          <ul>
+            <ProjectCard project={projectFixture} />
+          </ul>
+        </MemoryRouter>
+      </LocaleProvider>,
     )
 
     expect(
@@ -34,15 +38,17 @@ describe('ProjectCard', () => {
     const onDelete = vi.fn()
 
     render(
-      <MemoryRouter>
-        <ul>
-          <ProjectCard
-            project={projectFixture}
-            onEdit={onEdit}
-            onDelete={onDelete}
-          />
-        </ul>
-      </MemoryRouter>,
+      <LocaleProvider>
+        <MemoryRouter>
+          <ul>
+            <ProjectCard
+              project={projectFixture}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          </ul>
+        </MemoryRouter>
+      </LocaleProvider>,
     )
 
     fireEvent.click(
@@ -56,5 +62,28 @@ describe('ProjectCard', () => {
     )
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
     expect(onDelete).toHaveBeenCalledWith(projectFixture)
+  })
+
+  it('formats counts according to the active Display Language', () => {
+    window.localStorage.setItem('infinitescribe-locale', 'id')
+    render(
+      <LocaleProvider>
+        <MemoryRouter>
+          <ul>
+            <ProjectCard
+              project={{
+                ...projectFixture,
+                folder_count: 1234,
+                file_count: 1,
+              }}
+            />
+          </ul>
+        </MemoryRouter>
+      </LocaleProvider>,
+    )
+
+    expect(screen.getByText('1.234 Folder')).toBeInTheDocument()
+    expect(screen.getByText('1 File')).toBeInTheDocument()
+    expect(screen.getByText('Tidak ada deskripsi')).toBeInTheDocument()
   })
 })

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { InlineAlert } from '@/components/common/inline-alert'
 import {
@@ -36,13 +37,16 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   pendingLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   variant = 'default',
   isPending = false,
-  errorTitle = 'Action failed',
+  errorTitle,
   errorMessage,
   onConfirm,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation()
+  const resolvedCancelLabel = cancelLabel ?? t('common.cancel')
+  const resolvedErrorTitle = errorTitle ?? t('common.actionFailed')
   const handleOpenChange = (nextOpen: boolean) => {
     if (isPending && !nextOpen) {
       return
@@ -61,14 +65,14 @@ export function ConfirmDialog({
         {errorMessage !== undefined && errorMessage !== null ? (
           <InlineAlert
             variant="destructive"
-            title={errorTitle}
+            title={resolvedErrorTitle}
             description={errorMessage}
           />
         ) : null}
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>
-            {cancelLabel}
+            {resolvedCancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
             variant={variant}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 
@@ -19,6 +20,7 @@ export function DeleteProjectDialog({
   project,
   onDeleted,
 }: DeleteProjectDialogProps) {
+  const { t } = useTranslation()
   const { mutate, isPending, isError, error, reset } = useDeleteProject()
 
   useEffect(() => {
@@ -43,22 +45,22 @@ export function DeleteProjectDialog({
     <ConfirmDialog
       open={open && project !== null}
       onOpenChange={onOpenChange}
-      title="Delete project"
+      title={t('projects.dialogs.deleteTitle')}
       description={
         project !== null
-          ? `Are you sure you want to delete “${project.name}”? All folders and files inside it will also be permanently deleted. This action cannot be undone.`
+          ? t('projects.dialogs.deleteDescription', { name: project.name })
           : ''
       }
-      confirmLabel="Delete"
-      pendingLabel="Deleting…"
+      confirmLabel={t('common.delete')}
+      pendingLabel={t('projects.dialogs.deleting')}
       variant="destructive"
       isPending={isPending}
-      errorTitle="Could not delete project"
+      errorTitle={t('projects.dialogs.deleteErrorTitle')}
       errorMessage={
         isError
           ? getProjectMutationErrorMessage(
               error,
-              'This project could not be deleted. It may have already been removed.',
+              t('projects.dialogs.deleteErrorFallback'),
             )
           : null
       }

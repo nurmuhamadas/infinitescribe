@@ -6,15 +6,12 @@ import { DndContext, type CanDropFn, type DragEndEvent } from '@/lib/dnd'
 import { useProjectFolderTree } from '../hooks/use-project-folder-tree'
 import { useUpdateFolder } from '../hooks/use-update-folder'
 import type { Folder } from '../types/folder'
-import {
-  getFileMoveErrorMessage,
-  getFolderMutationErrorMessage,
-} from '../utils/error-message'
 import { createFolderMoveValidator } from '../utils/folder-tree'
 import {
   FolderDragContext,
   type FolderDragContextValue,
   type FolderDropData,
+  type FolderDropError,
   type ProjectDragData,
 } from './folder-drag-context'
 
@@ -34,7 +31,7 @@ export function FolderDragProvider({
   const { nodeById } = useProjectFolderTree(projectId)
   const updateMutation = useUpdateFolder(projectId)
   const moveFileMutation = useMoveFile(projectId)
-  const [dropError, setDropError] = useState<string | null>(null)
+  const [dropError, setDropError] = useState<FolderDropError | null>(null)
 
   const clearDropError = useCallback(() => {
     setDropError(null)
@@ -73,7 +70,7 @@ export function FolderDragProvider({
               onFileMoved?.(movedFile)
             },
             onError: (error) => {
-              setDropError(getFileMoveErrorMessage(error))
+              setDropError({ kind: 'file', error })
             },
           },
         )
@@ -91,12 +88,7 @@ export function FolderDragProvider({
             onMoved?.(movedFolder)
           },
           onError: (error) => {
-            setDropError(
-              getFolderMutationErrorMessage(
-                error,
-                'Could not move this folder. Please try again.',
-              ),
-            )
+            setDropError({ kind: 'folder', error })
           },
         },
       )

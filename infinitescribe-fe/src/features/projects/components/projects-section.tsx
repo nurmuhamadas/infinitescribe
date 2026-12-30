@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PlusIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 
@@ -12,6 +13,7 @@ import { ProjectsList } from './projects-list/projects-list'
 import { ProjectsToolbar } from './projects-toolbar'
 
 export function ProjectsSection() {
+  const { t } = useTranslation()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [deletingProject, setDeletingProject] = useState<Project | null>(null)
@@ -33,10 +35,10 @@ export function ProjectsSection() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5">
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Projects
+            {t('projects.title')}
           </h1>
           <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-            Organize audio and video files for transcription.
+            {t('projects.description')}
           </p>
         </div>
         <Button
@@ -46,7 +48,7 @@ export function ProjectsSection() {
           }}
         >
           <PlusIcon data-icon="inline-start" aria-hidden="true" />
-          Create project
+          {t('projects.createProject')}
         </Button>
       </header>
       {showToolbar && (

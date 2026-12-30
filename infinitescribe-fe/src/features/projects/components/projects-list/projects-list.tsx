@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import type { Project, ProjectListResponse } from '../../types/project'
 import { ProjectsQueryError } from '../projects-query-error'
 import { ProjectCard } from './project-card'
@@ -39,6 +41,8 @@ export function ProjectsList({
   onEditProject,
   onDeleteProject,
 }: ProjectsListProps) {
+  const { t } = useTranslation()
+
   if (isPending) {
     return <ProjectsLoading gridClassName={gridClassName} />
   }
@@ -46,8 +50,8 @@ export function ProjectsList({
   if (isError || data === undefined) {
     return (
       <ProjectsQueryError
-        title="Could not load projects"
-        error={error ?? new Error('Could not load projects')}
+        title={t('projects.loadError')}
+        error={error ?? new Error(t('projects.loadError'))}
         isRetrying={isFetching}
         onRetry={onRetry}
       />

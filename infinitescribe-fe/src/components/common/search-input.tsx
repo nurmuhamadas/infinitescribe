@@ -1,5 +1,6 @@
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
 import { cn } from 'cn'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,9 +20,11 @@ export function SearchInput({
   onValueChange,
   ariaLabel,
   placeholder,
-  clearLabel = 'Clear search',
+  clearLabel,
   className,
 }: SearchInputProps) {
+  const { t } = useTranslation()
+  const resolvedClearLabel = clearLabel ?? t('common.clearSearch')
   return (
     <div className={cn('relative', className)}>
       <MagnifyingGlassIcon
@@ -43,7 +46,7 @@ export function SearchInput({
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={clearLabel}
+          aria-label={resolvedClearLabel}
           onClick={() => {
             onValueChange('')
           }}

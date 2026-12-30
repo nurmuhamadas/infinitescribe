@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { Input } from '@/components/ui/input'
@@ -33,6 +34,7 @@ export function CreateProjectDialog({
   onOpenChange,
   project = null,
 }: CreateProjectDialogProps) {
+  const { t } = useTranslation()
   const isEdit = project !== null
   const {
     register,
@@ -94,23 +96,35 @@ export function CreateProjectDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? 'Edit project' : 'Create project'}
+      title={
+        isEdit
+          ? t('projects.dialogs.editTitle')
+          : t('projects.dialogs.createTitle')
+      }
       description={
         isEdit
-          ? 'Update your project’s name and description.'
-          : 'Give your project a name and an optional description.'
+          ? t('projects.dialogs.editDescription')
+          : t('projects.dialogs.createDescription')
       }
-      submitLabel={isEdit ? 'Save changes' : 'Create project'}
-      pendingLabel={isEdit ? 'Saving…' : 'Creating…'}
+      submitLabel={
+        isEdit
+          ? t('projects.dialogs.editSubmit')
+          : t('projects.dialogs.createSubmit')
+      }
+      pendingLabel={
+        isEdit ? t('projects.dialogs.saving') : t('projects.dialogs.creating')
+      }
       isPending={isPending}
       errorTitle={
-        isEdit ? 'Could not update project' : 'Could not create project'
+        isEdit
+          ? t('projects.dialogs.editErrorTitle')
+          : t('projects.dialogs.createErrorTitle')
       }
       errorMessage={
         isError
           ? getProjectMutationErrorMessage(
               error,
-              'Please check your project details and try again.',
+              t('projects.dialogs.clientErrorFallback'),
             )
           : null
       }
@@ -119,10 +133,10 @@ export function CreateProjectDialog({
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="project-name">Name</Label>
+        <Label htmlFor="project-name">{t('projects.dialogs.nameLabel')}</Label>
         <Input
           id="project-name"
-          placeholder="e.g. Customer interviews"
+          placeholder={t('projects.dialogs.namePlaceholder')}
           autoComplete="off"
           aria-invalid={errors.name !== undefined}
           aria-describedby={
@@ -144,12 +158,14 @@ export function CreateProjectDialog({
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="project-description">
-          Description{' '}
-          <span className="font-normal text-muted-foreground">(optional)</span>
+          {t('projects.dialogs.descriptionLabel')}{' '}
+          <span className="font-normal text-muted-foreground">
+            {t('common.optional')}
+          </span>
         </Label>
         <Textarea
           id="project-description"
-          placeholder="What recordings or transcripts belong here?"
+          placeholder={t('projects.dialogs.descriptionPlaceholder')}
           aria-invalid={errors.description !== undefined}
           aria-describedby={
             errors.description !== undefined
