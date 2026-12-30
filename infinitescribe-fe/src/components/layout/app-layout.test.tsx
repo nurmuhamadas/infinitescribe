@@ -235,4 +235,21 @@ describe('AppLayout', () => {
 
     expect(await screen.findByText('Settings')).toBeInTheDocument()
   })
+
+  it('collapses Projects and Docs labels to icon-only on narrow viewports to prevent mobile overflow', () => {
+    renderAppLayout()
+
+    const nav = screen.getByRole('navigation', { name: 'Primary' })
+    const projectsLink = screen.getByRole('link', { name: 'Projects' })
+    const docsLink = screen.getByRole('link', { name: 'Docs' })
+
+    expect(nav).toHaveClass('shrink-0')
+    expect(projectsLink).toHaveClass('size-8', 'sm:w-auto')
+    expect(docsLink).toHaveClass('size-8', 'sm:w-auto')
+    expect(screen.getByText('Projects')).toHaveClass(
+      'sr-only',
+      'sm:not-sr-only',
+    )
+    expect(screen.getByText('Docs')).toHaveClass('sr-only', 'sm:not-sr-only')
+  })
 })

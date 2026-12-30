@@ -44,7 +44,10 @@ const navItemClassName = (isActive: boolean, extraClassName: string) =>
   )
 
 const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
-  navItemClassName(isActive, 'h-8 gap-1.5 px-3 text-sm font-medium')
+  navItemClassName(
+    isActive,
+    'size-8 justify-center text-sm font-medium sm:w-auto sm:gap-1.5 sm:px-3',
+  )
 
 const navIconLinkClassName = ({ isActive }: { isActive: boolean }) =>
   navItemClassName(isActive, 'size-7 justify-center')
@@ -63,48 +66,71 @@ export function AppLayout() {
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+            className="inline-flex min-w-0 shrink items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none sm:gap-2.5"
           >
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
               <WaveformIcon
                 className="size-4"
                 weight="bold"
                 aria-hidden="true"
               />
             </span>
-            <span className="font-heading text-base font-semibold tracking-tight text-foreground">
+            <span className="truncate font-heading text-sm font-semibold tracking-tight text-foreground sm:text-base">
               {t('common.appName')}
             </span>
           </Link>
           <nav
             aria-label={t('nav.primaryAriaLabel')}
-            className="ml-auto flex items-center gap-1"
+            className="flex shrink-0 items-center gap-0.5 sm:gap-1"
           >
-            <NavLink
-              to="/projects"
-              data-tour="nav-projects"
-              className={navLinkClassName}
-            >
-              <FolderSimpleIcon className="size-4" aria-hidden="true" />
-              {t('nav.projects')}
-            </NavLink>
-            <a
-              href={docsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-tour="nav-docs"
-              className={navLinkClassName({ isActive: false })}
-            >
-              <BookOpenIcon className="size-4" aria-hidden="true" />
-              {t('nav.docs')}
-              <ArrowUpRightIcon
-                className="size-3.5 opacity-60"
-                aria-hidden="true"
-              />
-            </a>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <NavLink
+                    to="/projects"
+                    data-tour="nav-projects"
+                    className={navLinkClassName}
+                  />
+                }
+              >
+                <FolderSimpleIcon
+                  className="size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="sr-only sm:not-sr-only">
+                  {t('nav.projects')}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="sm:hidden">
+                {t('nav.projects')}
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <a
+                    href={docsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-tour="nav-docs"
+                    className={navLinkClassName({ isActive: false })}
+                  />
+                }
+              >
+                <BookOpenIcon className="size-4 shrink-0" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">{t('nav.docs')}</span>
+                <ArrowUpRightIcon
+                  className="hidden size-3.5 opacity-60 sm:inline-block"
+                  aria-hidden="true"
+                />
+              </TooltipTrigger>
+              <TooltipContent className="sm:hidden">
+                {t('nav.docs')}
+              </TooltipContent>
+            </Tooltip>
             <DropdownMenu>
               <Tooltip>
                 <TooltipTrigger
@@ -117,7 +143,7 @@ export function AppLayout() {
                           size="sm"
                           aria-label={languageLabel}
                           data-tour="nav-language"
-                          className="h-7 gap-1 px-2 text-xs font-medium text-muted-foreground uppercase hover:text-foreground"
+                          className="h-7 gap-1 px-1.5 text-xs font-medium text-muted-foreground uppercase hover:text-foreground sm:px-2"
                         />
                       }
                     />
