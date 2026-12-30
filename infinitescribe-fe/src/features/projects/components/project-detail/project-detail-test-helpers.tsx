@@ -11,6 +11,7 @@ import {
 import { expect, vi } from 'vitest'
 
 import { httpClient } from '@/lib/http-client'
+import { LocaleProvider } from '@/providers'
 import {
   createFolderFixture,
   createProjectFixture,
@@ -123,18 +124,25 @@ export const renderProjectDetail = (
   })
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[initialEntry ?? `/projects/${projectId}`]}>
-        <LocationDisplay />
-        <Routes>
-          <Route path="/projects/:projectId" element={<ProjectDetailRoute />} />
-          <Route
-            path="/projects/:projectId/folders/:folderId"
-            element={<ProjectDetailRoute />}
-          />
-          <Route path="/projects" element={<div>Projects List Route</div>} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <LocaleProvider>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={[initialEntry ?? `/projects/${projectId}`]}
+        >
+          <LocationDisplay />
+          <Routes>
+            <Route
+              path="/projects/:projectId"
+              element={<ProjectDetailRoute />}
+            />
+            <Route
+              path="/projects/:projectId/folders/:folderId"
+              element={<ProjectDetailRoute />}
+            />
+            <Route path="/projects" element={<div>Projects List Route</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </LocaleProvider>,
   )
 }

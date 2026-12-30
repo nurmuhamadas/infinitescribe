@@ -1,10 +1,11 @@
-from typing import Annotated
+from typing import Annotated, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from infinitescribe.core.config import Settings
+from infinitescribe.core.errors import ApiError
 from infinitescribe.dependencies import get_app_settings, get_db_session, get_transcription_worker
 from infinitescribe.schemas.project import (
     ProjectCreateRequest,
@@ -26,6 +27,14 @@ from infinitescribe.services.projects import (
 from infinitescribe.services.worker import TranscriptionWorker
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+
+
+def _raise_project_not_found() -> NoReturn:
+    raise ApiError(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Project not found",
+        error_code="PROJECT_NOT_FOUND",
+    )
 
 
 def _to_project_response(item: ProjectWithCounts) -> ProjectResponse:
@@ -51,9 +60,10 @@ async def read_projects(
     try:
         page = await list_projects(session, q=q, sort=sort, cursor=cursor)
     except InvalidCursorError as exc:
-        raise HTTPException(
+        raise ApiError(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid cursor",
+            error_code="INVALID_CURSOR",
         ) from exc
     return ProjectListResponse(
         items=[_to_project_response(item) for item in page.items],
@@ -69,10 +79,7 @@ async def read_project(
 ) -> ProjectResponse:
     item = await get_project(session, project_id)
     if item is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
+        _raise_project_not_found()
     return _to_project_response(item)
 
 
@@ -101,10 +108,7 @@ async def update_project_endpoint(
         changes=payload.model_dump(exclude_unset=True),
     )
     if item is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
+        _raise_project_not_found()
     return _to_project_response(item)
 
 
@@ -121,8 +125,5 @@ async def delete_project_endpoint(
 ) -> None:
     deleted_files = await delete_project(session, project_id)
     if deleted_files is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
-        )
+        _raise_project_not_found()
     schedule_deleted_files_cleanup(session, settings.storage_dir, deleted_files, worker=worker)

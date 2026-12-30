@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { LocaleProvider } from '@/providers'
 import { selectOption } from '@/test/select-option'
 
 import { ProjectsSection } from './projects-section'
@@ -34,11 +35,13 @@ function RenderProjectsSection(initialEntry = '/projects') {
   })
 
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <QueryClientProvider client={queryClient}>
-        <ProjectsSection />
-      </QueryClientProvider>
-    </MemoryRouter>,
+    <LocaleProvider>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <QueryClientProvider client={queryClient}>
+          <ProjectsSection />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </LocaleProvider>,
   )
 }
 

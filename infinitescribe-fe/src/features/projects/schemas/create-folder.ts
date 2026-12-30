@@ -1,16 +1,20 @@
 import { z } from 'zod'
 
+import { i18n } from '@/lib/i18n'
+
 export const FOLDER_NAME_MAX_LENGTH = 60
 
 export const folderNameSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Folder name is required.')
-    .max(
-      FOLDER_NAME_MAX_LENGTH,
-      `Folder name must be ${String(FOLDER_NAME_MAX_LENGTH)} characters or fewer.`,
-    ),
+    .min(1, { error: () => i18n.t('validation.folders.nameRequired') })
+    .max(FOLDER_NAME_MAX_LENGTH, {
+      error: () =>
+        i18n.t('validation.folders.nameMaxLength', {
+          max: FOLDER_NAME_MAX_LENGTH,
+        }),
+    }),
 })
 
 export type FolderNameFormValues = z.input<typeof folderNameSchema>

@@ -1,4 +1,5 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 
@@ -13,9 +14,11 @@ export function ProjectsPagination({
   nextCursor,
   onPageChange,
 }: ProjectsPaginationProps) {
+  const { t } = useTranslation()
+
   return (
     <nav
-      aria-label="Projects pagination"
+      aria-label={t('projects.pagination.ariaLabel')}
       className="flex items-center justify-end gap-2"
     >
       <Button
@@ -29,7 +32,7 @@ export function ProjectsPagination({
         }}
       >
         <CaretLeftIcon data-icon="inline-start" aria-hidden="true" />
-        Previous
+        {t('projects.pagination.previous')}
       </Button>
       <Button
         type="button"
@@ -41,7 +44,7 @@ export function ProjectsPagination({
           }
         }}
       >
-        Next
+        {t('projects.pagination.next')}
         <CaretRightIcon data-icon="inline-end" aria-hidden="true" />
       </Button>
     </nav>

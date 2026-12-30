@@ -3,6 +3,7 @@ import {
   MagnifyingGlassIcon,
   PlusIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { AppState } from '@/components/common/app-state'
 import { Button } from '@/components/ui/button'
@@ -14,9 +15,11 @@ interface ProjectsLoadingProps {
 }
 
 export function ProjectsLoading({ gridClassName }: ProjectsLoadingProps) {
+  const { t } = useTranslation()
+
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-5">
-      <span className="sr-only">Loading projects…</span>
+      <span className="sr-only">{t('projects.loading')}</span>
       <ul className={gridClassName} aria-hidden="true">
         {Array.from({ length: 6 }, (_, index) => (
           <ProjectCardSkeleton key={index} />
@@ -31,16 +34,18 @@ interface ProjectsEmptyProps {
 }
 
 export function ProjectsEmpty({ onCreateProject }: ProjectsEmptyProps) {
+  const { t } = useTranslation()
+
   return (
     <AppState
       icon={<FolderDashedIcon />}
-      title="No projects yet"
-      description="Create your first project to organize audio and video files for transcription."
+      title={t('projects.empty.title')}
+      description={t('projects.empty.description')}
       primaryAction={
         onCreateProject !== undefined ? (
           <Button type="button" onClick={onCreateProject}>
             <PlusIcon data-icon="inline-start" aria-hidden="true" />
-            Create project
+            {t('projects.createProject')}
           </Button>
         ) : undefined
       }
@@ -59,21 +64,23 @@ export function ProjectsNoMatch({
   onClearSearch,
   onCreateProject,
 }: ProjectsNoMatchProps) {
+  const { t } = useTranslation()
+
   return (
     <AppState
       icon={<MagnifyingGlassIcon />}
-      title="No matching projects"
-      description={`No projects match "${query.trim()}". Try a different search or clear the filter.`}
+      title={t('projects.noMatch.title')}
+      description={t('projects.noMatch.description', { query: query.trim() })}
       primaryAction={
         <Button type="button" onClick={onClearSearch}>
-          Clear search
+          {t('common.clearSearch')}
         </Button>
       }
       secondaryAction={
         onCreateProject !== undefined ? (
           <Button type="button" variant="outline" onClick={onCreateProject}>
             <PlusIcon data-icon="inline-start" aria-hidden="true" />
-            Create project
+            {t('projects.createProject')}
           </Button>
         ) : undefined
       }

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FolderSimpleIcon, StackSimpleIcon } from '@phosphor-icons/react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { Input } from '@/components/ui/input'
@@ -40,6 +41,7 @@ export function CreateFolderDialog({
   parentFolder,
   onCreated,
 }: CreateFolderDialogProps) {
+  const { t } = useTranslation()
   const {
     register,
     handleSubmit,
@@ -88,7 +90,7 @@ export function CreateFolderDialog({
     )
   }
 
-  const destinationName = parentFolder?.name ?? 'Project root'
+  const destinationName = parentFolder?.name ?? t('folders.projectRoot')
 
   const destinationBanner = (
     <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
@@ -103,7 +105,7 @@ export function CreateFolderDialog({
           aria-hidden="true"
         />
       )}
-      <span className="shrink-0">Creating in</span>
+      <span className="shrink-0">{t('folders.dialogs.creatingIn')}</span>
       <span className="truncate font-medium text-foreground">
         {destinationName}
       </span>
@@ -114,18 +116,18 @@ export function CreateFolderDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="New folder"
-      description="Create a folder to group related recordings and transcripts."
+      title={t('folders.dialogs.createTitle')}
+      description={t('folders.dialogs.createDescription')}
       beforeForm={destinationBanner}
-      submitLabel="Create folder"
-      pendingLabel="Creating…"
+      submitLabel={t('folders.dialogs.createSubmit')}
+      pendingLabel={t('folders.dialogs.creating')}
       isPending={isPending}
-      errorTitle="Could not create folder"
+      errorTitle={t('folders.dialogs.createErrorTitle')}
       errorMessage={
         isError
           ? getFolderMutationErrorMessage(
               error,
-              'Please check the folder name and try again.',
+              t('folders.dialogs.clientErrorFallback'),
             )
           : null
       }
@@ -134,10 +136,10 @@ export function CreateFolderDialog({
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="folder-name">Name</Label>
+        <Label htmlFor="folder-name">{t('folders.dialogs.nameLabel')}</Label>
         <Input
           id="folder-name"
-          placeholder="e.g. Season 1"
+          placeholder={t('folders.dialogs.namePlaceholder')}
           autoComplete="off"
           autoFocus
           aria-invalid={errors.name !== undefined}

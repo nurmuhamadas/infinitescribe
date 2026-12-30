@@ -18,8 +18,13 @@ export interface FolderDropData {
   [key: string]: unknown
 }
 
+export interface FolderDropError {
+  kind: 'file' | 'folder'
+  error: unknown
+}
+
 export interface FolderDragContextValue {
-  dropError: string | null
+  dropError: FolderDropError | null
   isPendingMove: boolean
   clearDropError: () => void
 }

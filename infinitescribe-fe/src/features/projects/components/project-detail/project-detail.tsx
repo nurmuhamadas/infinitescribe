@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { WarningCircleIcon, XIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { NotFound } from '@/components/layout'
@@ -12,6 +13,10 @@ import { FolderDragProvider } from '../../context/folder-drag-provider'
 import { useFolderTreeExpansion } from '../../hooks/use-folder-tree-expansion'
 import { useProject } from '../../hooks/use-project'
 import { useProjectFolderTree } from '../../hooks/use-project-folder-tree'
+import {
+  getFileMoveErrorMessage,
+  getFolderMutationErrorMessage,
+} from '../../utils/error-message'
 import { getFolderAncestors, getFolderPath } from '../../utils/folder-tree'
 import { FolderTreePanel } from '../folder-tree-panel/folder-tree-panel'
 import { ProjectContentsPanel } from '../project-contents-panel/project-contents-panel'
@@ -26,10 +31,19 @@ interface ProjectDetailProps {
 }
 
 function FolderDropErrorBanner() {
+  const { t } = useTranslation()
   const { dropError, clearDropError } = useFolderDrag()
   if (dropError === null) {
     return null
   }
+
+  const message =
+    dropError.kind === 'file'
+      ? getFileMoveErrorMessage(dropError.error)
+      : getFolderMutationErrorMessage(
+          dropError.error,
+          t('folders.dialogs.moveFolderErrorFallback'),
+        )
 
   return (
     <div
@@ -41,13 +55,13 @@ function FolderDropErrorBanner() {
           className="mt-0.5 size-4 shrink-0"
           aria-hidden="true"
         />
-        <p className="leading-relaxed">{dropError}</p>
+        <p className="leading-relaxed">{message}</p>
       </div>
       <Button
         type="button"
         variant="ghost"
         size="icon-xs"
-        aria-label="Dismiss move error"
+        aria-label={t('folders.dismissMoveError')}
         onClick={clearDropError}
         className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
       >
@@ -58,6 +72,7 @@ function FolderDropErrorBanner() {
 }
 
 export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const activeFolderId = folderId ?? null
@@ -101,8 +116,8 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     if (error instanceof ApiError && error.status === 404) {
       return (
         <NotFound
-          title="Project not found"
-          description="This project doesn’t exist or may have been deleted."
+          title={t('projects.notFound.title')}
+          description={t('projects.notFound.description')}
         />
       )
     }
@@ -110,7 +125,7 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
     return (
       <section className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-24">
         <ProjectsQueryError
-          title="Could not load project"
+          title={t('projects.loadProjectError')}
           error={error}
           isRetrying={isFetching}
           onRetry={() => {
@@ -164,12 +179,12 @@ export function ProjectDetail({ projectId, folderId }: ProjectDetailProps) {
 
           <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
             <aside
-              aria-label="Folders"
+              aria-label={t('folders.heading')}
               className="hidden rounded-xl border border-border bg-card p-4 lg:block"
             >
               <div className="px-1 pb-2.5">
                 <h2 className="font-heading text-sm font-semibold tracking-tight text-foreground">
-                  Folders
+                  {t('folders.heading')}
                 </h2>
               </div>
               <FolderTreePanel

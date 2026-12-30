@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { FormDialog } from '@/components/common/form-dialog'
 
@@ -24,6 +25,7 @@ export function MoveFolderDialogForm({
   onOpenChange,
   onMoved,
 }: MoveFolderDialogFormProps) {
+  const { t } = useTranslation()
   const [selectedParentId, setSelectedParentId] = useState<
     string | null | undefined
   >(undefined)
@@ -60,18 +62,20 @@ export function MoveFolderDialogForm({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Move folder"
-      description={`Choose a destination for “${folder.name}”.`}
-      submitLabel="Move"
-      pendingLabel="Moving…"
+      title={t('folders.dialogs.moveFolderTitle')}
+      description={t('folders.dialogs.moveFolderDescription', {
+        name: folder.name,
+      })}
+      submitLabel={t('folders.dialogs.moveSubmit')}
+      pendingLabel={t('folders.dialogs.moving')}
       isPending={isPending}
       submitDisabled={selectedParentId === undefined}
-      errorTitle="Could not move folder"
+      errorTitle={t('folders.dialogs.moveFolderErrorTitle')}
       errorMessage={
         isError
           ? getFolderMutationErrorMessage(
               error,
-              'Could not move this folder. Please try again.',
+              t('folders.dialogs.moveFolderErrorFallback'),
             )
           : null
       }

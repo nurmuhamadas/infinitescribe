@@ -1,11 +1,17 @@
+import { getActiveLocale, i18n, INTL_LOCALE_MAP } from '@/lib/i18n'
+
 import {
   MAX_FOLDER_DEPTH,
   type Folder,
   type FolderTreeNode,
 } from '../types/folder'
 
-export const formatFolderCount = (count: number): string =>
-  count === 1 ? '1 folder' : `${String(count)} folders`
+export const formatFolderCount = (count: number): string => {
+  const formattedCount = new Intl.NumberFormat(
+    INTL_LOCALE_MAP[getActiveLocale()],
+  ).format(count)
+  return i18n.t('folders.folderCount', { count, formattedCount })
+}
 
 export const getFolderPath = (
   projectId: string,
@@ -216,16 +222,18 @@ export function createFolderMoveValidator(
 
   return (candidateParentId, candidateDepth) => {
     if (candidateParentId === sourceFolder.id) {
-      return 'Current folder'
+      return i18n.t('folders.moveReasons.currentFolder')
     }
     if (candidateParentId !== null && descendantIds.has(candidateParentId)) {
-      return 'Inside this folder'
+      return i18n.t('folders.moveReasons.insideThisFolder')
     }
     if (candidateParentId === sourceFolder.parent_id) {
-      return 'Current location'
+      return i18n.t('folders.moveReasons.currentLocation')
     }
     if (candidateDepth + subtreeHeight > MAX_FOLDER_DEPTH) {
-      return `Exceeds ${String(MAX_FOLDER_DEPTH)}-level limit`
+      return i18n.t('folders.moveReasons.exceedsMaxDepth', {
+        max: MAX_FOLDER_DEPTH,
+      })
     }
     return null
   }

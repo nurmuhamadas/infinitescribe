@@ -1,4 +1,5 @@
 import type { ReactNode, SubmitEventHandler } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { InlineAlert } from '@/components/common/inline-alert'
 import { Button } from '@/components/ui/button'
@@ -37,14 +38,17 @@ export function FormDialog({
   beforeForm,
   submitLabel,
   pendingLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   isPending = false,
   submitDisabled = false,
-  errorTitle = 'Action failed',
+  errorTitle,
   errorMessage,
   onSubmit,
   children,
 }: FormDialogProps) {
+  const { t } = useTranslation()
+  const resolvedCancelLabel = cancelLabel ?? t('common.cancel')
+  const resolvedErrorTitle = errorTitle ?? t('common.actionFailed')
   const handleOpenChange = (nextOpen: boolean) => {
     if (isPending && !nextOpen) {
       return
@@ -70,7 +74,7 @@ export function FormDialog({
           {errorMessage !== undefined && errorMessage !== null ? (
             <InlineAlert
               variant="destructive"
-              title={errorTitle}
+              title={resolvedErrorTitle}
               description={errorMessage}
             />
           ) : null}
@@ -86,7 +90,7 @@ export function FormDialog({
                 handleOpenChange(false)
               }}
             >
-              {cancelLabel}
+              {resolvedCancelLabel}
             </Button>
             <Button type="submit" disabled={isPending || submitDisabled}>
               {isPending ? (pendingLabel ?? submitLabel) : submitLabel}

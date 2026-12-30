@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { Input } from '@/components/ui/input'
@@ -32,6 +33,7 @@ export function RenameFolderDialog({
   open,
   onOpenChange,
 }: RenameFolderDialogProps) {
+  const { t } = useTranslation()
   const {
     register,
     handleSubmit,
@@ -85,17 +87,17 @@ export function RenameFolderDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Rename folder"
-      description="Enter a new name for this folder."
-      submitLabel="Save changes"
-      pendingLabel="Saving…"
+      title={t('folders.dialogs.renameTitle')}
+      description={t('folders.dialogs.renameDescription')}
+      submitLabel={t('folders.dialogs.renameSubmit')}
+      pendingLabel={t('folders.dialogs.saving')}
       isPending={isPending}
-      errorTitle="Could not rename folder"
+      errorTitle={t('folders.dialogs.renameErrorTitle')}
       errorMessage={
         isError
           ? getFolderMutationErrorMessage(
               error,
-              'Please check the folder name and try again.',
+              t('folders.dialogs.clientErrorFallback'),
             )
           : null
       }
@@ -104,10 +106,12 @@ export function RenameFolderDialog({
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="rename-folder-name">Name</Label>
+        <Label htmlFor="rename-folder-name">
+          {t('folders.dialogs.nameLabel')}
+        </Label>
         <Input
           id="rename-folder-name"
-          placeholder="e.g. Season 1"
+          placeholder={t('folders.dialogs.namePlaceholder')}
           autoComplete="off"
           autoFocus
           aria-invalid={errors.name !== undefined}

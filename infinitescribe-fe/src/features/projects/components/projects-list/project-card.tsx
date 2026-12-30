@@ -4,9 +4,11 @@ import {
   PencilSimpleIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { ActionsMenu } from '@/components/common/actions-menu'
+import { getActiveLocale, INTL_LOCALE_MAP } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 import type { Project } from '../../types/project'
@@ -18,6 +20,19 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
+  const { t } = useTranslation()
+  const numberFormatter = new Intl.NumberFormat(
+    INTL_LOCALE_MAP[getActiveLocale()],
+  )
+  const folderCountLabel = t('projects.folderCount', {
+    count: project.folder_count,
+    formattedCount: numberFormatter.format(project.folder_count),
+  })
+  const fileCountLabel = t('projects.fileCount', {
+    count: project.file_count,
+    formattedCount: numberFormatter.format(project.file_count),
+  })
+
   return (
     <li className="relative">
       <Link
@@ -40,34 +55,34 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
               project.description === null && 'italic',
             )}
           >
-            {project.description ?? 'No description'}
+            {project.description ?? t('projects.noDescription')}
           </p>
 
           <div className="mt-auto flex items-center gap-4 border-t border-border/70 pt-3.5 text-xs text-muted-foreground tabular-nums">
             <span className="inline-flex items-center gap-1.5">
               <FolderSimpleIcon className="size-3.5" aria-hidden="true" />
-              {project.folder_count} folders
+              {folderCountLabel}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <FileTextIcon className="size-3.5" aria-hidden="true" />
-              {project.file_count} files
+              {fileCountLabel}
             </span>
           </div>
         </article>
       </Link>
       <ActionsMenu
-        ariaLabel={`Actions for ${project.name}`}
+        ariaLabel={t('common.actionsFor', { name: project.name })}
         triggerClassName="absolute top-4 right-4 z-10"
         items={[
           {
-            label: 'Edit',
+            label: t('common.edit'),
             icon: <PencilSimpleIcon aria-hidden="true" />,
             onSelect: () => {
               onEdit?.(project)
             },
           },
           {
-            label: 'Delete',
+            label: t('common.delete'),
             icon: <TrashIcon aria-hidden="true" />,
             variant: 'destructive',
             onSelect: () => {

@@ -54,7 +54,10 @@ async def test_list_folders_returns_404_when_project_not_found(
     response = await database_client.get(folders_path(missing_id))
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Project not found"}
+    assert response.json() == {
+        "detail": "Project not found",
+        "error_code": "PROJECT_NOT_FOUND",
+    }
 
 
 async def test_list_folders_returns_project_folders_ordered_newest_first(
@@ -180,7 +183,11 @@ async def test_create_nested_folders_up_to_level_3_and_rejects_level_4(
         json={"name": "Level 4", "parent_id": level_3_id},
     )
     assert level_4.status_code == 422
-    assert "3" in level_4.json()["detail"]
+    assert level_4.json() == {
+        "detail": "Folders cannot be nested more than 3 levels deep",
+        "error_code": "FOLDER_DEPTH_LIMIT",
+        "error_params": {"max_depth": 3},
+    }
 
 
 async def test_create_folder_returns_404_for_missing_project(
@@ -194,7 +201,10 @@ async def test_create_folder_returns_404_for_missing_project(
     )
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Project not found"}
+    assert response.json() == {
+        "detail": "Project not found",
+        "error_code": "PROJECT_NOT_FOUND",
+    }
 
 
 async def test_create_folder_rejects_missing_or_cross_project_parent(
@@ -218,12 +228,20 @@ async def test_create_folder_rejects_missing_or_cross_project_parent(
         json={"name": "Child", "parent_id": missing_parent_id},
     )
     assert missing_resp.status_code == 404
+    assert missing_resp.json() == {
+        "detail": "Parent folder not found",
+        "error_code": "PARENT_FOLDER_NOT_FOUND",
+    }
 
     cross_resp = await database_client.post(
         folders_path(project_a.id),
         json={"name": "Child", "parent_id": foreign_parent_id},
     )
     assert cross_resp.status_code == 404
+    assert cross_resp.json() == {
+        "detail": "Parent folder not found",
+        "error_code": "PARENT_FOLDER_NOT_FOUND",
+    }
 
 
 @pytest.mark.parametrize("bad_name", ["", "   ", "\t\n", "a" * 61])
@@ -503,7 +521,10 @@ async def test_rename_folder_returns_409_on_case_insensitive_sibling_conflict(
         json={"name": "  alpha  "},
     )
     assert root_conflict.status_code == 409
-    assert root_conflict.json() == {"detail": "A folder with this name already exists here"}
+    assert root_conflict.json() == {
+        "detail": "A folder with this name already exists here",
+        "error_code": "DUPLICATE_FOLDER_NAME",
+    }
 
     child_1 = await database_client.post(
         folders_path(project.id),
@@ -625,17 +646,26 @@ async def test_delete_folder_returns_404_for_missing_or_foreign_targets(
         f"{folders_path(missing_id)}/{other_folder_id}"
     )
     assert missing_project_resp.status_code == 404
-    assert missing_project_resp.json() == {"detail": "Project not found"}
+    assert missing_project_resp.json() == {
+        "detail": "Project not found",
+        "error_code": "PROJECT_NOT_FOUND",
+    }
 
     missing_folder_resp = await database_client.delete(f"{folders_path(project.id)}/{missing_id}")
     assert missing_folder_resp.status_code == 404
-    assert missing_folder_resp.json() == {"detail": "Folder not found"}
+    assert missing_folder_resp.json() == {
+        "detail": "Folder not found",
+        "error_code": "FOLDER_NOT_FOUND",
+    }
 
     foreign_folder_resp = await database_client.delete(
         f"{folders_path(project.id)}/{other_folder_id}"
     )
     assert foreign_folder_resp.status_code == 404
-    assert foreign_folder_resp.json() == {"detail": "Folder not found"}
+    assert foreign_folder_resp.json() == {
+        "detail": "Folder not found",
+        "error_code": "FOLDER_NOT_FOUND",
+    }
 
     other_list_resp = await database_client.get(folders_path(other_project.id))
     assert other_list_resp.status_code == 200
@@ -743,18 +773,30 @@ async def test_move_folder_rejects_self_and_descendant_cycles(
         json={"parent_id": parent_id},
     )
     assert self_resp.status_code == 422
+    assert self_resp.json() == {
+        "detail": "Cannot move a folder into itself or its descendants",
+        "error_code": "FOLDER_CYCLE",
+    }
 
     child_resp = await database_client.patch(
         f"{folders_path(project.id)}/{parent_id}",
         json={"parent_id": child_id},
     )
     assert child_resp.status_code == 422
+    assert child_resp.json() == {
+        "detail": "Cannot move a folder into itself or its descendants",
+        "error_code": "FOLDER_CYCLE",
+    }
 
     grandchild_resp = await database_client.patch(
         f"{folders_path(project.id)}/{parent_id}",
         json={"parent_id": grandchild_id},
     )
     assert grandchild_resp.status_code == 422
+    assert grandchild_resp.json() == {
+        "detail": "Cannot move a folder into itself or its descendants",
+        "error_code": "FOLDER_CYCLE",
+    }
 
 
 async def test_move_folder_enforces_max_depth_across_moved_subtree(
@@ -796,6 +838,11 @@ async def test_move_folder_enforces_max_depth_across_moved_subtree(
         json={"parent_id": b2_id},
     )
     assert too_deep.status_code == 422
+    assert too_deep.json() == {
+        "detail": "Folders cannot be nested more than 3 levels deep",
+        "error_code": "FOLDER_DEPTH_LIMIT",
+        "error_params": {"max_depth": 3},
+    }
 
     # Moving A1 (height 2) under B1 (depth 1) -> 1 + 2 = 3 <= 3 -> allowed
     just_right = await database_client.patch(
@@ -812,6 +859,11 @@ async def test_move_folder_enforces_max_depth_across_moved_subtree(
         json={"parent_id": a2_id},
     )
     assert leaf_too_deep.status_code == 422
+    assert leaf_too_deep.json() == {
+        "detail": "Folders cannot be nested more than 3 levels deep",
+        "error_code": "FOLDER_DEPTH_LIMIT",
+        "error_params": {"max_depth": 3},
+    }
 
 
 async def test_move_folder_rejects_case_insensitive_sibling_name_collision(
@@ -838,6 +890,10 @@ async def test_move_folder_rejects_case_insensitive_sibling_name_collision(
         json={"parent_id": dest_id},
     )
     assert conflict.status_code == 409
+    assert conflict.json() == {
+        "detail": "A folder with this name already exists here",
+        "error_code": "DUPLICATE_FOLDER_NAME",
+    }
 
     # Verify folder remained at root with original name (no auto-rename)
     list_resp = await database_client.get(folders_path(project.id))

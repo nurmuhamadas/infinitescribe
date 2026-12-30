@@ -1,4 +1,5 @@
 import { StackSimpleIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import type { FolderTreeNode } from '../../types/folder'
 import { DestinationBranch } from './destination-branch'
@@ -20,16 +21,17 @@ export function MoveDestinationList({
   getDisabledReason,
   onSelect,
 }: MoveDestinationListProps) {
+  const { t } = useTranslation()
   const rootDisabledReason = getDisabledReason(null, 0)
 
   return (
     <div
       role="radiogroup"
-      aria-label="Destination folder"
+      aria-label={t('folders.dialogs.destinationAriaLabel')}
       className="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-lg border border-border bg-background p-2"
     >
       <DestinationOption
-        label="Project root"
+        label={t('folders.projectRoot')}
         icon={StackSimpleIcon}
         isSelected={selectedParentId === null}
         disabledReason={rootDisabledReason}
