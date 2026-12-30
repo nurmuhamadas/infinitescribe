@@ -1,0 +1,62 @@
+---
+title: Pengantar
+description: Gambaran umum InfiniteScribe, alur kerja transkripsi offline, dan konsep inti.
+---
+
+InfiniteScribe adalah aplikasi web self-hosted untuk mentranskripsi rekaman
+audio dan video menjadi teks secara lokal menggunakan model speech-to-text
+open-weight. Rekaman kamu tetap berada di perangkat kamu sendiri—tanpa unggahan
+ke cloud, akun, atau biaya per menit.
+
+## Fitur yang tersedia saat ini
+
+- **Dasbor ringkasan:** Pantau total jam transkripsi selesai, jumlah **File**
+  dan **Proyek** yang selesai, serta buka 5 **File** yang paling baru diunggah
+  dari seluruh **Proyek** langsung dari `/`.
+- **Proyek dan Folder bersarang:** Buat, ganti nama, pindahkan, cari, dan hapus
+  **Proyek** serta **Folder** bersarang (hingga 3 tingkat kedalaman).
+- **File dan pemutaran media:** Unggah **File** audio atau video (hingga
+  500 MB), cari di dalam **Proyek** atau **Folder**, putar audio tersimpan
+  dengan dukungan HTTP Range, dan unduh rekaman asli.
+- **Transkripsi lokal:** Transkripsi **File** di latar belakang menggunakan
+  `faster-whisper` dengan enam **Model Transkripsi** (`tiny`, `base`, `small`,
+  `medium`, `large-v3`, dan `large-v3-turbo`), akselerasi GPU CUDA dengan
+  fallback CPU otomatis, progres langsung melalui Server-Sent Events (SSE), dan
+  dukungan coba ulang untuk pekerjaan yang gagal.
+- **Tinjau dan edit:** Putar kembali rekaman berdampingan dengan teks
+  **Transkrip** yang tersinkron, klik **Segmen** mana pun untuk melompat ke
+  waktunya, dan edit teks **Segmen** secara langsung.
+- **Ekspor dan segmentasi ulang:** Ekspor **Transkrip** yang selesai ke `TXT`,
+  `CSV`, atau `SRT` dengan segmentasi ulang yang dapat diatur (`max_words`,
+  `max_duration`, `max_chars`, dan `sentence_aware`) berbasis penanda waktu
+  tingkat kata yang tersimpan.
+- **Pengaturan dan diagnostik:** Beralih antara tema terang dan gelap, pilih
+  **Bahasa Tampilan**, unduh serta kelola **Model Transkripsi** langsung di
+  aplikasi dengan progres SSE real-time, dan periksa kemampuan komputasi serta
+  penyimpanan lokal.
+
+## Konsep inti
+
+InfiniteScribe menggunakan seperangkat istilah yang ringkas dan konsisten di
+seluruh aplikasi dan dokumentasi:
+
+| Istilah               | Arti                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Proyek**            | Wadah bernama untuk sekumpulan pekerjaan transkripsi, dengan deskripsi opsional.                             |
+| **Folder**            | Wadah bernama di dalam **Proyek** untuk mengatur **File** dan dapat menampung **Folder** bersarang.          |
+| **File**              | Rekaman audio atau video yang ditempatkan di dalam **Proyek**, baik di root maupun di dalam **Folder**.      |
+| **Transkrip**         | Hasil teks yang dibuat dari sebuah **File**, terdiri dari daftar berurutan **Segmen**.                       |
+| **Segmen**            | Potongan teks berpenanda waktu di dalam **Transkrip** yang merujuk pada rentang waktu di dalam **File**-nya. |
+| **Model Transkripsi** | Model speech-to-text yang digunakan untuk menghasilkan **Transkrip** dari sebuah **File**.                   |
+
+## Cakupan saat ini
+
+InfiniteScribe tersedia sebagai aplikasi lokal satu perintah
+(`uvx --python 3.12 infinitescribe`) dengan SQLite tertanam, pemeriksaan media
+PyAV bawaan, unduhan **Model Transkripsi** di dalam aplikasi, dan build Docker
+satu kontainer. Saat ini aplikasi ditujukan untuk penggunaan lokal satu
+pengguna; autentikasi, penerapan multi-pengguna, dan pemotongan audio belum
+diimplementasikan.
+
+Untuk mengikuti perkembangan atau melaporkan masalah, kunjungi
+[repositori GitHub InfiniteScribe](https://github.com/nurmuhamadas/infinitescribe).

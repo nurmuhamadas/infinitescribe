@@ -1,0 +1,110 @@
+---
+title: Proyek & Folder
+description: Buat Proyek, atur Folder bersarang hingga 3 tingkat kedalaman, serta unggah, rekam, pindahkan, cari, atau unduh File audio dan video.
+---
+
+InfiniteScribe mengatur seluruh pekerjaan transkripsi dalam hierarki yang
+jelas: **Proyek** berisi **Folder** dan **File**, dan setiap **File**
+menghasilkan satu **Transkrip** yang tersusun dari **Segmen** berurutan.
+
+## Proyek
+
+**Proyek** adalah wadah bernama untuk sekumpulan pekerjaan transkripsi, dengan
+deskripsi opsional.
+
+- **Buat Proyek:** Buka tampilan **Proyek**, klik tombol untuk membuat
+  **Proyek** baru, lalu berikan nama (beserta deskripsi opsional).
+- **Cari dan jelajahi:** Filter **Proyek** berdasarkan nama dan telusuri hasil
+  yang terpaginasi.
+- **Edit atau hapus:** Ganti nama **Proyek**, perbarui deskripsinya, atau hapus
+  jika sudah tidak dibutuhkan. Menghapus **Proyek** akan menghapus seluruh
+  **Folder**, **File**, dan media tersimpan di disk.
+
+## Folder
+
+**Folder** adalah wadah bernama di dalam **Proyek** untuk mengatur **File** dan
+dapat menampung **Folder** bersarang.
+
+### Batas kedalaman bersarang
+
+**Folder** dapat disarangkan hingga **3 tingkat kedalaman**
+(`MAX_FOLDER_DEPTH = 3`):
+
+```text
+Root Proyek (tingkat 0)
+└── Wawancara (tingkat 1)
+    └── Musim 1 (tingkat 2)
+        └── Audio Mentah (tingkat 3 — kedalaman maksimum)
+```
+
+- Upaya membuat **Folder** di dalam **Folder** tingkat 3 akan ditolak.
+- Memindahkan **Folder** yang memiliki **Folder** bersarang akan memeriksa
+  gabungan tinggi sub-struktur terhadap kedalaman tujuan agar total kedalaman
+  tidak pernah melebihi 3.
+- Kamu tidak dapat memindahkan **Folder** ke dalam dirinya sendiri atau ke dalam
+  turunannya.
+
+### Menamai dan mengelola Folder
+
+- Nama **Folder** yang sejajar di bawah induk yang sama (atau root **Proyek**)
+  harus unik tanpa membedakan huruf besar/kecil.
+- Kamu dapat membuat, mengganti nama, memindahkan (melalui drag-and-drop atau
+  dialog pindah), mencari, membuka/menutup, dan menghapus **Folder**.
+- Menghapus **Folder** akan ikut menghapus seluruh **Folder** bersarang dan
+  **File** di dalamnya, beserta media tersimpan di disk.
+
+## File
+
+**File** adalah rekaman audio atau video yang ditempatkan di dalam **Proyek**,
+baik di root maupun di dalam **Folder**.
+
+### Format media dan batas ukuran yang didukung
+
+InfiniteScribe menerima 10 ekstensi audio dan video:
+
+| Kategori | Ekstensi yang didukung                    |
+| -------- | ----------------------------------------- |
+| Audio    | `mp3`, `wav`, `m4a`, `ogg`, `flac`, `aac` |
+| Video    | `webm`, `mp4`, `mov`, `mkv`               |
+
+- **Batas unggahan bawaan:** **500 MB** per **File** (`524288000` byte). Kamu
+  dapat mengubahnya melalui variabel lingkungan
+  `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` (atau di dalam file `.env`).
+- **Validasi media:** Saat unggahan berlangsung, backend memakai PyAV bawaan
+  untuk memastikan rekaman valid dan memiliki durasi positif yang terbatas.
+  Tidak diperlukan instalasi `ffmpeg` atau `ffprobe` terpisah.
+
+### Mengunggah atau merekam File
+
+Buka sebuah **Proyek** (atau masuk ke dalam **Folder**) lalu buka dialog
+unggah:
+
+1. Tarik dan lepas rekaman, pilih file dari disk, atau beralih ke panel rekam
+   suara untuk merekam langsung di peramban.
+2. Pilih **Model Transkripsi** dan **Bahasa Transkripsi** (dari
+   100 bahasa yang didukung). Nilai bawaan mengikuti
+   [Bawaan Transkripsi di Pengaturan](/id/docs/reference/settings-and-troubleshooting/#bawaan-transkripsi).
+3. Kirim untuk mengunggah. InfiniteScribe menyimpan media di bawah
+   `INFINITESCRIBE_STORAGE_DIR` (bawaan: `<data_dir>/storage`), membuat
+   **File** dengan status `queued`, dan memasukkannya ke antrean transkripsi
+   latar belakang.
+
+Lihat [Model Transkripsi & Bahasa](/id/docs/guides/transcription-models-and-languages/)
+untuk panduan memilih **Model Transkripsi** dan memantau progres langsung.
+
+### Mengatur, mencari, dan mengunduh File
+
+Di dalam **Proyek** atau **Folder**, kamu dapat:
+
+- **Mencari** **File** berdasarkan nama (`q`).
+- **Mengganti nama** **File** tanpa mengubah media asli yang tersimpan.
+- **Memindahkan** **File** ke root **Proyek** atau ke **Folder** mana pun di
+  dalam **Proyek** yang sama.
+- **Mengunduh** rekaman asli melalui
+  `GET /api/v1/projects/{project_id}/files/{file_id}/download`.
+- **Menghapus** **File** untuk menghapus baris database, **Transkrip**, dan
+  media tersimpan dari disk.
+
+Setelah **File** mencapai status `completed`, buka **File** tersebut untuk
+melanjutkan ke
+[Meninjau & Mengedit Transkrip](/id/docs/guides/reviewing-and-editing-transcripts/).

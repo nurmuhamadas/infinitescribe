@@ -9,7 +9,7 @@ import Analytics from '../components/analytics.astro'
 import LanguageSwitcher from '../components/language-switcher.astro'
 import SeoMeta from '../components/seo-meta.astro'
 import ThemeProvider from '../components/starlight/ThemeProvider.astro'
-import { type WebLocale } from '../lib/i18n'
+import { getLocalizedPath, type WebLocale } from '../lib/i18n'
 import { LANDING_COPY } from '../lib/landing-copy'
 import {
   buildLandingJsonLd,
@@ -33,8 +33,7 @@ const pageUrl = canonicalUrl(Astro.url.pathname)
 const alternates = getAlternateLinks(Astro.url.pathname)
 const schemas = buildLandingJsonLd(locale)
 const homeHref = locale === 'id' ? '/id/' : '/'
-// Docs localization lands in #179; link to existing English /docs/ until /id/docs/ exists.
-const docsHref = '/docs/'
+const docsHref = getLocalizedPath('/docs/', locale)
 ---
 
 <!doctype html>

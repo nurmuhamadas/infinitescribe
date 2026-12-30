@@ -1,0 +1,91 @@
+---
+title: Instalasi Cepat
+description: Jalankan InfiniteScribe secara lokal dengan satu perintah (uvx --python 3.12 infinitescribe) — tanpa penyiapan database, pemeriksaan media PyAV bawaan, dan unduhan Model Transkripsi di dalam aplikasi.
+---
+
+InfiniteScribe berjalan secara lokal di perangkat kamu sendiri tanpa perlu
+menyiapkan database eksternal atau alat media terpisah. Satu perintah akan
+menjalankan server, menginisialisasi database SQLite tertanam, dan membuka
+antarmuka web di peramban kamu.
+
+## Prasyarat
+
+- **[`uv`](https://docs.astral.sh/uv/)** (atau Python `3.12`) — `uvx`
+  menjalankan InfiniteScribe di lingkungan terisolasi dan menangani dependensi
+  secara otomatis.
+
+Tidak diperlukan server PostgreSQL, toolchain Node.js, maupun instalasi
+`ffmpeg` / `ffprobe` terpisah. Validasi media dan pemeriksaan durasi
+menggunakan PyAV bawaan.
+
+## 1. Jalankan InfiniteScribe
+
+Jalankan:
+
+```bash
+uvx --python 3.12 infinitescribe
+```
+
+Perintah tersebut memulai InfiniteScribe di `http://127.0.0.1:8000`, membuat
+database SQLite tertanam (`infinitescribe.db`) serta penyimpanan **File**
+unggahan di direktori data pengguna sistem operasi kamu, menerapkan migrasi
+secara otomatis, dan membuka peramban kamu.
+
+### Opsi CLI umum
+
+Gunakan flag berikut untuk menyesuaikan host, port, lokasi data, atau peluncuran
+peramban:
+
+```bash
+uvx --python 3.12 infinitescribe --host 127.0.0.1 --port 8000 --data-dir /path/to/data --no-browser
+```
+
+| Flag           | Bawaan                                 | Variabel lingkungan       | Fungsi                                                            |
+| -------------- | -------------------------------------- | ------------------------- | ----------------------------------------------------------------- |
+| `--host`       | `127.0.0.1`                            | `INFINITESCRIBE_HOST`     | Antarmuka host yang digunakan                                     |
+| `--port`       | `8000`                                 | `INFINITESCRIBE_PORT`     | Port tempat server mendengarkan                                   |
+| `--data-dir`   | Direktori data OS (via `platformdirs`) | `INFINITESCRIBE_DATA_DIR` | Direktori untuk `infinitescribe.db` dan `storage/` hasil unggahan |
+| `--no-browser` | `false`                                | —                         | Jangan buka peramban secara otomatis saat server dimulai          |
+
+## 2. Unduh Model Transkripsi
+
+Buka **Pengaturan** (`/settings`) di antarmuka web. Di bawah **Model
+Transkripsi**, pilih salah satu dari enam **Model Transkripsi** `faster-whisper`
+yang didukung (`tiny`, `base`, `small`, `medium`, `large-v3`, atau
+`large-v3-turbo`) lalu klik **Unduh**.
+
+InfiniteScribe menampilkan progres unduhan langsung melalui Server-Sent Events
+(SSE), mendukung pembatalan, dan memverifikasi **Model Transkripsi** di cache
+lokal kamu. Setelah terunduh, proses transkripsi berjalan sepenuhnya offline.
+
+Jika kamu ingin menyiapkan cache **Model Transkripsi** secara manual atau
+menggunakan direktori kustom, lihat
+[Konfigurasi Lanjutan](/id/docs/getting-started/advanced-configuration/#direktori-data-dan-model-transkripsi-kustom).
+
+## 3. Verifikasi penyiapan kamu
+
+Buka `http://127.0.0.1:8000`. Dasbor **Ringkasan** seharusnya menampilkan:
+
+- Indikator kesehatan backend di header:
+  > Terhubung ke backend — pemeriksaan kesehatan ok
+- Metrik ringkasan (`0,0 jam` **Total ditranskripsi**, `0` **File selesai**, dan
+  `0` **Proyek** pada database baru).
+- Bagian **File terbaru** yang menampilkan kondisi kosong **Belum ada file**.
+
+Kamu juga dapat memeriksa endpoint kesehatan secara langsung:
+
+| URL                                      | Respons yang diharapkan (database baru)                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `http://127.0.0.1:8000/health`           | `{"status":"ok"}`                                                                                 |
+| `http://127.0.0.1:8000/api/v1`           | `{"version":"v1"}`                                                                                |
+| `http://127.0.0.1:8000/api/v1/dashboard` | `{"completed_duration_seconds":0.0,"completed_file_count":0,"project_count":0,"recent_files":[]}` |
+
+## Langkah selanjutnya
+
+- Buat **Proyek** pertamamu di
+  [Proyek & Folder](/id/docs/guides/projects-and-folders/).
+- Bandingkan **Model Transkripsi** dan bahasa yang didukung di
+  [Model Transkripsi & Bahasa](/id/docs/guides/transcription-models-and-languages/).
+- Atur override `.env`, Docker satu kontainer, akselerasi GPU CUDA, atau
+  penyiapan pengembangan kontributor di
+  [Konfigurasi Lanjutan](/id/docs/getting-started/advanced-configuration/).

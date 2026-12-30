@@ -1,11 +1,10 @@
 import { getLocalizedPath, type WebLocale } from './i18n.ts'
 import { LANDING_COPY } from './landing-copy.ts'
-import { DOCS_SECTIONS, SITE_URL } from './site-config.ts'
+import { DOCS_SECTIONS, DOCS_SITE_TITLE, SITE_URL } from './site-config.ts'
 import { GITHUB_URL, INSTALLATION_HREF } from './site-links.ts'
 
 export { SITE_URL }
 export const SITE_NAME = 'InfiniteScribe'
-export const DOCS_SITE_NAME = 'InfiniteScribe Docs'
 export const DEFAULT_TITLE = LANDING_COPY.en.seo.title
 export const DEFAULT_DESCRIPTION = LANDING_COPY.en.seo.description
 export const OG_IMAGE_PATH = '/og-image.png'
@@ -36,7 +35,11 @@ export interface AlternateLinks {
 const DOCS_SECTION_META = new Map(
   DOCS_SECTIONS.map((section) => [
     section.id,
-    { label: section.label, href: section.landingHref },
+    {
+      label: section.label,
+      translations: section.translations,
+      href: section.landingHref,
+    },
   ]),
 )
 
@@ -76,8 +79,7 @@ export function getAlternateLinks(pathname: string): AlternateLinks {
 export function buildLandingJsonLd(locale: WebLocale = 'en'): JsonLdNode[] {
   const copy = LANDING_COPY[locale]
   const url = canonicalUrl(locale === 'id' ? '/id/' : '/')
-  // Docs localization lands in #179; match rendered links pointing to /docs/.
-  const installUrl = canonicalUrl(INSTALLATION_HREF)
+  const installUrl = canonicalUrl(getLocalizedPath(INSTALLATION_HREF, locale))
   const commandLabel = locale === 'id' ? 'Perintah' : 'Command'
 
   return [
@@ -188,10 +190,12 @@ export function buildDocJsonLd({
         getLocalizedPath(sectionMeta.href, locale),
       )
       if (sectionUrl !== url) {
+        const sectionName =
+          locale === 'id' ? sectionMeta.translations.id : sectionMeta.label
         breadcrumbItems.push({
           '@type': 'ListItem',
           position: breadcrumbItems.length + 1,
-          name: sectionMeta.label,
+          name: sectionName,
           item: sectionUrl,
         })
       }
@@ -216,7 +220,7 @@ export function buildDocJsonLd({
       inLanguage: locale,
       isPartOf: {
         '@type': 'WebSite',
-        name: DOCS_SITE_NAME,
+        name: DOCS_SITE_TITLE[locale],
         url: docsUrl,
       },
       author: {

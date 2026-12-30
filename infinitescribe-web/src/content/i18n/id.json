@@ -1,0 +1,4 @@
+{
+  "search.devWarning": "Pencarian hanya tersedia pada build produksi. \nLakukan proses build dan pratinjau situs kamu sebelum mencoba di lingkungan lokal.",
+  "i18n.untranslatedContent": "Konten ini belum tersedia dalam bahasa kamu."
+}

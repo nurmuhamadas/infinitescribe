@@ -253,7 +253,7 @@ describe('seo helpers', () => {
     const howTo = byType.get('HowTo')
     assert.equal(
       howTo?.url,
-      'https://infinitescribe.nurmuhamadas.dev/docs/getting-started/installation/',
+      'https://infinitescribe.nurmuhamadas.dev/id/docs/getting-started/installation/',
     )
     const steps = howTo?.step
     assert.ok(Array.isArray(steps))
@@ -288,6 +288,11 @@ describe('seo helpers', () => {
     })
     const article = schemas.find((item) => item['@type'] === 'TechArticle')
     assert.equal(article?.inLanguage, 'id')
+    assert.deepEqual(article?.isPartOf, {
+      '@type': 'WebSite',
+      name: 'Dokumentasi InfiniteScribe',
+      url: 'https://infinitescribe.nurmuhamadas.dev/id/docs/',
+    })
     const breadcrumbs = schemas.find(
       (item) => item['@type'] === 'BreadcrumbList',
     )
@@ -300,6 +305,7 @@ describe('seo helpers', () => {
       items[1]?.item,
       'https://infinitescribe.nurmuhamadas.dev/id/docs/',
     )
+    assert.equal(items[2]?.name, 'Panduan')
     assert.equal(
       items[2]?.item,
       'https://infinitescribe.nurmuhamadas.dev/id/docs/guides/projects-and-folders/',

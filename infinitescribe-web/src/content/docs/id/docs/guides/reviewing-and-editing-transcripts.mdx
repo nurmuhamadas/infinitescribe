@@ -1,0 +1,70 @@
+---
+title: Meninjau & Mengedit Transkrip
+description: Putar kembali rekaman dengan kontrol audio tersinkron, atur kecepatan putar dari 0,5× hingga 2×, klik Segmen mana pun untuk melompat, dan edit teks Segmen secara langsung.
+---
+
+Setelah **File** mencapai status `completed`, buka tampilan detailnya untuk
+mendengarkan rekaman berdampingan dengan **Transkrip** dan memperbaiki kalimat
+sebelum mengekspor.
+
+## Pemutaran audio tersinkron
+
+Pemutar audio bawaan mengalirkan rekaman tersimpan dari:
+
+```text
+GET /api/v1/projects/{project_id}/files/{file_id}/audio
+```
+
+Endpoint ini menyediakan `Accept-Ranges: bytes` (dukungan HTTP Range),
+sehingga kamu dapat menggeser atau melompat ke penanda waktu mana pun pada
+rekaman panjang tanpa menunggu seluruh **File** selesai diunduh.
+
+### Kecepatan putar
+
+Gunakan pemilih kecepatan putar di kontrol pemutar agar sesuai dengan ritme
+peninjauan kamu:
+
+- `0,5×`
+- `0,75×`
+- `1×` (bawaan)
+- `1,25×`
+- `1,5×`
+- `2×`
+
+Saat audio diputar, **Segmen** yang sesuai dengan posisi pemutaran saat ini
+disorot secara otomatis agar kamu mudah mengikuti secara visual.
+
+## Mengklik Segmen untuk melompat
+
+Setiap **Segmen** menampilkan penanda waktu mulai dan selesai di samping
+teksnya. Klik tombol penanda waktu pada **Segmen** mana pun untuk mengarahkan
+pemutar audio langsung ke waktu mulai **Segmen** tersebut dan memulai
+pemutaran.
+
+## Mengedit teks Segmen secara langsung
+
+Untuk memperbaiki salah ketik, nama, atau redaksi:
+
+1. Klik tombol edit (ikon pensil) pada **Segmen**.
+2. Perbarui teks di editor inline.
+3. Simpan atau batalkan menggunakan tombol atau pintasan keyboard:
+
+| Aksi   | Tombol     | Pintasan keyboard          |
+| ------ | ---------- | -------------------------- |
+| Simpan | **Simpan** | `Ctrl+Enter` / `Cmd+Enter` |
+| Batal  | **Batal**  | `Escape`                   |
+
+Menyimpan perubahan mengirim
+`PATCH /api/v1/projects/{project_id}/files/{file_id}/segments/{segment_id}`
+dengan teks yang sudah dipangkas dan tidak kosong, serta menandai **Segmen**
+dengan lencana **Diedit** (`is_edited: true`).
+
+:::note[Pengaruh edit terhadap waktu ekspor]
+Mengedit sebuah **Segmen** mengalihkan perhitungan waktu ekspornya dari penanda
+waktu tingkat kata tersimpan menjadi waktu terinterpolasi. Lihat
+[Segmen belum diedit vs. sudah diedit](/id/docs/guides/export-and-resegmentation/#segmen-belum-diedit-vs-sudah-diedit)
+untuk detailnya.
+:::
+
+Setelah **Transkrip** kamu siap, lanjutkan ke
+[Ekspor & Segmentasi Ulang](/id/docs/guides/export-and-resegmentation/).

@@ -28,49 +28,113 @@ const requiredRoutes = [
   {
     file: 'docs/index.html',
     canonical: `${SITE_ORIGIN}/docs/`,
+    locale: 'en',
     heading: 'Introduction',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/getting-started/installation/index.html',
     canonical: `${SITE_ORIGIN}/docs/getting-started/installation/`,
+    locale: 'en',
     heading: 'Quick Installation',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/getting-started/advanced-configuration/index.html',
     canonical: `${SITE_ORIGIN}/docs/getting-started/advanced-configuration/`,
+    locale: 'en',
     heading: 'Advanced Configuration',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/guides/projects-and-folders/index.html',
     canonical: `${SITE_ORIGIN}/docs/guides/projects-and-folders/`,
+    locale: 'en',
     heading: 'Projects & Folders',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/guides/transcription-models-and-languages/index.html',
     canonical: `${SITE_ORIGIN}/docs/guides/transcription-models-and-languages/`,
+    locale: 'en',
     heading: 'Transcription Models & Languages',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/guides/reviewing-and-editing-transcripts/index.html',
     canonical: `${SITE_ORIGIN}/docs/guides/reviewing-and-editing-transcripts/`,
+    locale: 'en',
     heading: 'Reviewing & Editing Transcripts',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/guides/export-and-resegmentation/index.html',
     canonical: `${SITE_ORIGIN}/docs/guides/export-and-resegmentation/`,
+    locale: 'en',
     heading: 'Export & Re-segmentation',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
   {
     file: 'docs/reference/settings-and-troubleshooting/index.html',
     canonical: `${SITE_ORIGIN}/docs/reference/settings-and-troubleshooting/`,
+    locale: 'en',
     heading: 'Settings & Troubleshooting',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'id/docs/index.html',
+    canonical: `${SITE_ORIGIN}/id/docs/`,
+    locale: 'id',
+    heading: 'Pengantar',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'id/docs/getting-started/installation/index.html',
+    canonical: `${SITE_ORIGIN}/id/docs/getting-started/installation/`,
+    locale: 'id',
+    heading: 'Instalasi Cepat',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'id/docs/getting-started/advanced-configuration/index.html',
+    canonical: `${SITE_ORIGIN}/id/docs/getting-started/advanced-configuration/`,
+    locale: 'id',
+    heading: 'Konfigurasi Lanjutan',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'id/docs/guides/projects-and-folders/index.html',
+    canonical: `${SITE_ORIGIN}/id/docs/guides/projects-and-folders/`,
+    locale: 'id',
+    heading: 'Proyek & Folder',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'id/docs/guides/transcription-models-and-languages/index.html',
+    canonical: `${SITE_ORIGIN}/id/docs/guides/transcription-models-and-languages/`,
+    locale: 'id',
+    heading: 'Model Transkripsi & Bahasa',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'id/docs/guides/reviewing-and-editing-transcripts/index.html',
+    canonical: `${SITE_ORIGIN}/id/docs/guides/reviewing-and-editing-transcripts/`,
+    locale: 'id',
+    heading: 'Meninjau & Mengedit Transkrip',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'id/docs/guides/export-and-resegmentation/index.html',
+    canonical: `${SITE_ORIGIN}/id/docs/guides/export-and-resegmentation/`,
+    locale: 'id',
+    heading: 'Ekspor & Segmentasi Ulang',
+    expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
+  },
+  {
+    file: 'id/docs/reference/settings-and-troubleshooting/index.html',
+    canonical: `${SITE_ORIGIN}/id/docs/reference/settings-and-troubleshooting/`,
+    locale: 'id',
+    heading: 'Pengaturan & Pemecahan Masalah',
     expectedJsonLdTypes: ['TechArticle', 'BreadcrumbList'],
   },
 ]
@@ -136,17 +200,21 @@ function readPngDimensions(filePath) {
   }
 }
 
-function collectHtmlFiles(dir) {
+function collectMatchingFiles(dir, extensionRe) {
   const results = []
   for (const entry of readdirSync(dir)) {
     const fullPath = path.join(dir, entry)
     if (statSync(fullPath).isDirectory()) {
-      results.push(...collectHtmlFiles(fullPath))
-    } else if (entry.endsWith('.html')) {
+      results.push(...collectMatchingFiles(fullPath, extensionRe))
+    } else if (extensionRe.test(entry)) {
       results.push(fullPath)
     }
   }
   return results
+}
+
+function collectHtmlFiles(dir) {
+  return collectMatchingFiles(dir, /\.html$/i)
 }
 
 function resolveInternalTarget(rawHref, sourceFile) {
@@ -530,6 +598,38 @@ for (const route of requiredRoutes) {
     `Unexpected twitter:image in ${route.file}`,
   )
 
+  const htmlLangMatch = html.match(/<html[^>]*\slang="([^"]+)"/i)
+  assert.equal(
+    htmlLangMatch?.[1],
+    route.locale,
+    `Expected <html lang="${route.locale}"> in ${route.file}, got "${htmlLangMatch?.[1]}"`,
+  )
+  assert.equal(
+    extractMetaContent(html, 'property', 'og:locale'),
+    route.locale,
+    `Expected og:locale="${route.locale}" in ${route.file}`,
+  )
+  const routePathname = new URL(route.canonical).pathname
+  const enPath = routePathname.startsWith('/id/')
+    ? routePathname.slice(3)
+    : routePathname
+  const idPath = enPath === '/' ? '/id/' : `/id${enPath}`
+  const expectedAlternates = [
+    ['en', `${SITE_ORIGIN}${enPath}`],
+    ['id', `${SITE_ORIGIN}${idPath}`],
+    ['x-default', `${SITE_ORIGIN}${enPath}`],
+  ]
+  for (const [hreflang, href] of expectedAlternates) {
+    assert.match(
+      html,
+      new RegExp(
+        `<link[^>]*\\srel="alternate"[^>]*\\shreflang="${hreflang}"[^>]*\\shref="${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`,
+        'i',
+      ),
+      `Expected hreflang="${hreflang}" alternate link (${href}) in ${route.file}`,
+    )
+  }
+
   const jsonLdPayloads = extractJsonLdPayloads(html, route.file)
   const jsonLdTypes = jsonLdPayloads.map((item) => {
     assert.equal(
@@ -545,6 +645,19 @@ for (const route of requiredRoutes) {
       `Expected JSON-LD @type "${expectedType}" in ${route.file}, found [${jsonLdTypes.join(', ')}]`,
     )
   }
+  for (const item of jsonLdPayloads) {
+    if (
+      item['@type'] === 'TechArticle' ||
+      item['@type'] === 'WebSite' ||
+      item['@type'] === 'FAQPage'
+    ) {
+      assert.equal(
+        item.inLanguage,
+        route.locale,
+        `Expected JSON-LD ${item['@type']}.inLanguage="${route.locale}" in ${route.file}`,
+      )
+    }
+  }
 
   if (route.locale === 'id') {
     const visibleHtml = html
@@ -557,10 +670,26 @@ for (const route of requiredRoutes) {
   }
 }
 
+const enDocsDir = path.resolve('src/content/docs/docs')
+const idDocsDir = path.resolve('src/content/docs/id/docs')
+const enDocFiles = collectMatchingFiles(enDocsDir, /\.mdx?$/i)
+  .map((filePath) => path.relative(enDocsDir, filePath))
+  .sort()
+const idDocFiles = collectMatchingFiles(idDocsDir, /\.mdx?$/i)
+  .map((filePath) => path.relative(idDocsDir, filePath))
+  .sort()
+assert.deepEqual(
+  idDocFiles,
+  enDocFiles,
+  'Expected 1:1 file parity between src/content/docs/docs/ and src/content/docs/id/docs/',
+)
+
 const htmlFiles = collectHtmlFiles(distDir)
 const brokenLinks = []
+const unlocalizedIdLinks = []
 
 for (const htmlFile of htmlFiles) {
+  const relFile = path.relative(distDir, htmlFile)
   const html = readFileSync(htmlFile, 'utf8')
   const hrefMatches = html.matchAll(/\shref="([^"]*)"/g)
 
@@ -570,7 +699,20 @@ for (const htmlFile of htmlFiles) {
       continue
     }
     if (!resolveInternalTarget(rawHref, htmlFile)) {
-      brokenLinks.push(`${path.relative(distDir, htmlFile)} -> ${rawHref}`)
+      brokenLinks.push(`${relFile} -> ${rawHref}`)
+    }
+  }
+
+  if (relFile === 'id/index.html' || relFile.startsWith('id/')) {
+    const scopedIdHtml = html.replace(
+      /<nav[^>]*data-language-switcher[^>]*>[\s\S]*?<\/nav>/gi,
+      '',
+    )
+    for (const match of scopedIdHtml.matchAll(/<a\b[^>]*\shref="([^"]*)"/gi)) {
+      const rawHref = match[1]
+      if (/^\/(?:$|[#?]|docs(?:\/|$|[#?]))/.test(rawHref)) {
+        unlocalizedIdLinks.push(`${relFile} -> ${rawHref}`)
+      }
     }
   }
 }
@@ -579,6 +721,11 @@ assert.deepEqual(
   brokenLinks,
   [],
   `Broken internal links detected:\n${brokenLinks.join('\n')}`,
+)
+assert.deepEqual(
+  unlocalizedIdLinks,
+  [],
+  `Unlocalized internal links detected on Indonesian routes:\n${unlocalizedIdLinks.join('\n')}`,
 )
 
 const pagefindDir = path.join(distDir, 'pagefind')
@@ -719,8 +866,13 @@ assert.ok(
   'Expected landing page navbar not to render the docs version badge',
 )
 
-for (const route of requiredRoutes.filter((r) => r.file.startsWith('docs/'))) {
+for (const route of requiredRoutes.filter(
+  (r) => r.file.startsWith('docs/') || r.file.startsWith('id/docs/'),
+)) {
   const docHtml = readFileSync(path.join(distDir, route.file), 'utf8')
+  const routePathname = new URL(route.canonical).pathname
+  const otherLocalePath =
+    route.locale === 'id' ? routePathname.slice(3) : `/id${routePathname}`
   assert.match(
     docHtml,
     /<html[^>]*\sdata-theme="dark"/i,
@@ -735,8 +887,26 @@ for (const route of requiredRoutes.filter((r) => r.file.startsWith('docs/'))) {
       docHtml.includes(`v${pkgVersion}`),
     `Expected ${route.file} navbar to render docs version badge "v${pkgVersion}"`,
   )
+  assert.ok(
+    docHtml.includes('starlight-lang-select') &&
+      docHtml.includes(`value="${otherLocalePath}"`),
+    `Expected ${route.file} language switcher to link to "${otherLocalePath}"`,
+  )
+  const expectedHomeHref = route.locale === 'id' ? '/id/' : '/'
+  assert.match(
+    docHtml,
+    new RegExp(
+      `<a[^>]*\\shref="${expectedHomeHref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*class="site-title`,
+      'i',
+    ),
+    `Expected ${route.file} SiteTitle link to point to "${expectedHomeHref}"`,
+  )
   verifyThemeBootstrap(docHtml, route.file)
-  verifyThemeToggleScript(docHtml, route.file, 2)
+  const themeLabels =
+    route.locale === 'id'
+      ? { light: 'Beralih ke tema terang', dark: 'Beralih ke tema gelap' }
+      : { light: 'Switch to light theme', dark: 'Switch to dark theme' }
+  verifyThemeToggleScript(docHtml, route.file, 2, themeLabels)
 }
 assert.ok(
   landingHtml.includes('data-quickstart-fade'),
@@ -963,6 +1133,14 @@ assert.ok(
   idLandingHtml.includes('100 bahasa'),
   'Expected Indonesian landing page to highlight 100 bahasa',
 )
+assert.ok(
+  idLandingHtml.includes('href="/id/docs/getting-started/installation/"'),
+  'Expected Indonesian landing page to link directly to /id/docs/getting-started/installation/',
+)
+assert.ok(
+  idLandingHtml.includes('href="/id/docs/"'),
+  'Expected Indonesian landing page to link to /id/docs/',
+)
 
 const ogImagePath = path.join(distDir, 'og-image.png')
 assert.ok(
@@ -1184,9 +1362,40 @@ const projectsGuideHtml = readFileSync(
   path.join(distDir, 'docs/guides/projects-and-folders/index.html'),
   'utf8',
 )
-assert.ok(
-  projectsGuideHtml.includes('100 supported languages'),
+assert.match(
+  projectsGuideHtml,
+  /100\s+supported\s+languages/,
   'Expected Projects & Folders guide to mention 100 supported languages',
+)
+
+const idModelsGuideHtml = readFileSync(
+  path.join(
+    distDir,
+    'id/docs/guides/transcription-models-and-languages/index.html',
+  ),
+  'utf8',
+)
+for (const code of WHISPER_LANGUAGE_CODES) {
+  assert.match(
+    idModelsGuideHtml,
+    new RegExp(`<code[^>]*>${code}</code>`),
+    `Expected language code "${code}" in Indonesian Transcription Models & Languages guide`,
+  )
+}
+assert.match(
+  idModelsGuideHtml,
+  /<td>Kanton\s*\(hanya\s*<code[^>]*>large-v3<\/code>\s*\/\s*<code[^>]*>large-v3-turbo<\/code>\)<\/td>/i,
+  'Expected Indonesian Cantonese row to note large-v3 / large-v3-turbo requirement',
+)
+
+const idProjectsGuideHtml = readFileSync(
+  path.join(distDir, 'id/docs/guides/projects-and-folders/index.html'),
+  'utf8',
+)
+assert.match(
+  idProjectsGuideHtml,
+  /100\s+bahasa\s+yang\s+didukung/,
+  'Expected Indonesian Projects & Folders guide to mention 100 bahasa yang didukung',
 )
 
 console.log(

@@ -1,0 +1,229 @@
+---
+title: Model Transkripsi & Bahasa
+description: Pilih dari enam Model Transkripsi faster-whisper lokal, tentukan dari 100 bahasa yang didukung, pahami fallback CUDA ke CPU, pantau progres SSE langsung, dan coba ulang pekerjaan yang gagal.
+---
+
+InfiniteScribe menjalankan speech-to-text secara lokal menggunakan
+`faster-whisper`. Kamu dapat mengunduh **Model Transkripsi** mana pun sekali
+saja langsung dari **Pengaturan** (`/settings`); setelah tersimpan di cache,
+tidak ada audio yang keluar dari perangkat kamu dan proses transkripsi berjalan
+sepenuhnya offline.
+
+## Model Transkripsi yang didukung
+
+InfiniteScribe mendukung enam **Model Transkripsi** multibahasa
+`faster-whisper`:
+
+| Model Transkripsi | Repositori Hugging Face                        | Karakteristik umum                                                      |
+| ----------------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `tiny`            | `Systran/faster-whisper-tiny`                  | Paling cepat dan paling kecil; cocok untuk pemeriksaan cepat di CPU.    |
+| `base`            | `Systran/faster-whisper-base`                  | Opsi ringan dan cepat dengan akurasi sedikit lebih baik dari `tiny`.    |
+| `small`           | `Systran/faster-whisper-small`                 | Keseimbangan kecepatan dan akurasi untuk rekaman sehari-hari.           |
+| `medium`          | `Systran/faster-whisper-medium`                | Akurasi lebih tinggi dengan kebutuhan memori dan komputasi lebih besar. |
+| `large-v3`        | `Systran/faster-whisper-large-v3`              | Akurasi tertinggi; disarankan dengan GPU CUDA dan VRAM memadai.         |
+| `large-v3-turbo`  | `mobiuslabsgmbh/faster-whisper-large-v3-turbo` | Akurasi mendekati `large-v3` dengan kecepatan proses jauh lebih baik.   |
+
+Sebelum memilih **Model Transkripsi** saat mengunggah, unduh terlebih dahulu
+dari **Pengaturan** (`/settings`). Lihat
+[Unduh Model Transkripsi](/id/docs/getting-started/installation/#2-unduh-model-transkripsi)
+untuk alur di dalam aplikasi dan
+[Pengaturan & Pemecahan Masalah](/id/docs/reference/settings-and-troubleshooting/#model-transkripsi)
+untuk urutan pencarian cache.
+
+## Bahasa yang didukung
+
+Saat mengunggah **File**, pilih salah satu dari 100 **Bahasa Transkripsi**
+yang didukung oleh `faster-whisper`. Bahasa Kanton (`yue`) memerlukan
+`large-v3` atau `large-v3-turbo`.
+
+| Kode  | Bahasa                                       |
+| ----- | -------------------------------------------- |
+| `af`  | Afrikaans                                    |
+| `sq`  | Albania                                      |
+| `am`  | Amharik                                      |
+| `ar`  | Arab                                         |
+| `hy`  | Armenia                                      |
+| `as`  | Assam                                        |
+| `az`  | Azerbaijan                                   |
+| `ba`  | Bashkir                                      |
+| `eu`  | Basque                                       |
+| `be`  | Belarus                                      |
+| `bn`  | Bengali                                      |
+| `bs`  | Bosnia                                       |
+| `br`  | Breton                                       |
+| `bg`  | Bulgaria                                     |
+| `yue` | Kanton (hanya `large-v3` / `large-v3-turbo`) |
+| `ca`  | Katalan                                      |
+| `zh`  | Tionghoa                                     |
+| `hr`  | Kroasia                                      |
+| `cs`  | Ceko                                         |
+| `da`  | Denmark                                      |
+| `nl`  | Belanda                                      |
+| `en`  | Inggris                                      |
+| `et`  | Estonia                                      |
+| `fo`  | Faroe                                        |
+| `fi`  | Finlandia                                    |
+| `fr`  | Prancis                                      |
+| `gl`  | Galisia                                      |
+| `ka`  | Georgia                                      |
+| `de`  | Jerman                                       |
+| `el`  | Yunani                                       |
+| `gu`  | Gujarat                                      |
+| `ht`  | Kreol Haiti                                  |
+| `ha`  | Hausa                                        |
+| `haw` | Hawaii                                       |
+| `he`  | Ibrani                                       |
+| `hi`  | Hindi                                        |
+| `hu`  | Hungaria                                     |
+| `is`  | Islandia                                     |
+| `id`  | Indonesia                                    |
+| `it`  | Italia                                       |
+| `ja`  | Jepang                                       |
+| `jw`  | Jawa                                         |
+| `kn`  | Kannada                                      |
+| `kk`  | Kazakh                                       |
+| `km`  | Khmer                                        |
+| `ko`  | Korea                                        |
+| `lo`  | Lao                                          |
+| `la`  | Latin                                        |
+| `lv`  | Latvia                                       |
+| `ln`  | Lingala                                      |
+| `lt`  | Lituania                                     |
+| `lb`  | Luksemburg                                   |
+| `mk`  | Makedonia                                    |
+| `mg`  | Malagasi                                     |
+| `ms`  | Melayu                                       |
+| `ml`  | Malayalam                                    |
+| `mt`  | Malta                                        |
+| `mi`  | Maori                                        |
+| `mr`  | Marathi                                      |
+| `mn`  | Mongolia                                     |
+| `my`  | Burma (Myanmar)                              |
+| `ne`  | Nepal                                        |
+| `no`  | Norwegia                                     |
+| `nn`  | Nynorsk                                      |
+| `oc`  | Oksitan                                      |
+| `ps`  | Pashto                                       |
+| `fa`  | Persia                                       |
+| `pl`  | Polandia                                     |
+| `pt`  | Portugis                                     |
+| `pa`  | Punjabi                                      |
+| `ro`  | Rumania                                      |
+| `ru`  | Rusia                                        |
+| `sa`  | Sanskerta                                    |
+| `sr`  | Serbia                                       |
+| `sn`  | Shona                                        |
+| `sd`  | Sindhi                                       |
+| `si`  | Sinhala                                      |
+| `sk`  | Slovakia                                     |
+| `sl`  | Slovenia                                     |
+| `so`  | Somali                                       |
+| `es`  | Spanyol                                      |
+| `su`  | Sunda                                        |
+| `sw`  | Swahili                                      |
+| `sv`  | Swedia                                       |
+| `tl`  | Tagalog                                      |
+| `tg`  | Tajik                                        |
+| `ta`  | Tamil                                        |
+| `tt`  | Tatar                                        |
+| `te`  | Telugu                                       |
+| `th`  | Thai                                         |
+| `bo`  | Tibet                                        |
+| `tr`  | Turki                                        |
+| `tk`  | Turkmen                                      |
+| `uk`  | Ukraina                                      |
+| `ur`  | Urdu                                         |
+| `uz`  | Uzbek                                        |
+| `vi`  | Vietnam                                      |
+| `cy`  | Wales                                        |
+| `yi`  | Yiddish                                      |
+| `yo`  | Yoruba                                       |
+
+Agar tidak perlu memilih **Model Transkripsi** dan **Bahasa Transkripsi** yang
+sama setiap kali mengunggah, atur nilai bawaan kamu di `/settings` pada bagian
+**Bawaan Transkripsi**.
+
+## Unit Pemrosesan (CUDA vs. fallback CPU)
+
+InfiniteScribe memeriksa `ctranslate2.get_cuda_device_count()` secara proaktif
+dan memverifikasi bahwa pustaka runtime **CUDA 12** (`cublas64_12.dll` di
+Windows / `libcublas.so.12` di Linux) dapat dimuat (build CTranslate2 lama yang
+tertaut cuDNN juga memerlukan **cuDNN 9**: `cudnn_ops64_9.dll` /
+`libcudnn_ops.so.9`):
+
+- Ketika GPU NVIDIA dan pustaka runtime wajib tersedia, transkripsi berjalan di
+  CUDA dengan `device="auto"` dan `compute_type="default"`.
+- Ketika GPU NVIDIA terdeteksi tetapi pustaka CUDA 12 / cuDNN 9 wajib tidak
+  ditemukan, `/settings` melaporkan **CPU** dengan peringatan inline dan dialog
+  **Cara memperbaiki** agar kamu mengetahuinya sebelum mengunggah **File**.
+- Ketika tidak ada perangkat CUDA yang tersedia (termasuk macOS), transkripsi
+  berjalan di CPU.
+
+### Fallback CPU otomatis (pustaka CUDA hilang atau OOM)
+
+Jika sebuah **Model Transkripsi** menemui error pustaka runtime CUDA 12 atau
+cuDNN 9 yang hilang/rusak atau `RuntimeError` CUDA out-of-memory (OOM) saat
+dimuat atau mentranskripsi:
+
+1. InfiniteScribe menangkap error tersebut alih-alih mengalami crash atau
+   membiarkan pekerjaan menggantung.
+2. Sistem mencatat peringatan dan otomatis mencoba ulang di CPU dengan
+   kuantisasi `int8`.
+3. Transkripsi berikutnya tetap berjalan di CPU (`int8`) selama sisa sesi
+   server, dan baris **Unit Pemrosesan** di `/settings` menampilkan **CPU**
+   dengan peringatan inline yang menjelaskan fallback tersebut.
+
+Lihat [Fallback CPU otomatis (pustaka CUDA hilang atau OOM)](/id/docs/reference/settings-and-troubleshooting/#fallback-cpu-otomatis-pustaka-cuda-hilang-atau-oom)
+untuk langkah menginstal pustaka runtime CUDA 12 / cuDNN 9 yang hilang,
+membebaskan VRAM, dan mengembalikan akselerasi CUDA.
+
+## Pemrosesan latar belakang dan progres langsung
+
+**File** yang diunggah diproses oleh worker berurutan di dalam proses
+(`TranscriptionWorker`) di luar event loop FastAPI:
+
+| Status       | Arti                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------- |
+| `queued`     | Disimpan ke SQLite dan menunggu di antrean worker.                                      |
+| `processing` | Sedang ditranskripsi; penanda waktu tingkat kata sedang dibuat untuk setiap **Segmen**. |
+| `completed`  | **Transkrip** dan **Segmen** tersimpan serta siap ditinjau dan diekspor.                |
+| `failed`     | Transkripsi gagal atau terputus; `error_message` menjelaskan penyebabnya.               |
+
+Selama transkripsi berlangsung, frontend berlangganan pembaruan langsung
+Server-Sent Events (SSE) di:
+
+```text
+GET /api/v1/projects/{project_id}/files/events
+```
+
+Setiap event `file_status` mengirim `file_id`, `project_id`, `folder_id`,
+`status`, `progress_percent` (`0`–`100`), dan `error_message` sehingga UI
+diperbarui secara real-time tanpa polling.
+
+### Restart server
+
+Jika backend dimulai ulang saat pekerjaan masih berjalan:
+
+- Setiap **File** yang masih berstatus `queued` otomatis dimasukkan kembali ke
+  antrean saat worker dimulai.
+- Setiap **File** yang berstatus `processing` ditandai `failed` dengan pesan
+  `Interrupted by server restart`.
+
+## Mencoba ulang pekerjaan yang gagal
+
+Saat **File** berstatus `failed`, kamu dapat mencobanya ulang dari antarmuka
+atau melalui API:
+
+```text
+POST /api/v1/projects/{project_id}/files/{file_id}/retry
+```
+
+Mencoba ulang akan mengembalikan status **File** ke `queued`, menghapus pesan
+error sebelumnya, mengirim pembaruan SSE, dan memasukkannya kembali ke antrean
+worker. Upaya mencoba ulang **File** yang tidak berstatus `failed` akan
+mengembalikan HTTP `409 Conflict`.
+
+Setelah transkripsi selesai, buka **File** untuk meninjaunya di
+[Meninjau & Mengedit Transkrip](/id/docs/guides/reviewing-and-editing-transcripts/)
+atau unduh hasilnya melalui
+[Ekspor & Segmentasi Ulang](/id/docs/guides/export-and-resegmentation/).

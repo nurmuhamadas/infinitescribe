@@ -1,0 +1,216 @@
+---
+title: Pengaturan & Pemecahan Masalah
+description: Referensi pemeriksaan kemampuan di /settings, unduhan Model Transkripsi di dalam aplikasi, pemeriksaan proaktif CUDA 12 / cuDNN 9, fallback CPU otomatis, dan pemecahan masalah PyPI.
+---
+
+Tampilan `/settings` di InfiniteScribe memeriksa lingkungan backend lokal kamu
+melalui `GET /api/v1/system/capabilities`, memungkinkan kamu mengunduh atau
+menghapus **Model Transkripsi** langsung di aplikasi, serta mengatur tampilan
+dan preferensi transkripsi bawaan.
+
+## Bagian Pengaturan
+
+### Tampilan
+
+Mengganti tema terang dan gelap serta **Bahasa Tampilan** di peramban.
+
+### Bawaan Transkripsi
+
+Memilih **Model Transkripsi** dan **Bahasa Transkripsi** bawaan yang otomatis
+terisi saat kamu mengunggah **File** ke dalam **Proyek** atau **Folder**.
+Pemilih **Model Transkripsi** bernilai bawaan **Otomatis (yang pertama
+tersedia)** dan hanya menampilkan **Model Transkripsi** yang saat ini ada di
+cache lokal kamu.
+
+### Model Transkripsi
+
+Menampilkan enam **Model Transkripsi** multibahasa `faster-whisper` yang
+didukung beserta repositori Hugging Face masing-masing:
+
+- `tiny` (`Systran/faster-whisper-tiny`)
+- `base` (`Systran/faster-whisper-base`)
+- `small` (`Systran/faster-whisper-small`)
+- `medium` (`Systran/faster-whisper-medium`)
+- `large-v3` (`Systran/faster-whisper-large-v3`)
+- `large-v3-turbo` (`mobiuslabsgmbh/faster-whisper-large-v3-turbo`)
+
+Klik **Unduh** pada **Model Transkripsi** mana pun untuk mengunduhnya langsung
+ke cache lokal kamu dengan progres langsung melalui Server-Sent Events
+(`GET /api/v1/system/models/events`). Kamu dapat membatalkan unduhan yang
+sedang berjalan atau menghapus **Model Transkripsi** yang tidak terpakai dari
+disk langsung dari panel ini. Buka **Instalasi manual / offline** di `/settings`
+untuk perintah terminal khusus OS (`hf download` atau `python -c ...`) yang
+berjalan tanpa source checkout repositori.
+
+Untuk penyiapan cache manual atau tanpa koneksi internet, backend memeriksa
+disk lokal dengan urutan berikut:
+
+1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
+2. `HF_HUB_CACHE`
+3. `$HF_HOME/hub`
+4. `~/.cache/huggingface/hub` (Linux/macOS) atau
+   `%USERPROFILE%\.cache\huggingface\hub` (Windows)
+
+Sebuah **Model Transkripsi** ditandai **tersedia** ketika file `model.bin`
+ditemukan di bawah:
+
+- `<cache_dir>/<model>/model.bin`
+- `<cache_dir>/faster-whisper-<model>/model.bin`
+- `<cache_dir>/models--Systran--faster-whisper-<model>/snapshots/*/model.bin` (`tiny`, `base`, `small`, `medium`, `large-v3`)
+- `<cache_dir>/models--mobiuslabsgmbh--faster-whisper-large-v3-turbo/snapshots/*/model.bin` (`large-v3-turbo`)
+
+Setelah menambahkan **Model Transkripsi** secara manual, klik **Muat ulang** di
+`/settings` untuk menjalankan ulang pemeriksaan — tidak perlu memulai ulang
+server.
+
+### Persyaratan Sistem & Runtime
+
+Menampilkan status langsung dari `GET /api/v1/system/capabilities` dan
+`GET /health`:
+
+| Pemeriksaan           | Sumber / Variabel Lingkungan               | Hal yang diverifikasi                                                                                                                      |
+| --------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit Pemrosesan       | CTranslate2 + probe CUDA 12 + `nvidia-smi` | Perangkat komputasi aktif (`cuda` atau `cpu`), jumlah perangkat CUDA terdeteksi, dan peringatan inline dengan dialog **Cara memperbaiki**. |
+| Direktori cache       | `INFINITESCRIBE_WHISPER_CACHE_DIR`         | Direktori lokal tempat menyimpan **Model Transkripsi** yang telah diunduh.                                                                 |
+| Direktori penyimpanan | `INFINITESCRIBE_STORAGE_DIR`               | Direktori untuk menyimpan **File** unggahan (bawaan: `<data_dir>/storage`).                                                                |
+| Batas ukuran unggahan | `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES`     | Batas maksimum ukuran unggahan per **File** (bawaan: 500 MB / `524288000` byte).                                                           |
+| API Backend           | `GET /health`                              | Konektivitas antara frontend dan backend FastAPI.                                                                                          |
+
+Validasi media dan pemeriksaan durasi menggunakan PyAV bawaan, sehingga tidak
+diperlukan instalasi sistem `ffmpeg` atau `ffprobe` terpisah.
+
+## Unit Pemrosesan (CUDA vs. CPU)
+
+InfiniteScribe memeriksa `ctranslate2.get_cuda_device_count()` dan secara
+proaktif memverifikasi bahwa pustaka runtime **CUDA 12** (`cublas64_12.dll` di
+Windows, `libcublas.so.12` di Linux) dapat dimuat sebelum memilih `cuda` di
+atas `cpu`. Build CTranslate2 lama yang tertaut cuDNN juga memerlukan **cuDNN 9**
+(`cudnn_ops64_9.dll` di Windows, `libcudnn_ops.so.9` di Linux).
+
+Jika GPU NVIDIA terdeteksi tetapi pustaka runtime wajib tidak dapat dimuat,
+`/settings` melaporkan **CPU** dengan peringatan inline yang menyebutkan nama
+pustaka yang hilang serta tombol **Cara memperbaiki** untuk membuka petunjuk
+penyiapan sesuai sistem operasi.
+
+### Periksa deteksi CUDA
+
+Jalankan pemeriksaan ini di lingkungan tempat InfiniteScribe terinstal (tidak
+perlu source checkout repositori):
+
+```bash
+# Pastikan driver NVIDIA dan GPU kamu terdeteksi
+nvidia-smi
+
+# Linux (bash / zsh): periksa perangkat CUDA CTranslate2 dan cuBLAS 12
+python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('libcublas.so.12')"
+```
+
+```powershell
+# Windows (PowerShell): periksa perangkat CUDA CTranslate2 dan cuBLAS 12
+python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('cublas64_12.dll')"
+```
+
+### Pustaka runtime CUDA 12 / cuDNN 9 hilang (atau `0` perangkat CUDA)
+
+`faster-whisper` / CTranslate2 memerlukan driver NVIDIA terbaru dengan pustaka
+runtime **CUDA 12** (`cublas64_12.dll` / `libcublas.so.12`) di library path
+kamu, serta **cuDNN 9** (`cudnn_ops64_9.dll` / `libcudnn_ops.so.9`) jika
+memakai build CTranslate2 lama yang tertaut cuDNN:
+
+- **Windows:** Instal NVIDIA CUDA 12 Toolkit untuk Windows (dan cuDNN 9 bila
+  diperlukan), tambahkan direktori `bin`-nya (yang berisi `cublas64_12.dll`, dan
+  `cudnn_ops64_9.dll` jika diperlukan) ke `PATH` sistem, buka jendela PowerShell
+  baru, lalu mulai ulang InfiniteScribe.
+- **Linux:** Instal NVIDIA CUDA 12 Toolkit (atau `nvidia-cublas-cu12`; tambahkan
+  `libcudnn9-cuda-12` / `nvidia-cudnn-cu12` jika memakai build CTranslate2 yang
+  tertaut cuDNN), pastikan `LD_LIBRARY_PATH` memuat direktori yang berisi
+  `libcublas.so.12` (dan `libcudnn_ops.so.9` jika diperlukan), lalu mulai ulang
+  InfiniteScribe.
+
+### macOS berjalan di CPU
+
+CTranslate2 tidak mendukung GPU Apple Silicon (Metal/MPS) maupun CUDA di macOS.
+Transkripsi berjalan di CPU. Untuk proses yang lebih cepat di macOS, gunakan
+**Model Transkripsi** yang lebih kecil seperti `base`, `small`, atau
+`large-v3-turbo`.
+
+## Fallback CPU otomatis (pustaka CUDA hilang atau OOM)
+
+Jika **Model Transkripsi** gagal dimuat atau gagal mentranskripsi karena pustaka
+runtime CUDA 12 / cuDNN 9 wajib (`cublas64_12.dll`, `cudnn_ops64_9.dll`,
+`libcublas.so.12`, atau `libcudnn_ops.so.9`) tidak dapat dimuat atau karena GPU
+kehabisan VRAM (`RuntimeError` CUDA OOM), InfiniteScribe otomatis mencoba ulang
+di CPU dengan kuantisasi `int8` alih-alih menghentikan pekerjaan:
+
+- Backend mencatat peringatan mengenai peralihan fallback dari CUDA ke CPU
+  (`int8`).
+- Transkripsi berikutnya tetap berjalan di CPU (`int8`) selama sisa sesi server
+  agar **File** dalam antrean tetap selesai tanpa mengulang kegagalan CUDA yang
+  sama.
+- Baris **Unit Pemrosesan** di `/settings` beralih ke **CPU** dan menampilkan
+  peringatan inline yang menjelaskan fallback tersebut, lengkap dengan tombol
+  **Cara memperbaiki**.
+
+Untuk memulihkan dan mengaktifkan kembali CUDA:
+
+1. **Jika pustaka CUDA 12 / cuDNN 9 hilang:** Instal pustaka runtime wajib ke
+   `PATH` (Windows) atau `LD_LIBRARY_PATH` (Linux) seperti di atas, lalu mulai
+   ulang InfiniteScribe.
+2. **Jika CUDA kehabisan memori (OOM):** Pilih **Model Transkripsi** yang lebih
+   kecil (misalnya `small` atau `medium` daripada `large-v3`) saat mengunggah
+   **File** baru, tutup proses lain yang banyak memakai GPU untuk membebaskan
+   VRAM, lalu mulai ulang InfiniteScribe untuk mereset status fallback sesi dan
+   mengaktifkan kembali CUDA.
+
+## Masalah penyiapan umum
+
+### Error wheel `onnxruntime` pada Python 3.15 (`cp315`)
+
+Jika menjalankan `uvx infinitescribe` tanpa pin versi gagal dengan pesan:
+
+```text
+Because onnxruntime>=1.14.0 has no wheels with a matching Python ABI tag (e.g., `cp315`)
+```
+
+`uv` secara bawaan memakai Python `3.15` (dan mengabaikan batas atas pada
+`requires-python` saat resolusi tool), sedangkan `onnxruntime` belum
+menerbitkan wheel `cp315`. Tentukan versi Python yang didukung (`3.12`–`3.14`)
+saat menjalankan:
+
+```bash
+uvx --python 3.12 infinitescribe
+```
+
+### Port `8000` sudah digunakan
+
+Jika proses lain sudah menggunakan port `8000`, jalankan InfiniteScribe pada
+port lain:
+
+```bash
+uvx --python 3.12 infinitescribe --port 8080
+```
+
+Atau atur `INFINITESCRIBE_PORT=8080` di variabel lingkungan atau file `.env`
+kamu.
+
+### Unduhan Model Transkripsi gagal atau terputus
+
+Jika unduhan **Model Transkripsi** di dalam aplikasi gagal atau dibatalkan:
+
+- Periksa koneksi jaringan dan sisa ruang disk di direktori cache yang
+  ditampilkan di `/settings`.
+- Klik **Unduh** lagi untuk mencoba ulang — file parsial di cache Hugging Face
+  ditangani secara otomatis.
+- Di belakang proxy atau jaringan tanpa akses internet, unduh **Model
+  Transkripsi** secara manual lalu letakkan di `INFINITESCRIBE_WHISPER_CACHE_DIR`
+  (lihat [Konfigurasi Lanjutan](/id/docs/getting-started/advanced-configuration/#direktori-data-dan-model-transkripsi-kustom)).
+
+### Tidak dapat menghubungi endpoint kemampuan backend
+
+Jika `/settings` menampilkan **Tidak dapat memeriksa persyaratan sistem**:
+
+- Pastikan InfiniteScribe sedang berjalan dan `http://127.0.0.1:8000/health`
+  mengembalikan `{"status":"ok"}`.
+- Jika menjalankan server pengembangan Vite dengan `VITE_API_BASE_URL` absolut
+  di `infinitescribe-fe/.env`, pastikan origin frontend kamu sudah tercantum di
+  `INFINITESCRIBE_CORS_ORIGINS`.

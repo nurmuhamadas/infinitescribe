@@ -1,5 +1,13 @@
 ---
+import { LANDING_COPY } from '../../lib/landing-copy'
 import ThemeToggle from '../theme-toggle.astro'
+
+const locale = Astro.locals.starlightRoute.locale === 'id' ? 'id' : 'en'
+const copy = LANDING_COPY[locale].layout
 ---
 
-<ThemeToggle surface="docs" />
+<ThemeToggle
+  surface="docs"
+  lightLabel={copy.themeToggleToLight}
+  darkLabel={copy.themeToggleToDark}
+/>

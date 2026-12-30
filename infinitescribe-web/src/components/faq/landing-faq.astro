@@ -1,5 +1,5 @@
 ---
-import { type WebLocale } from '../../lib/i18n'
+import { getLocalizedPath, type WebLocale } from '../../lib/i18n'
 import { LANDING_COPY } from '../../lib/landing-copy'
 
 interface Props {
@@ -24,7 +24,7 @@ const copy = LANDING_COPY[locale].faq
           {copy.body}
         </p>
         <a
-          href="/docs/"
+          href={getLocalizedPath('/docs/', locale)}
           class="text-primary focus-visible:ring-ring/50 mt-5 inline-flex min-h-10 items-center rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
         >
           {copy.docsLinkLabel}
