@@ -254,6 +254,7 @@ async def test_conflict_when_starting_second_download_and_cancel_then_retry(
         # Cancel with nothing active -> 404
         no_active = await client.post(f"{MODELS_BASE}/download/cancel")
         assert no_active.status_code == 404
+        assert no_active.json()["error_code"] == "NO_ACTIVE_MODEL_DOWNLOAD"
 
         first = await client.post(f"{MODELS_BASE}/small/download")
         assert first.status_code == 202
@@ -263,6 +264,8 @@ async def test_conflict_when_starting_second_download_and_cancel_then_retry(
         second = await client.post(f"{MODELS_BASE}/medium/download")
         assert second.status_code == 409
         assert "small" in second.json()["detail"]
+        assert second.json()["error_code"] == "MODEL_DOWNLOAD_IN_PROGRESS"
+        assert second.json()["error_params"] == {"model_name": "small"}
 
         # Cancel active download -> cancelled
         cancel_res = await client.post(f"{MODELS_BASE}/download/cancel")
@@ -301,6 +304,7 @@ async def test_failed_download_emits_error_and_retry_succeeds(tmp_path: Path) ->
         failed_events = await _collect_until_status(stream, "failed")
         error_message = failed_events[-1]["error_message"]
         assert error_message is not None
+        assert failed_events[-1]["error_code"] == "MODEL_DOWNLOAD_NETWORK"
         assert "internet connection" in error_message.lower()
         assert "Connection reset by peer" not in error_message
 
@@ -310,6 +314,7 @@ async def test_failed_download_emits_error_and_retry_succeeds(tmp_path: Path) ->
         completed_events = await _collect_until_status(stream, "completed")
         assert completed_events[-1]["model"] == "tiny"
         assert completed_events[-1]["error_message"] is None
+        assert completed_events[-1]["error_code"] is None
 
 
 def _make_hf_response(status_code: int) -> httpx2.Response:
@@ -323,25 +328,29 @@ def _make_hf_response(status_code: int) -> httpx2.Response:
 
 
 @pytest.mark.parametrize(
-    ("exc", "expected_fragments", "forbidden_fragments"),
+    ("exc", "expected_code", "expected_fragments", "forbidden_fragments"),
     [
         (
             socket.gaierror(-2, "Name or service not known"),
+            "MODEL_DOWNLOAD_NETWORK",
             ("internet connection",),
             ("Name or service not known", "gaierror"),
         ),
         (
             TimeoutError("timed out waiting for huggingface.co"),
+            "MODEL_DOWNLOAD_TIMEOUT",
             ("timed out",),
             ("huggingface.co", "TimeoutError"),
         ),
         (
             httpx2.ConnectError("All connection attempts failed to 1.2.3.4"),
+            "MODEL_DOWNLOAD_NETWORK",
             ("internet connection",),
             ("1.2.3.4", "ConnectError"),
         ),
         (
             OfflineModeIsEnabled("Cannot reach https://huggingface.co because offline mode is on"),
+            "MODEL_DOWNLOAD_OFFLINE",
             ("offline",),
             ("https://huggingface.co", "OfflineModeIsEnabled"),
         ),
@@ -350,6 +359,7 @@ def _make_hf_response(status_code: int) -> httpx2.Response:
                 "401 Client Error: Repository Not Found (Request ID: Root=1-67f0abcd)",
                 response=_make_hf_response(404),
             ),
+            "MODEL_DOWNLOAD_NOT_FOUND",
             ("not be found", "hugging face"),
             ("Root=1-67f0abcd", "401 Client Error", "Systran"),
         ),
@@ -358,6 +368,7 @@ def _make_hf_response(status_code: int) -> httpx2.Response:
                 "401 Client Error: Access to gated repo denied (Request ID: Root=1-deadbeef)",
                 response=_make_hf_response(401),
             ),
+            "MODEL_DOWNLOAD_AUTH",
             ("hugging face", "access"),
             ("Root=1-deadbeef", "401 Client Error"),
         ),
@@ -366,6 +377,7 @@ def _make_hf_response(status_code: int) -> httpx2.Response:
                 "403 Client Error: Access is denied (Request ID: Root=1-403perm)",
                 response=_make_hf_response(403),
             ),
+            "MODEL_DOWNLOAD_AUTH",
             ("hugging face", "access"),
             ("Root=1-403perm", "cache folder"),
         ),
@@ -374,16 +386,19 @@ def _make_hf_response(status_code: int) -> httpx2.Response:
                 "503 Server Error: Service Unavailable (Request ID: Root=1-503xyz)",
                 response=_make_hf_response(503),
             ),
+            "MODEL_DOWNLOAD_HF_ERROR",
             ("hugging face",),
             ("Root=1-503xyz", "503 Server Error"),
         ),
         (
             OSError(errno.ENOSPC, "No space left on device", "/var/cache/hf/model.bin"),
+            "MODEL_DOWNLOAD_DISK_FULL",
             ("disk space",),
             ("/var/cache/hf/model.bin", "ENOSPC"),
         ),
         (
             PermissionError(errno.EACCES, "Permission denied", "/root/.cache/hf/model.bin"),
+            "MODEL_DOWNLOAD_PERMISSION_DENIED",
             ("permission",),
             ("/root/.cache/hf/model.bin", "EACCES"),
         ),
@@ -391,6 +406,7 @@ def _make_hf_response(status_code: int) -> httpx2.Response:
             RuntimeError(
                 "Traceback internal /home/user/.cache/secret Request ID: Root=1-unexpected"
             ),
+            "MODEL_DOWNLOAD_FAILED",
             ("unexpected error",),
             ("Traceback", "/home/user/.cache/secret", "Root=1-unexpected"),
         ),
@@ -400,6 +416,7 @@ async def test_failed_download_sanitizes_error_messages_across_sse_and_capabilit
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     exc: Exception,
+    expected_code: str,
     expected_fragments: tuple[str, ...],
     forbidden_fragments: tuple[str, ...],
 ) -> None:
@@ -419,7 +436,9 @@ async def test_failed_download_sanitizes_error_messages_across_sse_and_capabilit
 
             failed_events = await _collect_until_status(stream, "failed")
         sse_message = failed_events[-1]["error_message"]
+        sse_code = failed_events[-1]["error_code"]
         assert isinstance(sse_message, str)
+        assert sse_code == expected_code
         for fragment in expected_fragments:
             assert fragment in sse_message.lower()
         for forbidden in forbidden_fragments:
@@ -430,6 +449,7 @@ async def test_failed_download_sanitizes_error_messages_across_sse_and_capabilit
         tiny_cap = next(m for m in cap_res.json()["models"] if m["name"] == "tiny")
         assert tiny_cap["download_status"] == "failed"
         assert tiny_cap["error_message"] == sse_message
+        assert tiny_cap["error_code"] == expected_code
 
     assert_exception_logged(caplog, exc)
 
@@ -457,6 +477,8 @@ async def test_delete_model_and_guards_for_downloading_model(tmp_path: Path) -> 
         blocked = await client.delete(f"{MODELS_BASE}/small")
         assert blocked.status_code == 409
         assert "downloading" in blocked.json()["detail"].lower()
+        assert blocked.json()["error_code"] == "MODEL_DELETE_WHILE_DOWNLOADING"
+        assert blocked.json()["error_params"] == {"model_name": "small"}
 
         # Deleting an unrelated installed model (base) succeeds
         deleted = await client.delete(f"{MODELS_BASE}/base")
@@ -532,6 +554,8 @@ async def test_delete_model_returns_409_when_in_use_by_transcription_worker(
             blocked = await client.delete(f"{MODELS_BASE}/base")
             assert blocked.status_code == 409
             assert "in use" in blocked.json()["detail"].lower()
+            assert blocked.json()["error_code"] == "MODEL_IN_USE"
+            assert blocked.json()["error_params"] == {"model_name": "base"}
             assert downloader.deleted_models == []
         finally:
             release.set()

@@ -8,6 +8,7 @@ export const en = {
     openProjects: 'Open projects',
     tryAgain: 'Try again',
     cancel: 'Cancel',
+    close: 'Close',
     edit: 'Edit',
     delete: 'Delete',
     rename: 'Rename',
@@ -99,6 +100,45 @@ export const en = {
       TRANSCRIPTION_FAILED:
         'Transcription failed due to an unexpected error. Check the server logs for details.',
       TRANSCRIPTION_INTERRUPTED_BY_RESTART: 'Interrupted by server restart',
+      NO_ACTIVE_MODEL_DOWNLOAD:
+        'No active Transcription Model download to cancel.',
+      MODEL_DOWNLOAD_IN_PROGRESS:
+        'Transcription Model download already in progress for “{{model_name}}”.',
+      MODEL_DELETE_WHILE_DOWNLOADING:
+        'Cannot delete Transcription Model “{{model_name}}” while it is downloading.',
+      MODEL_IN_USE:
+        'Cannot delete Transcription Model “{{model_name}}” while it is in use by an active transcription.',
+      MODEL_DOWNLOAD_DISK_FULL:
+        'Not enough disk space to download the Transcription Model. Free up storage space and try again.',
+      MODEL_DOWNLOAD_PERMISSION_DENIED:
+        'Permission denied while saving the Transcription Model to the cache folder. Check folder permissions and try again.',
+      MODEL_DOWNLOAD_OFFLINE:
+        'Cannot download the Transcription Model while offline mode is enabled. Disable offline mode or install the model manually.',
+      MODEL_DOWNLOAD_TIMEOUT:
+        'The Transcription Model download timed out. Check your internet connection and try again.',
+      MODEL_DOWNLOAD_NETWORK:
+        'Could not connect to Hugging Face to download the Transcription Model. Check your internet connection and try again.',
+      MODEL_DOWNLOAD_AUTH:
+        'Could not access the Transcription Model on Hugging Face due to an authentication or access error. Check your Hugging Face access settings or try again later.',
+      MODEL_DOWNLOAD_NOT_FOUND:
+        'The Transcription Model could not be found on Hugging Face. Check for an InfiniteScribe update or install the model manually.',
+      MODEL_DOWNLOAD_RATE_LIMIT:
+        'Hugging Face rate-limited the Transcription Model download. Wait a moment and try again.',
+      MODEL_DOWNLOAD_HF_ERROR:
+        'Hugging Face returned an error while downloading the Transcription Model. Wait a moment and try again.',
+      MODEL_DOWNLOAD_FAILED:
+        'Failed to download the Transcription Model due to an unexpected error. Check the server logs for details.',
+    },
+    warnings: {
+      CUDA_PROBE_FAILED: 'Failed to probe CUDA availability: {{error}}',
+      CUDA_OOM_FALLBACK:
+        'Transcription previously fell back from CUDA to CPU due to a CUDA out-of-memory error. Choose a smaller Transcription Model or free GPU memory.',
+      CUDA_MISSING_LIBRARY:
+        "NVIDIA GPU detected, but required CUDA 12 library '{{library}}' could not be loaded. Transcription will run on CPU until CUDA 12 (cuBLAS 12) runtime libraries are installed.",
+      CUDA_RUNTIME_FALLBACK:
+        'Transcription fell back from CUDA to CPU due to a CUDA/cuDNN runtime error ({{error}}). Transcription will run on CPU until CUDA 12 is properly configured and the server is restarted.',
+      CUDA_NVIDIA_SMI_NO_DEVICES:
+        'NVIDIA GPU detected via nvidia-smi, but CTranslate2 reports 0 CUDA devices. Ensure NVIDIA drivers and CUDA 12 (cuBLAS 12) runtime libraries are installed.',
     },
   },
   validation: {
@@ -325,18 +365,6 @@ export const en = {
     title: 'Something went wrong',
     unexpected: 'An unexpected error occurred.',
   },
-  settings: {
-    appearance: {
-      title: 'Appearance',
-      description:
-        'Choose how InfiniteScribe looks on this device. Your preference saves immediately.',
-      themeLabel: 'Theme',
-      light: 'Light',
-      lightDescription: 'Studio paper surface for bright environments.',
-      dark: 'Dark',
-      darkDescription: 'Low-glare ink surface for dim rooms.',
-    },
-  },
   files: {
     heading: 'Files',
     uploadFile: 'Upload File',
@@ -515,6 +543,254 @@ export const en = {
       editedBadge: 'Edited',
       saveErrorTitle: 'Could not save segment',
       saveErrorFallback: 'Could not save segment changes. Please try again.',
+    },
+  },
+  settings: {
+    title: 'Settings',
+    description:
+      'Manage your appearance preference, default transcription settings, local Transcription Models, and system diagnostics.',
+    appearance: {
+      title: 'Appearance',
+      description:
+        'Choose how InfiniteScribe looks on this device. Your preference saves immediately.',
+      themeLabel: 'Theme',
+      light: 'Light',
+      lightDescription: 'Studio paper surface for bright environments.',
+      dark: 'Dark',
+      darkDescription: 'Low-glare ink surface for dim rooms.',
+    },
+    defaults: {
+      heading: 'Transcription Defaults',
+      description:
+        'Choose the default Transcription Model and Transcription Language pre-selected when uploading a File. This is separate from Display Language.',
+      modelLabel: 'Default Transcription Model',
+      autoModelOption: 'Auto (first available)',
+      languageLabel: 'Default Transcription Language',
+    },
+    models: {
+      heading: 'Transcription Models',
+      description:
+        'Download, monitor, and remove local speech-to-text models cached on this machine.',
+      installedCount: '{{installed}} of {{total}} installed',
+      actionFailedTitle: 'Model download action failed',
+      startErrorFallback: 'Could not start downloading {{model}}.',
+      cancelErrorFallback: 'Could not cancel model download.',
+      deleteErrorFallback: 'Could not delete {{model}}.',
+      cacheDirLabel: 'Whisper cache directory',
+      unavailable: 'Unavailable',
+      refresh: 'Refresh',
+      refreshing: 'Refreshing…',
+      loadErrorTitle: 'Could not check Transcription Model availability',
+      loadErrorDescription:
+        'Unable to reach the backend capabilities endpoint. Make sure the backend server is running and try again.',
+      columns: {
+        model: 'Model',
+        size: 'Size',
+        status: 'Status',
+        actions: 'Actions',
+      },
+      descriptions: {
+        tiny: 'Fastest turnaround, lowest memory footprint.',
+        base: 'Lightweight default for quick drafts and clear speech.',
+        small: 'Balanced speed and accuracy for everyday recordings.',
+        medium: 'Higher accuracy for longer or multi-speaker audio.',
+        'large-v3': 'Highest accuracy for demanding audio and accents.',
+        'large-v3-turbo': 'Near large-v3 accuracy with faster decoding.',
+      },
+      progressAriaLabel: 'Downloading {{model}}',
+      status: {
+        downloading: 'Downloading',
+        installed: 'Installed',
+        failed: 'Failed',
+        cancelled: 'Cancelled',
+        missing: 'Missing',
+      },
+      download: 'Download',
+      deleteDialog: {
+        titlePrefix: 'Delete ',
+        titleSuffix: ' model?',
+        description:
+          'This removes the cached model weights from disk to reclaim space. You can download it again later from Settings.',
+        confirm: 'Delete',
+        pending: 'Deleting…',
+        errorTitle: 'Could not delete Transcription Model',
+      },
+    },
+    manualInstall: {
+      toggle: 'Manual / Offline install',
+      intro:
+        'Download a Transcription Model from your terminal on the machine running the InfiniteScribe backend, then click Refresh above.',
+      modelLabel: 'Model',
+      modelAriaLabel: 'Manual install model',
+      osTabsAriaLabel: 'Operating system',
+      option1Label: 'Option 1: Hugging Face CLI',
+      option2Label: 'Option 2: Python',
+      pythonHint:
+        'Run in the environment where InfiniteScribe is installed ({{shell}})',
+      notes: {
+        linux:
+          'Run either command in your terminal. By default, Hugging Face stores downloaded model files under ~/.cache/huggingface/hub.',
+        macos:
+          'Run either command in Terminal. By default, Hugging Face stores downloaded model files under ~/.cache/huggingface/hub.',
+        windows:
+          'Run either command in PowerShell. By default, Hugging Face stores downloaded model files under %USERPROFILE%\\.cache\\huggingface\\hub.',
+      },
+      envNotePrefix: 'To use a custom location, set ',
+      envNoteMiddle: ' (for example ',
+      envNoteSuffix: ') before starting the backend.',
+      activeCacheDir: 'Active cache directory',
+      cacheUnavailablePrefix:
+        'Cache directory unavailable right now. Check the backend environment or ',
+    },
+    system: {
+      heading: 'System Requirements & Runtime',
+      description:
+        'Inspect local media dependencies, active Processing Unit status, and backend runtime configuration.',
+      loadErrorTitle: 'Could not check system requirements',
+      loadErrorDescription:
+        'Unable to reach the backend capabilities endpoint. Make sure the backend server is running and try again.',
+      processingUnit: 'Processing Unit',
+      processingUnitDescription:
+        'Hardware used by faster-whisper / CTranslate2 for local transcription.',
+      cudaLabel_one: 'NVIDIA GPU (CUDA · {{formattedCount}} device)',
+      cudaLabel_other: 'NVIDIA GPU (CUDA · {{formattedCount}} devices)',
+      cpuLabel: 'CPU',
+      troubleshootButton: 'Troubleshoot / How to fix',
+      warningTitle: 'Processing Unit warning',
+      howToFix: 'How to fix',
+      storageDirLabel: 'Storage directory',
+      maxUploadSizeLabel: 'Max upload size',
+      backendApi: 'Backend API',
+      connected: 'Connected',
+      disconnected: 'Disconnected',
+    },
+    troubleshoot: {
+      title: 'Processing Unit troubleshooting',
+      description:
+        'Configure NVIDIA GPU acceleration (CUDA 12 / cuBLAS 12) or resolve CUDA out-of-memory fallbacks for faster-whisper / CTranslate2.',
+      transcriptionModelTerm: 'Transcription Model',
+      osTabsAriaLabel: 'Operating system',
+      verifyDriverLabel: 'Verify NVIDIA driver and GPU',
+      verifyCudaLabel: 'Verify CUDA 12 (cuBLAS 12) library',
+      verifyCudaHint:
+        'Run in the environment where InfiniteScribe is installed ({{shell}})',
+      linux: {
+        introBeforeCuda:
+          'faster-whisper / CTranslate2 requires NVIDIA drivers with ',
+        introBetween:
+          ' runtime libraries available on your library path. Older cuDNN-linked CTranslate2 builds also require ',
+        introEnd: '.',
+        noteBeforeCublas: 'Install the NVIDIA CUDA 12 Toolkit (or ',
+        noteBetween1: '; add ',
+        noteBetween2:
+          ' if using an older cuDNN-linked CTranslate2 build), ensure ',
+        noteBetween3: ' includes the directory containing ',
+        noteEnd: ', then restart InfiniteScribe.',
+      },
+      windows: {
+        introBeforeCuda:
+          'faster-whisper / CTranslate2 requires up-to-date NVIDIA drivers plus ',
+        introOnPath: ' DLLs on your ',
+        introBetween: '. Older cuDNN-linked CTranslate2 builds also require ',
+        introEnd: '.',
+        noteBeforeBin:
+          'Install the NVIDIA CUDA 12 Toolkit for Windows (and cuDNN 9 if using an older cuDNN-linked CTranslate2 build), add its ',
+        noteBetween1: ' directory (containing ',
+        noteBetween2: ') to your system ',
+        noteEnd: ', open a new PowerShell window, and restart InfiniteScribe.',
+      },
+      oom: {
+        heading: 'CUDA out-of-memory (OOM) recovery',
+        bullet1Before: 'Choose a smaller ',
+        bullet1Between: ' (for example ',
+        bullet1Or: ' or ',
+        bullet1InsteadOf: ' instead of ',
+        bullet1End: ').',
+        bullet2:
+          'Close other GPU-heavy processes to free VRAM, then restart InfiniteScribe to clear the fallback warning and re-enable CUDA.',
+      },
+      macos: {
+        alertTitle: 'macOS runs on CPU',
+        alertDescription:
+          'faster-whisper / CTranslate2 does not support Apple Silicon GPU (Metal/MPS) or CUDA on macOS. Transcription runs on CPU using int8 quantization.',
+        hintBefore: 'For faster transcription on macOS, choose a smaller ',
+        hintBetween: ' such as ',
+        hintOr: ', or ',
+        hintEnd: '.',
+      },
+    },
+    commandBlock: {
+      copy: 'Copy command',
+      copied: 'Copied',
+    },
+  },
+  tour: {
+    controls: {
+      next: 'Next',
+      prev: 'Previous',
+      done: 'Done',
+      progress: '{{current}} of {{total}}',
+    },
+    home: {
+      projects: {
+        title: 'Projects',
+        description:
+          'Create Projects, organize Files into Folders, and review your Transcripts.',
+      },
+      docs: {
+        title: 'Docs',
+        description:
+          'Open the InfiniteScribe documentation anytime for setup guides and troubleshooting.',
+      },
+      theme: {
+        title: 'Theme toggle',
+        description: 'Switch between light and dark themes at any time.',
+      },
+      settings: {
+        title: 'Settings',
+        description:
+          'Start here first to download a local Transcription Model before transcribing a File, and verify your runtime setup.',
+        doneBtnText: 'Open Settings',
+      },
+    },
+    projectDetail: {
+      createFolder: {
+        title: 'Create a Folder',
+        description:
+          'Create Folders to organize your Files inside this Project.',
+      },
+      nestedFolders: {
+        title: 'Nested Folders',
+        description:
+          'Open a Folder or use its menu to create nested Folders up to 3 levels deep.',
+      },
+      dragAndDrop: {
+        title: 'Drag and drop to organize',
+        description:
+          'Drag and drop Folders and Files onto Folders, the sidebar Folder tree, or the breadcrumb to move them.',
+      },
+    },
+    settings: {
+      appearance: {
+        title: 'Appearance',
+        description:
+          'Switch between Light and Dark themes and choose your Display Language for this device.',
+      },
+      defaults: {
+        title: 'Transcription Defaults',
+        description:
+          'Set the default Transcription Model and Transcription Language pre-selected when uploading a File.',
+      },
+      models: {
+        title: 'Transcription Models',
+        description:
+          'Required first step: download at least one local Transcription Model here before transcribing a File.',
+      },
+      system: {
+        title: 'System Requirements & Runtime',
+        description:
+          'Check your active Processing Unit (CPU or CUDA GPU), storage paths, and backend connection status.',
+      },
     },
   },
 } as const

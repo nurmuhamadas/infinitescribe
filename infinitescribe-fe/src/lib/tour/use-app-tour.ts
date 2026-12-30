@@ -5,6 +5,7 @@ import {
   type DriveStep,
 } from 'driver.js'
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import {
   isTourMilestoneSeen,
@@ -45,6 +46,7 @@ export function useAppTour({
   onDone,
   onSeen,
 }: UseAppTourOptions): void {
+  const { t } = useTranslation()
   const onDoneRef = useRef(onDone)
   const onSeenRef = useRef(onSeen)
 
@@ -66,6 +68,13 @@ export function useAppTour({
       allowClose: true,
       overlayClickBehavior: 'close',
       showProgress: steps.length > 1,
+      nextBtnText: t('tour.controls.next'),
+      prevBtnText: t('tour.controls.prev'),
+      doneBtnText: t('tour.controls.done'),
+      progressText: t('tour.controls.progress', {
+        current: '{{current}}',
+        total: '{{total}}',
+      }),
       popoverClass: TOUR_POPOVER_CLASS,
       stagePadding: 6,
       stageRadius: 8,
@@ -90,5 +99,5 @@ export function useAppTour({
         driverInstance.destroy()
       }
     }
-  }, [config, enabled, milestone, steps])
+  }, [config, enabled, milestone, steps, t])
 }

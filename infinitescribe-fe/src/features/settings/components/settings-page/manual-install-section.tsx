@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CaretDownIcon,
   FolderSimpleIcon,
@@ -22,7 +23,6 @@ interface OsGuide {
   value: OperatingSystem
   label: string
   shellLabel: string
-  note: string
   envExample: string
 }
 
@@ -31,21 +31,18 @@ const OS_GUIDES: readonly OsGuide[] = [
     value: 'linux',
     label: 'Linux',
     shellLabel: 'bash / zsh',
-    note: 'Run either command in your terminal. By default, Hugging Face stores downloaded model files under ~/.cache/huggingface/hub.',
     envExample: 'INFINITESCRIBE_WHISPER_CACHE_DIR=/path/to/cache',
   },
   {
     value: 'macos',
     label: 'macOS',
     shellLabel: 'zsh / bash',
-    note: 'Run either command in Terminal. By default, Hugging Face stores downloaded model files under ~/.cache/huggingface/hub.',
     envExample: 'INFINITESCRIBE_WHISPER_CACHE_DIR=/path/to/cache',
   },
   {
     value: 'windows',
     label: 'Windows',
     shellLabel: 'PowerShell',
-    note: 'Run either command in PowerShell. By default, Hugging Face stores downloaded model files under %USERPROFILE%\\.cache\\huggingface\\hub.',
     envExample: '$env:INFINITESCRIBE_WHISPER_CACHE_DIR="C:\\path\\to\\cache"',
   },
 ]
@@ -68,6 +65,7 @@ export function ManualInstallSection({
   defaultModel = 'small',
   whisperCacheDir,
 }: ManualInstallSectionProps) {
+  const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const [selectedModel, setSelectedModel] =
     useState<TranscriptionModel>(defaultModel)
@@ -92,7 +90,7 @@ export function ManualInstallSection({
             className="size-4 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
-          Manual / Offline install
+          {t('settings.manualInstall.toggle')}
         </span>
         <CaretDownIcon
           className={cn(
@@ -110,19 +108,18 @@ export function ManualInstallSection({
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
-              Download a Transcription Model from your terminal on the machine
-              running the InfiniteScribe backend, then click Refresh above.
+              {t('settings.manualInstall.intro')}
             </p>
             <div className="flex w-full flex-col gap-1.5 sm:w-44">
               <label
                 htmlFor="manual-install-model-select"
                 className="text-xs font-medium text-muted-foreground"
               >
-                Model
+                {t('settings.manualInstall.modelLabel')}
               </label>
               <SelectInput
                 id="manual-install-model-select"
-                aria-label="Manual install model"
+                aria-label={t('settings.manualInstall.modelAriaLabel')}
                 value={selectedModel}
                 onValueChange={(value) => {
                   setSelectedModel(value)
@@ -137,7 +134,7 @@ export function ManualInstallSection({
             defaultValue={defaultOs}
             className="min-w-0 gap-4"
           >
-            <TabsList aria-label="Operating system">
+            <TabsList aria-label={t('settings.manualInstall.osTabsAriaLabel')}>
               {OS_GUIDES.map((guide) => (
                 <TabsTrigger key={guide.value} value={guide.value}>
                   {guide.label}
@@ -153,29 +150,31 @@ export function ManualInstallSection({
               >
                 <div className="flex min-w-0 flex-col gap-3">
                   <CommandBlock
-                    label="Option 1: Hugging Face CLI"
+                    label={t('settings.manualInstall.option1Label')}
                     hint={guide.shellLabel}
                     command={hfCommand}
                   />
                   <CommandBlock
-                    label="Option 2: Python"
-                    hint={`Run in the environment where InfiniteScribe is installed (${guide.shellLabel})`}
+                    label={t('settings.manualInstall.option2Label')}
+                    hint={t('settings.manualInstall.pythonHint', {
+                      shell: guide.shellLabel,
+                    })}
                     command={pythonCommand}
                   />
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {guide.note}
+                  {t(`settings.manualInstall.notes.${guide.value}`)}
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  To use a custom location, set{' '}
+                  {t('settings.manualInstall.envNotePrefix')}
                   <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                     INFINITESCRIBE_WHISPER_CACHE_DIR
-                  </code>{' '}
-                  (for example{' '}
+                  </code>
+                  {t('settings.manualInstall.envNoteMiddle')}
                   <code className="rounded bg-muted px-1 py-0.5 font-mono break-all text-foreground">
                     {guide.envExample}
                   </code>
-                  ) before starting the backend.
+                  {t('settings.manualInstall.envNoteSuffix')}
                 </p>
               </TabsContent>
             ))}
@@ -187,7 +186,7 @@ export function ManualInstallSection({
                 className="size-3.5 text-muted-foreground"
                 aria-hidden="true"
               />
-              <span>Active cache directory</span>
+              <span>{t('settings.manualInstall.activeCacheDir')}</span>
             </div>
             {whisperCacheDir ? (
               <code className="block font-mono text-xs break-all text-foreground">
@@ -195,8 +194,7 @@ export function ManualInstallSection({
               </code>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Cache directory unavailable right now. Check the backend
-                environment or{' '}
+                {t('settings.manualInstall.cacheUnavailablePrefix')}
                 <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
                   INFINITESCRIBE_WHISPER_CACHE_DIR
                 </code>

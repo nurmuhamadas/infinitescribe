@@ -92,12 +92,16 @@ async def test_capabilities_reports_locally_cached_models(tmp_path: Path) -> Non
                 "total_bytes": None,
                 "progress_percent": 0,
                 "error_message": None,
+                "error_code": None,
+                "error_params": None,
             }
             for model in TranscriptionModel
         ],
         "compute_device": "cuda",
         "cuda_device_count": 1,
         "compute_warning": None,
+        "compute_warning_code": None,
+        "compute_warning_params": None,
         "storage_dir": str(storage_dir),
         "max_upload_size_bytes": 250 * 1024 * 1024,
     }
@@ -196,6 +200,8 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_device"] == "cuda"
         assert body["cuda_device_count"] == 2
         assert body["compute_warning"] is None
+        assert body["compute_warning_code"] is None
+        assert body["compute_warning_params"] is None
         assert body["storage_dir"] == str(storage_dir)
         assert body["max_upload_size_bytes"] == 123_456
 
@@ -215,6 +221,8 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_device"] == "cpu"
         assert body["cuda_device_count"] == 2
         assert body["compute_warning"] is not None
+        assert body["compute_warning_code"] == "CUDA_MISSING_LIBRARY"
+        assert body["compute_warning_params"] == {"library": "cublas64_12.dll"}
         assert "cublas64_12.dll" in body["compute_warning"]
         assert "CUDA 12" in body["compute_warning"]
         assert "CPU" in body["compute_warning"]
@@ -228,6 +236,8 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_device"] == "cpu"
         assert body["cuda_device_count"] == 0
         assert body["compute_warning"] is None
+        assert body["compute_warning_code"] is None
+        assert body["compute_warning_params"] is None
 
         # 3. nvidia-smi present without CUDA runtime
         set_fake_ctranslate2(lambda: 0)
@@ -240,6 +250,8 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_device"] == "cpu"
         assert body["cuda_device_count"] == 0
         assert body["compute_warning"] is not None
+        assert body["compute_warning_code"] == "CUDA_NVIDIA_SMI_NO_DEVICES"
+        assert body["compute_warning_params"] is None
         assert "nvidia-smi" in body["compute_warning"]
 
         # 4. CUDA probe raises error
@@ -254,6 +266,8 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_device"] == "cpu"
         assert body["cuda_device_count"] == 0
         assert body["compute_warning"] is not None
+        assert body["compute_warning_code"] == "CUDA_PROBE_FAILED"
+        assert body["compute_warning_params"] == {"error": "libcuda.so missing"}
         assert "libcuda.so missing" in body["compute_warning"]
 
         # 5. Prior CUDA OOM fallback on the transcription runner
@@ -267,6 +281,8 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_device"] == "cpu"
         assert body["cuda_device_count"] == 1
         assert body["compute_warning"] is not None
+        assert body["compute_warning_code"] == "CUDA_OOM_FALLBACK"
+        assert body["compute_warning_params"] is None
         assert "out-of-memory" in body["compute_warning"].lower()
 
         # 6. Prior non-OOM CUDA/cuDNN runtime fallback on the transcription runner
@@ -280,6 +296,8 @@ async def test_capabilities_reports_cuda_probe_outcomes(
         assert body["compute_device"] == "cpu"
         assert body["cuda_device_count"] == 1
         assert body["compute_warning"] is not None
+        assert body["compute_warning_code"] == "CUDA_RUNTIME_FALLBACK"
+        assert body["compute_warning_params"] == {"error": "Library cudnn_cnn64_9.dll is not found"}
         assert "cudnn_cnn64_9.dll" in body["compute_warning"]
 
 

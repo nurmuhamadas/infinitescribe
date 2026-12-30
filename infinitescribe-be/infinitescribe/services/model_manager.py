@@ -16,7 +16,7 @@ from infinitescribe.schemas.system import (
     TranscriptionModel,
     model_hf_cache_dir_name,
 )
-from infinitescribe.services.error_messages import sanitize_model_download_error
+from infinitescribe.services.error_messages import sanitize_model_download_error_detail
 from infinitescribe.services.media import _resolve_hf_cache_dir
 
 logger = logging.getLogger(__name__)
@@ -33,9 +33,17 @@ class ModelDownloadCancelledError(Exception):
 class ModelDownloadConflictError(RuntimeError):
     """Raised when an operation conflicts with an active model download."""
 
+    def __init__(self, message: str, *, model_name: str) -> None:
+        super().__init__(message)
+        self.model_name = model_name
+
 
 class ModelInUseError(RuntimeError):
     """Raised when deleting a model currently used by an in-flight transcription."""
+
+    def __init__(self, message: str, *, model_name: str) -> None:
+        super().__init__(message)
+        self.model_name = model_name
 
 
 class NoActiveDownloadError(LookupError):
@@ -219,7 +227,7 @@ class ModelDownloadManager:
         """Start downloading ``model`` in the background if no download is active."""
         if self._active_model is not None:
             msg = f"Model download already in progress for '{self._active_model.value}'"
-            raise ModelDownloadConflictError(msg)
+            raise ModelDownloadConflictError(msg, model_name=self._active_model.value)
 
         estimated_size = MODEL_ESTIMATED_SIZES_BYTES[model]
         cancel_event = threading.Event()
@@ -318,14 +326,15 @@ class ModelDownloadManager:
                 final_event = _make_cancelled_event()
             else:
                 logger.exception("Failed to download model %s", model.value)
-                message = sanitize_model_download_error(exc)
+                sanitized = sanitize_model_download_error_detail(exc)
                 final_event = ModelDownloadEvent(
                     model=model,
                     status=ModelDownloadStatus.FAILED,
                     downloaded_bytes=last_downloaded,
                     total_bytes=last_total,
                     progress_percent=_compute_progress_percent(last_downloaded, last_total),
-                    error_message=message,
+                    error_message=sanitized.message,
+                    error_code=sanitized.code,
                 )
 
         self._finish_download(final_event)
@@ -362,12 +371,12 @@ class ModelDownloadManager:
         """Delete a cached Transcription Model unless it is downloading or in use."""
         if self.is_downloading(model):
             msg = f"Cannot delete model '{model.value}' while it is downloading"
-            raise ModelDownloadConflictError(msg)
+            raise ModelDownloadConflictError(msg, model_name=model.value)
         if active_transcription_model == model:
             msg = (
                 f"Cannot delete model '{model.value}' while it is in use by an active transcription"
             )
-            raise ModelInUseError(msg)
+            raise ModelInUseError(msg, model_name=model.value)
 
         await asyncio.to_thread(self._downloader.delete, model)
         self._last_states.pop(model, None)

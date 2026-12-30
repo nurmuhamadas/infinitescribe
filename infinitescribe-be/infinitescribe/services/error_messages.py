@@ -247,11 +247,11 @@ def _is_network_error(exc: BaseException) -> bool:
     return any(phrase in message for phrase in _NETWORK_PHRASES)
 
 
-def _classify_hf_error(exc: BaseException) -> str | None:
+def _classify_hf_error(exc: BaseException) -> SanitizedError | None:
     if _has_class_name(exc, _HF_AUTH_CLASS_NAMES):
-        return MODEL_DOWNLOAD_AUTH_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_AUTH", MODEL_DOWNLOAD_AUTH_MESSAGE)
     if _has_class_name(exc, _HF_NOT_FOUND_CLASS_NAMES):
-        return MODEL_DOWNLOAD_NOT_FOUND_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_NOT_FOUND", MODEL_DOWNLOAD_NOT_FOUND_MESSAGE)
 
     response = getattr(exc, "response", None)
     status_code = getattr(response, "status_code", None)
@@ -259,43 +259,43 @@ def _classify_hf_error(exc: BaseException) -> str | None:
         status_code, int
     ):
         if status_code in {401, 403}:
-            return MODEL_DOWNLOAD_AUTH_MESSAGE
+            return SanitizedError("MODEL_DOWNLOAD_AUTH", MODEL_DOWNLOAD_AUTH_MESSAGE)
         if status_code == 404:
-            return MODEL_DOWNLOAD_NOT_FOUND_MESSAGE
+            return SanitizedError("MODEL_DOWNLOAD_NOT_FOUND", MODEL_DOWNLOAD_NOT_FOUND_MESSAGE)
         if status_code == 429:
-            return MODEL_DOWNLOAD_RATE_LIMIT_MESSAGE
-        return MODEL_DOWNLOAD_HF_ERROR_MESSAGE
+            return SanitizedError("MODEL_DOWNLOAD_RATE_LIMIT", MODEL_DOWNLOAD_RATE_LIMIT_MESSAGE)
+        return SanitizedError("MODEL_DOWNLOAD_HF_ERROR", MODEL_DOWNLOAD_HF_ERROR_MESSAGE)
 
     message = str(exc).lower()
     if "repository not found" in message or "404 client error" in message:
-        return MODEL_DOWNLOAD_NOT_FOUND_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_NOT_FOUND", MODEL_DOWNLOAD_NOT_FOUND_MESSAGE)
     if "401 client error" in message or "403 client error" in message or "gated repo" in message:
-        return MODEL_DOWNLOAD_AUTH_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_AUTH", MODEL_DOWNLOAD_AUTH_MESSAGE)
     return None
 
 
-def sanitize_model_download_error(exc: BaseException) -> str:
-    """Map a Transcription Model download exception to a concise, user-facing message."""
+def sanitize_model_download_error_detail(exc: BaseException) -> SanitizedError:
+    """Map a Transcription Model download exception to a stable error code and English message."""
     chain = _iter_exception_chain(exc)
 
     if any(_is_disk_full_error(err) for err in chain):
-        return MODEL_DOWNLOAD_DISK_FULL_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_DISK_FULL", MODEL_DOWNLOAD_DISK_FULL_MESSAGE)
     if any(_is_offline_error(err) for err in chain):
-        return MODEL_DOWNLOAD_OFFLINE_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_OFFLINE", MODEL_DOWNLOAD_OFFLINE_MESSAGE)
     if any(_is_timeout_error(err) for err in chain):
-        return MODEL_DOWNLOAD_TIMEOUT_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_TIMEOUT", MODEL_DOWNLOAD_TIMEOUT_MESSAGE)
     if any(_is_network_error(err) for err in chain):
-        return MODEL_DOWNLOAD_NETWORK_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_NETWORK", MODEL_DOWNLOAD_NETWORK_MESSAGE)
 
     for err in chain:
-        hf_message = _classify_hf_error(err)
-        if hf_message is not None:
-            return hf_message
+        hf_error = _classify_hf_error(err)
+        if hf_error is not None:
+            return hf_error
 
     if any(_is_permission_error(err) for err in chain):
-        return MODEL_DOWNLOAD_PERMISSION_MESSAGE
+        return SanitizedError("MODEL_DOWNLOAD_PERMISSION_DENIED", MODEL_DOWNLOAD_PERMISSION_MESSAGE)
 
-    return MODEL_DOWNLOAD_GENERIC_MESSAGE
+    return SanitizedError("MODEL_DOWNLOAD_FAILED", MODEL_DOWNLOAD_GENERIC_MESSAGE)
 
 
 def _is_cuda_oom_error(exc: BaseException) -> bool:

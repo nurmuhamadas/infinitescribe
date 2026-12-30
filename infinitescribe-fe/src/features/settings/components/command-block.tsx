@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ export interface CommandBlockProps {
 }
 
 export function CommandBlock({ label, hint, command }: CommandBlockProps) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const timeoutRef = useRef<number | null>(null)
 
@@ -58,7 +60,11 @@ export function CommandBlock({ label, hint, command }: CommandBlockProps) {
           variant="ghost"
           size="icon-xs"
           onClick={handleCopy}
-          aria-label={copied ? 'Copied' : 'Copy command'}
+          aria-label={
+            copied
+              ? t('settings.commandBlock.copied')
+              : t('settings.commandBlock.copy')
+          }
           className="shrink-0 text-muted-foreground hover:text-foreground"
         >
           {copied ? (

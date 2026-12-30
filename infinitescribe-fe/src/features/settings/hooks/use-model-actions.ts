@@ -5,6 +5,7 @@ import {
   type TranscriptionModel,
 } from '@/features/files'
 import { ApiError } from '@/lib/http-client'
+import { resolveApiErrorMessage } from '@/utils/api-error'
 
 import {
   cancelModelDownload,
@@ -20,14 +21,10 @@ export function getModelActionErrorMessage(
   error: unknown,
   fallback: string,
 ): string {
-  if (
-    error instanceof ApiError &&
-    typeof error.body === 'object' &&
-    error.body !== null
-  ) {
-    const detail = (error.body as Record<string, unknown>)['detail']
-    if (typeof detail === 'string' && detail.trim() !== '') {
-      return detail
+  if (error instanceof ApiError) {
+    const resolved = resolveApiErrorMessage(error.body)
+    if (resolved !== null) {
+      return resolved
     }
   }
   if (error instanceof Error && error.message.trim() !== '') {

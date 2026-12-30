@@ -31,6 +31,8 @@ function isModelDownloadEvent(value: unknown): value is ModelDownloadEvent {
   const status = candidate['status']
   const totalBytes = candidate['total_bytes']
   const errorMessage = candidate['error_message']
+  const errorCode = candidate['error_code']
+  const errorParams = candidate['error_params']
   return (
     typeof model === 'string' &&
     VALID_MODELS.has(model) &&
@@ -43,7 +45,13 @@ function isModelDownloadEvent(value: unknown): value is ModelDownloadEvent {
     typeof candidate['progress_percent'] === 'number' &&
     (errorMessage === null ||
       errorMessage === undefined ||
-      typeof errorMessage === 'string')
+      typeof errorMessage === 'string') &&
+    (errorCode === null ||
+      errorCode === undefined ||
+      typeof errorCode === 'string') &&
+    (errorParams === null ||
+      errorParams === undefined ||
+      (typeof errorParams === 'object' && !Array.isArray(errorParams)))
   )
 }
 
@@ -71,6 +79,8 @@ export function patchModelCapabilityInCache(
             total_bytes: event.total_bytes,
             progress_percent: event.progress_percent,
             error_message: event.error_message,
+            error_code: event.error_code ?? null,
+            error_params: event.error_params ?? null,
           }
         }),
       }
@@ -102,6 +112,8 @@ export function clearDeletedModelInCache(
             total_bytes: null,
             progress_percent: 0,
             error_message: null,
+            error_code: null,
+            error_params: null,
           }
         }),
       }

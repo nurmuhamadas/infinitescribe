@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CheckCircleIcon,
   CpuIcon,
@@ -16,36 +17,53 @@ import { Skeleton } from '@/components/ui/skeleton'
 import {
   type ComputeDevice,
   formatFileSize,
+  type SystemCapabilities,
   useSystemCapabilities,
 } from '@/features/files'
 import { useHealth } from '@/features/health'
+import { getActiveLocale, INTL_LOCALE_MAP } from '@/lib/i18n'
+import { resolveI18nCode } from '@/utils/api-error'
 
 import { ProcessingUnitTroubleshootDialog } from '../processing-unit-troubleshoot-dialog'
 
 const HEALTHY_BADGE_CLASS_NAME =
   'border-emerald-500/25 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300'
 
-const formatProcessingUnitLabel = (
-  computeDevice: ComputeDevice,
-  cudaDeviceCount: number,
-): string => {
-  if (computeDevice === 'cuda') {
-    const unit = cudaDeviceCount === 1 ? 'device' : 'devices'
-    return `NVIDIA GPU (CUDA · ${String(cudaDeviceCount)} ${unit})`
-  }
-  return 'CPU'
-}
+const resolveComputeWarning = (data: SystemCapabilities): string | null =>
+  resolveI18nCode(
+    'errors.warnings',
+    data.compute_warning_code,
+    data.compute_warning_params,
+  ) ?? data.compute_warning
 
 export function SystemRequirementsSection() {
+  const { t } = useTranslation()
+  const locale = getActiveLocale()
+  const numberFormatter = new Intl.NumberFormat(INTL_LOCALE_MAP[locale])
   const [isTroubleshootDialogOpen, setIsTroubleshootDialogOpen] =
     useState(false)
   const { data, isPending, isError, isFetching, refetch } =
     useSystemCapabilities()
   const healthQuery = useHealth()
 
+  const formatProcessingUnitLabel = (
+    computeDevice: ComputeDevice,
+    cudaDeviceCount: number,
+  ): string => {
+    if (computeDevice === 'cuda') {
+      return t('settings.system.cudaLabel', {
+        count: cudaDeviceCount,
+        formattedCount: numberFormatter.format(cudaDeviceCount),
+      })
+    }
+    return t('settings.system.cpuLabel')
+  }
+
   const handleRefresh = () => {
     void refetch()
   }
+
+  const computeWarning = data ? resolveComputeWarning(data) : null
 
   return (
     <section
@@ -58,11 +76,10 @@ export function SystemRequirementsSection() {
           id="settings-system-heading"
           className="font-heading text-base font-semibold tracking-tight text-foreground"
         >
-          System Requirements &amp; Runtime
+          {t('settings.system.heading')}
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Inspect local media dependencies, active Processing Unit status, and
-          backend runtime configuration.
+          {t('settings.system.description')}
         </p>
       </div>
 
@@ -72,8 +89,8 @@ export function SystemRequirementsSection() {
             <div className="p-5">
               <InlineAlert
                 variant="destructive"
-                title="Could not check system requirements"
-                description="Unable to reach the backend capabilities endpoint. Make sure the backend server is running and try again."
+                title={t('settings.system.loadErrorTitle')}
+                description={t('settings.system.loadErrorDescription')}
                 action={
                   <Button
                     type="button"
@@ -83,7 +100,7 @@ export function SystemRequirementsSection() {
                     disabled={isFetching}
                     className="shrink-0"
                   >
-                    Retry
+                    {t('common.retry')}
                   </Button>
                 }
               />
@@ -100,7 +117,7 @@ export function SystemRequirementsSection() {
                         aria-hidden="true"
                       />
                       <span className="text-sm font-medium text-foreground">
-                        Processing Unit
+                        {t('settings.system.processingUnit')}
                       </span>
                       {isPending ? (
                         <Skeleton className="h-5 w-28 rounded-full" />
@@ -125,8 +142,7 @@ export function SystemRequirementsSection() {
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Hardware used by faster-whisper / CTranslate2 for local
-                      transcription.
+                      {t('settings.system.processingUnitDescription')}
                     </p>
                   </div>
 
@@ -140,15 +156,15 @@ export function SystemRequirementsSection() {
                     className="w-fit shrink-0"
                   >
                     <WrenchIcon data-icon="inline-start" aria-hidden="true" />
-                    Troubleshoot / How to fix
+                    {t('settings.system.troubleshootButton')}
                   </Button>
                 </div>
 
-                {!isPending && data.compute_warning ? (
+                {!isPending && computeWarning ? (
                   <InlineAlert
                     variant="warning"
-                    title="Processing Unit warning"
-                    description={data.compute_warning}
+                    title={t('settings.system.warningTitle')}
+                    description={computeWarning}
                     action={
                       <Button
                         type="button"
@@ -159,7 +175,7 @@ export function SystemRequirementsSection() {
                         }}
                         className="shrink-0"
                       >
-                        How to fix
+                        {t('settings.system.howToFix')}
                       </Button>
                     }
                   />
@@ -174,7 +190,7 @@ export function SystemRequirementsSection() {
                       className="size-3.5 shrink-0"
                       aria-hidden="true"
                     />
-                    <span>Storage directory</span>
+                    <span>{t('settings.system.storageDirLabel')}</span>
                   </div>
                   {isPending ? (
                     <Skeleton className="h-4 w-56 max-w-full" />
@@ -191,7 +207,7 @@ export function SystemRequirementsSection() {
                       className="size-3.5 shrink-0"
                       aria-hidden="true"
                     />
-                    <span>Max upload size</span>
+                    <span>{t('settings.system.maxUploadSizeLabel')}</span>
                   </div>
                   {isPending ? (
                     <Skeleton className="h-4 w-24" />
@@ -213,7 +229,7 @@ export function SystemRequirementsSection() {
                 aria-hidden="true"
               />
               <span className="text-sm font-medium text-foreground">
-                Backend API
+                {t('settings.system.backendApi')}
               </span>
             </div>
 
@@ -223,12 +239,12 @@ export function SystemRequirementsSection() {
               ) : healthQuery.isError ? (
                 <Badge variant="destructive">
                   <HardDrivesIcon aria-hidden="true" />
-                  Disconnected
+                  {t('settings.system.disconnected')}
                 </Badge>
               ) : (
                 <Badge variant="secondary" className={HEALTHY_BADGE_CLASS_NAME}>
                   <CheckCircleIcon weight="fill" aria-hidden="true" />
-                  Connected
+                  {t('settings.system.connected')}
                 </Badge>
               )}
             </div>

@@ -73,18 +73,31 @@ function localizeErrorParams(
   return localized
 }
 
+export function resolveI18nCode(
+  prefix: string,
+  code: string | null | undefined,
+  params?: Record<string, unknown> | null,
+): string | null {
+  if (!code || code.trim().length === 0) {
+    return null
+  }
+  const key = `${prefix}.${code}`
+  if (!i18n.exists(key)) {
+    return null
+  }
+  const translated = i18n.t(key, {
+    ...localizeErrorParams(params ?? {}),
+    defaultValue: '',
+  })
+  return translated.trim().length > 0 ? translated : null
+}
+
 export function resolveApiErrorMessage(body: unknown): string | null {
   const parsed = extractApiErrorCode(body)
   if (parsed !== null) {
-    const key = `errors.codes.${parsed.code}`
-    if (i18n.exists(key)) {
-      const translated = i18n.t(key, {
-        ...localizeErrorParams(parsed.params),
-        defaultValue: '',
-      })
-      if (translated.trim().length > 0) {
-        return translated
-      }
+    const resolved = resolveI18nCode('errors.codes', parsed.code, parsed.params)
+    if (resolved !== null) {
+      return resolved
     }
   }
   return extractApiDetail(body)

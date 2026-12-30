@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LOCALE_STORAGE_KEY } from '@/lib/i18n'
 import {
   isTourMilestoneSeen,
   readTourState,
@@ -174,5 +175,37 @@ describe('Home (/) first-time navbar tour', () => {
     expect(getPopover()).toBeNull()
     expect(document.querySelector('.driver-overlay')).toBeNull()
     expect(document.body).not.toHaveClass('driver-active')
+  })
+
+  it('renders Home tour steps, progress text, and buttons in Bahasa Indonesia when locale is id', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'id')
+    renderRouteTree('/')
+
+    await waitForTourOpen()
+
+    expect(getPopoverTitle()?.textContent).toBe('Proyek')
+    expect(getNextButton().textContent).toBe('Lanjut')
+    expect(
+      document.querySelector('.driver-popover-progress-text')?.textContent,
+    ).toBe('1 dari 4')
+
+    fireEvent.click(getNextButton())
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe('Dokumentasi')
+    })
+    expect(
+      document.querySelector('.driver-popover-prev-btn')?.textContent,
+    ).toBe('Sebelumnya')
+
+    fireEvent.click(getNextButton())
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe('Ganti tema')
+    })
+
+    fireEvent.click(getNextButton())
+    await waitFor(() => {
+      expect(getPopoverTitle()?.textContent).toBe('Pengaturan')
+    })
+    expect(getNextButton().textContent).toBe('Buka Pengaturan')
   })
 })

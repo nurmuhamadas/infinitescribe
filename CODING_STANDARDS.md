@@ -13,6 +13,17 @@ built-in scale exists (for example, `bg-destructive/4` instead of
 `bg-destructive/[0.04]`, `bg-primary/8` instead of `bg-primary/[0.08]`, or
 `text-(--sl-color-text)` instead of `text-[var(--sl-color-text)]`).
 
+### Indonesian localization register and domain vocabulary
+
+Write Bahasa Indonesia copy across the app and web/docs in the
+friendly-professional `"kamu"` register (`parity.test.ts` blocks `"Anda"`)
+using the canonical terms: **Proyek**, **Folder**, **File**, **Transkrip**,
+**Segmen**, **Model Transkripsi**, **Bahasa Tampilan**, and **Bahasa
+Transkripsi**. Reserve capitalized **Folder** for the InfiniteScribe domain
+entity (use lowercase `folder` or `direktori` for OS filesystem paths), and use
+the full **Transcription Model** / **Model Transkripsi** term rather than an
+unqualified `model`.
+
 ## Frontend (`infinitescribe-fe`)
 
 ### Documented structure is real
@@ -104,17 +115,19 @@ missing primitives with `npx shadcn@latest add <name>`.
 
 ### Localization: live switching and nested surfaces
 
-- **Follow through to views, nested shared components, and formatters.** When
-  localizing a screen or feature, verify that every rendered view
-  (`src/views/`), child component (badges, dialogs, empty states), and
-  formatter (`Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.DisplayNames`,
-  label mappers) reads the active locale rather than leaving hardcoded English
-  or `'en-US'`. Format interpolated numbers and decimals (counts, byte limits,
-  multipliers, percentages) with `Intl.NumberFormat(INTL_LOCALE_MAP[locale])`
-  and localize enum parameters (such as `status`) before passing them to
-  `t(...)`, so Indonesian copy never renders dot decimals or raw English enum
-  values. In components that only read or format with the active locale,
-  use `useTranslation()` with `getActiveLocale()` / `INTL_LOCALE_MAP` (reserve
+- **Follow through to views, UI primitives, nested shared components, and
+  formatters.** When localizing a screen or feature, verify that every rendered
+  view (`src/views/`), shadcn/ui primitive (`src/components/ui/`, which can
+  ship hardcoded English labels such as `"Close"`), child component (badges,
+  dialogs, empty states), and formatter (`Intl.NumberFormat`,
+  `Intl.DateTimeFormat`, `Intl.DisplayNames`, label mappers) reads the active
+  locale rather than leaving hardcoded English or `'en-US'`. Format
+  interpolated numbers and decimals (counts, byte limits, multipliers,
+  percentages) with `Intl.NumberFormat(INTL_LOCALE_MAP[locale])` and localize
+  enum parameters (such as `status`) before passing them to `t(...)`, so
+  Indonesian copy never renders dot decimals or raw English enum values. In
+  components that only read or format with the active locale, use
+  `useTranslation()` with `getActiveLocale()` / `INTL_LOCALE_MAP` (reserve
   `useLocale()` for controls that call `setLocale`), so leaf components
   re-render live without requiring `<LocaleProvider>` in unit tests.
 - **Resolve copy lazily at render or evaluation time.** Store raw errors, error
@@ -124,11 +137,6 @@ missing primitives with `npx shadcn@latest add <name>`.
   Zod v4 `error: () => i18n.t(...)` or factory functions) instead of
   module-level string constants, so switching Display Language updates every
   visible message without reloading.
-- **Indonesian register and domain vocabulary.** Write Indonesian copy in the
-  friendly-professional `"kamu"` register (`parity.test.ts` blocks `"Anda"`)
-  using the canonical terms: **Proyek**, **Folder**, **File**, **Transkrip**,
-  **Segmen**, **Model Transkripsi**, **Bahasa Tampilan**, and **Bahasa
-  Transkripsi**.
 
 ## Review
 

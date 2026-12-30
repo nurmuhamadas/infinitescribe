@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import {
   SelectInput,
@@ -17,12 +18,8 @@ import {
   type TranscriptionModel,
 } from '@/features/files'
 
-const AUTO_MODEL_OPTION: SelectOption<DefaultTranscriptionModel> = {
-  value: 'auto',
-  label: 'Auto (first available)',
-}
-
 export function TranscriptionDefaultsSection() {
+  const { t } = useTranslation()
   const modelId = useId()
   const languageId = useId()
   const languageErrorId = useId()
@@ -42,13 +39,16 @@ export function TranscriptionDefaultsSection() {
 
   const modelOptions = useMemo<SelectOption<DefaultTranscriptionModel>[]>(
     () => [
-      AUTO_MODEL_OPTION,
+      {
+        value: 'auto',
+        label: t('settings.defaults.autoModelOption'),
+      },
       ...installedModels.map((model) => ({
         value: model,
         label: model,
       })),
     ],
-    [installedModels],
+    [installedModels, t],
   )
 
   const resolveEffectiveModel = (
@@ -89,21 +89,20 @@ export function TranscriptionDefaultsSection() {
           id="settings-defaults-heading"
           className="font-heading text-base font-semibold tracking-tight text-foreground"
         >
-          Transcription Defaults
+          {t('settings.defaults.heading')}
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Choose the default Transcription Model and language pre-selected when
-          uploading a File.
+          {t('settings.defaults.description')}
         </p>
       </div>
 
       <div className="rounded-lg border border-border bg-card p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={modelId}>Default Transcription Model</Label>
+            <Label htmlFor={modelId}>{t('settings.defaults.modelLabel')}</Label>
             <SelectInput
               id={modelId}
-              ariaLabel="Default Transcription Model"
+              ariaLabel={t('settings.defaults.modelLabel')}
               value={selectedModelValue}
               options={modelOptions}
               onValueChange={(value) => {
@@ -114,10 +113,12 @@ export function TranscriptionDefaultsSection() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={languageId}>Default language</Label>
+            <Label htmlFor={languageId}>
+              {t('settings.defaults.languageLabel')}
+            </Label>
             <LanguageCombobox
               id={languageId}
-              ariaLabel="Default language"
+              ariaLabel={t('settings.defaults.languageLabel')}
               ariaInvalid={compatibilityError !== null}
               ariaDescribedBy={
                 compatibilityError !== null ? languageErrorId : undefined

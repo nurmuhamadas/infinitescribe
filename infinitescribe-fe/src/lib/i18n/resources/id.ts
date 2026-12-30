@@ -10,6 +10,7 @@ export const id: TranslationResources = {
     openProjects: 'Buka proyek',
     tryAgain: 'Coba lagi',
     cancel: 'Batal',
+    close: 'Tutup',
     edit: 'Ubah',
     delete: 'Hapus',
     rename: 'Ganti nama',
@@ -103,6 +104,45 @@ export const id: TranslationResources = {
         'Transkripsi gagal karena kesalahan yang tidak terduga. Periksa log server untuk detailnya.',
       TRANSCRIPTION_INTERRUPTED_BY_RESTART:
         'Terhenti karena server dimulai ulang',
+      NO_ACTIVE_MODEL_DOWNLOAD:
+        'Tidak ada unduhan Model Transkripsi yang aktif untuk dibatalkan.',
+      MODEL_DOWNLOAD_IN_PROGRESS:
+        'Unduhan Model Transkripsi sedang berlangsung untuk “{{model_name}}”.',
+      MODEL_DELETE_WHILE_DOWNLOADING:
+        'Tidak bisa menghapus Model Transkripsi “{{model_name}}” saat sedang diunduh.',
+      MODEL_IN_USE:
+        'Tidak bisa menghapus Model Transkripsi “{{model_name}}” karena sedang digunakan oleh transkripsi yang aktif.',
+      MODEL_DOWNLOAD_DISK_FULL:
+        'Ruang disk tidak cukup untuk mengunduh Model Transkripsi. Kosongkan ruang penyimpanan lalu coba lagi.',
+      MODEL_DOWNLOAD_PERMISSION_DENIED:
+        'Izin ditolak saat menyimpan Model Transkripsi ke folder cache. Periksa izin folder lalu coba lagi.',
+      MODEL_DOWNLOAD_OFFLINE:
+        'Tidak bisa mengunduh Model Transkripsi saat mode offline aktif. Nonaktifkan mode offline atau pasang model secara manual.',
+      MODEL_DOWNLOAD_TIMEOUT:
+        'Unduhan Model Transkripsi kehabisan waktu. Periksa koneksi internetmu lalu coba lagi.',
+      MODEL_DOWNLOAD_NETWORK:
+        'Tidak bisa terhubung ke Hugging Face untuk mengunduh Model Transkripsi. Periksa koneksi internetmu lalu coba lagi.',
+      MODEL_DOWNLOAD_AUTH:
+        'Tidak bisa mengakses Model Transkripsi di Hugging Face karena masalah autentikasi atau akses. Periksa pengaturan akses Hugging Face milikmu atau coba lagi nanti.',
+      MODEL_DOWNLOAD_NOT_FOUND:
+        'Model Transkripsi tidak ditemukan di Hugging Face. Periksa pembaruan InfiniteScribe atau pasang model secara manual.',
+      MODEL_DOWNLOAD_RATE_LIMIT:
+        'Hugging Face membatasi sementara unduhan Model Transkripsi. Tunggu sebentar lalu coba lagi.',
+      MODEL_DOWNLOAD_HF_ERROR:
+        'Hugging Face mengembalikan kesalahan saat mengunduh Model Transkripsi. Tunggu sebentar lalu coba lagi.',
+      MODEL_DOWNLOAD_FAILED:
+        'Gagal mengunduh Model Transkripsi karena kesalahan tak terduga. Periksa log server untuk detailnya.',
+    },
+    warnings: {
+      CUDA_PROBE_FAILED: 'Gagal memeriksa ketersediaan CUDA: {{error}}',
+      CUDA_OOM_FALLBACK:
+        'Transkripsi sebelumnya beralih dari CUDA ke CPU karena memori CUDA habis. Pilih Model Transkripsi yang lebih kecil atau kosongkan memori GPU.',
+      CUDA_MISSING_LIBRARY:
+        "GPU NVIDIA terdeteksi, tetapi pustaka CUDA 12 yang diperlukan '{{library}}' tidak bisa dimuat. Transkripsi akan berjalan di CPU hingga pustaka runtime CUDA 12 (cuBLAS 12) terpasang.",
+      CUDA_RUNTIME_FALLBACK:
+        'Transkripsi beralih dari CUDA ke CPU karena kesalahan runtime CUDA/cuDNN ({{error}}). Transkripsi akan berjalan di CPU hingga CUDA 12 dikonfigurasi dengan benar dan server dimulai ulang.',
+      CUDA_NVIDIA_SMI_NO_DEVICES:
+        'GPU NVIDIA terdeteksi melalui nvidia-smi, tetapi CTranslate2 melaporkan 0 perangkat CUDA. Pastikan driver NVIDIA dan pustaka runtime CUDA 12 (cuBLAS 12) sudah terpasang.',
     },
   },
   validation: {
@@ -331,18 +371,6 @@ export const id: TranslationResources = {
     title: 'Terjadi kesalahan',
     unexpected: 'Terjadi kesalahan yang tidak terduga.',
   },
-  settings: {
-    appearance: {
-      title: 'Tampilan',
-      description:
-        'Atur bagaimana InfiniteScribe tampil di perangkat ini. Preferensimu langsung tersimpan.',
-      themeLabel: 'Tema',
-      light: 'Terang',
-      lightDescription: 'Tampilan terang bergaya kertas untuk ruangan cerah.',
-      dark: 'Gelap',
-      darkDescription: 'Tampilan tinta redup silau untuk ruangan gelap.',
-    },
-  },
   files: {
     heading: 'File',
     uploadFile: 'Unggah File',
@@ -520,6 +548,257 @@ export const id: TranslationResources = {
       editedBadge: 'Diedit',
       saveErrorTitle: 'Tidak dapat menyimpan Segmen',
       saveErrorFallback: 'Tidak dapat menyimpan perubahan Segmen. Coba lagi.',
+    },
+  },
+  settings: {
+    title: 'Pengaturan',
+    description:
+      'Atur preferensi tampilan, pengaturan bawaan transkripsi, Model Transkripsi lokal, dan diagnostik sistem.',
+    appearance: {
+      title: 'Tampilan',
+      description:
+        'Atur bagaimana InfiniteScribe tampil di perangkat ini. Preferensimu langsung tersimpan.',
+      themeLabel: 'Tema',
+      light: 'Terang',
+      lightDescription: 'Tampilan terang bergaya kertas untuk ruangan cerah.',
+      dark: 'Gelap',
+      darkDescription: 'Tampilan tinta redup silau untuk ruangan gelap.',
+    },
+    defaults: {
+      heading: 'Pengaturan Bawaan Transkripsi',
+      description:
+        'Pilih Model Transkripsi dan Bahasa Transkripsi bawaan yang otomatis dipilih saat mengunggah File. Ini terpisah dari Bahasa Tampilan.',
+      modelLabel: 'Model Transkripsi Bawaan',
+      autoModelOption: 'Otomatis (yang pertama tersedia)',
+      languageLabel: 'Bahasa Transkripsi Bawaan',
+    },
+    models: {
+      heading: 'Model Transkripsi',
+      description:
+        'Unduh, pantau, dan hapus model speech-to-text lokal yang tersimpan di perangkat ini.',
+      installedCount: '{{installed}} dari {{total}} terpasang',
+      actionFailedTitle: 'Tindakan unduhan model gagal',
+      startErrorFallback: 'Tidak bisa mulai mengunduh {{model}}.',
+      cancelErrorFallback: 'Tidak bisa membatalkan unduhan model.',
+      deleteErrorFallback: 'Tidak bisa menghapus {{model}}.',
+      cacheDirLabel: 'Direktori cache Whisper',
+      unavailable: 'Tidak tersedia',
+      refresh: 'Muat ulang',
+      refreshing: 'Memuat ulang…',
+      loadErrorTitle: 'Tidak bisa memeriksa ketersediaan Model Transkripsi',
+      loadErrorDescription:
+        'Tidak bisa menjangkau endpoint kapabilitas backend. Pastikan server backend sedang berjalan lalu coba lagi.',
+      columns: {
+        model: 'Model',
+        size: 'Ukuran',
+        status: 'Status',
+        actions: 'Tindakan',
+      },
+      descriptions: {
+        tiny: 'Paling cepat selesai dengan penggunaan memori paling rendah.',
+        base: 'Pilihan ringan untuk draf cepat dan suara yang jelas.',
+        small: 'Kecepatan dan akurasi seimbang untuk rekaman sehari-hari.',
+        medium:
+          'Akurasi lebih tinggi untuk audio yang panjang atau banyak pembicara.',
+        'large-v3': 'Akurasi tertinggi untuk audio yang rumit dan aksen berat.',
+        'large-v3-turbo':
+          'Akurasi mendekati large-v3 dengan proses dekode lebih cepat.',
+      },
+      progressAriaLabel: 'Mengunduh {{model}}',
+      status: {
+        downloading: 'Mengunduh',
+        installed: 'Terpasang',
+        failed: 'Gagal',
+        cancelled: 'Dibatalkan',
+        missing: 'Belum terpasang',
+      },
+      download: 'Unduh',
+      deleteDialog: {
+        titlePrefix: 'Hapus model ',
+        titleSuffix: '?',
+        description:
+          'Ini akan menghapus bobot model yang tersimpan di disk untuk mengosongkan ruang. Kamu bisa mengunduhnya lagi nanti dari Pengaturan.',
+        confirm: 'Hapus',
+        pending: 'Menghapus…',
+        errorTitle: 'Tidak bisa menghapus Model Transkripsi',
+      },
+    },
+    manualInstall: {
+      toggle: 'Pemasangan manual / offline',
+      intro:
+        'Unduh Model Transkripsi lewat terminal di perangkat yang menjalankan backend InfiniteScribe, lalu klik Muat ulang di atas.',
+      modelLabel: 'Model',
+      modelAriaLabel: 'Model pemasangan manual',
+      osTabsAriaLabel: 'Sistem operasi',
+      option1Label: 'Opsi 1: Hugging Face CLI',
+      option2Label: 'Opsi 2: Python',
+      pythonHint:
+        'Jalankan di lingkungan tempat InfiniteScribe terpasang ({{shell}})',
+      notes: {
+        linux:
+          'Jalankan salah satu perintah di terminalmu. Secara bawaan, Hugging Face menyimpan file model yang diunduh di ~/.cache/huggingface/hub.',
+        macos:
+          'Jalankan salah satu perintah di Terminal. Secara bawaan, Hugging Face menyimpan file model yang diunduh di ~/.cache/huggingface/hub.',
+        windows:
+          'Jalankan salah satu perintah di PowerShell. Secara bawaan, Hugging Face menyimpan file model yang diunduh di %USERPROFILE%\\.cache\\huggingface\\hub.',
+      },
+      envNotePrefix: 'Untuk memakai lokasi khusus, atur ',
+      envNoteMiddle: ' (misalnya ',
+      envNoteSuffix: ') sebelum menjalankan backend.',
+      activeCacheDir: 'Direktori cache aktif',
+      cacheUnavailablePrefix:
+        'Direktori cache belum tersedia saat ini. Periksa lingkungan backend atau ',
+    },
+    system: {
+      heading: 'Persyaratan Sistem & Runtime',
+      description:
+        'Periksa dependensi media lokal, status Unit Pemrosesan aktif, dan konfigurasi runtime backend.',
+      loadErrorTitle: 'Tidak bisa memeriksa persyaratan sistem',
+      loadErrorDescription:
+        'Tidak bisa menjangkau endpoint kapabilitas backend. Pastikan server backend sedang berjalan lalu coba lagi.',
+      processingUnit: 'Unit Pemrosesan',
+      processingUnitDescription:
+        'Perangkat keras yang digunakan faster-whisper / CTranslate2 untuk transkripsi lokal.',
+      cudaLabel_one: 'GPU NVIDIA (CUDA · {{formattedCount}} perangkat)',
+      cudaLabel_other: 'GPU NVIDIA (CUDA · {{formattedCount}} perangkat)',
+      cpuLabel: 'CPU',
+      troubleshootButton: 'Pemecahan masalah / Cara memperbaiki',
+      warningTitle: 'Peringatan Unit Pemrosesan',
+      howToFix: 'Cara memperbaiki',
+      storageDirLabel: 'Direktori penyimpanan',
+      maxUploadSizeLabel: 'Ukuran unggahan maksimum',
+      backendApi: 'API Backend',
+      connected: 'Terhubung',
+      disconnected: 'Terputus',
+    },
+    troubleshoot: {
+      title: 'Pemecahan masalah Unit Pemrosesan',
+      description:
+        'Konfigurasi akselerasi GPU NVIDIA (CUDA 12 / cuBLAS 12) atau atasi fallback kehabisan memori CUDA untuk faster-whisper / CTranslate2.',
+      transcriptionModelTerm: 'Model Transkripsi',
+      osTabsAriaLabel: 'Sistem operasi',
+      verifyDriverLabel: 'Periksa driver NVIDIA dan GPU',
+      verifyCudaLabel: 'Periksa pustaka CUDA 12 (cuBLAS 12)',
+      verifyCudaHint:
+        'Jalankan di lingkungan tempat InfiniteScribe terpasang ({{shell}})',
+      linux: {
+        introBeforeCuda:
+          'faster-whisper / CTranslate2 membutuhkan driver NVIDIA dengan pustaka runtime ',
+        introBetween:
+          ' yang tersedia di library path milikmu. Build CTranslate2 lama yang tertaut cuDNN juga membutuhkan ',
+        introEnd: '.',
+        noteBeforeCublas: 'Pasang NVIDIA CUDA 12 Toolkit (atau ',
+        noteBetween1: '; tambahkan ',
+        noteBetween2:
+          ' jika memakai build CTranslate2 lama yang tertaut cuDNN), pastikan ',
+        noteBetween3: ' menyertakan direktori yang berisi ',
+        noteEnd: ', lalu mulai ulang InfiniteScribe.',
+      },
+      windows: {
+        introBeforeCuda:
+          'faster-whisper / CTranslate2 membutuhkan driver NVIDIA terbaru serta DLL ',
+        introOnPath: ' di ',
+        introBetween:
+          ' milikmu. Build CTranslate2 lama yang tertaut cuDNN juga membutuhkan ',
+        introEnd: '.',
+        noteBeforeBin:
+          'Pasang NVIDIA CUDA 12 Toolkit untuk Windows (dan cuDNN 9 jika memakai build CTranslate2 lama yang tertaut cuDNN), tambahkan direktori ',
+        noteBetween1: ' miliknya (yang berisi ',
+        noteBetween2: ') ke ',
+        noteEnd:
+          ' sistemmu, buka jendela PowerShell baru, lalu mulai ulang InfiniteScribe.',
+      },
+      oom: {
+        heading: 'Pemulihan CUDA out-of-memory (OOM)',
+        bullet1Before: 'Pilih ',
+        bullet1Between: ' yang lebih kecil (misalnya ',
+        bullet1Or: ' atau ',
+        bullet1InsteadOf: ' alih-alih ',
+        bullet1End: ').',
+        bullet2:
+          'Tutup proses lain yang membebani GPU untuk mengosongkan VRAM, lalu mulai ulang InfiniteScribe untuk menghapus peringatan fallback dan mengaktifkan kembali CUDA.',
+      },
+      macos: {
+        alertTitle: 'macOS berjalan di CPU',
+        alertDescription:
+          'faster-whisper / CTranslate2 tidak mendukung GPU Apple Silicon (Metal/MPS) atau CUDA di macOS. Transkripsi berjalan di CPU menggunakan kuantisasi int8.',
+        hintBefore: 'Untuk transkripsi yang lebih cepat di macOS, pilih ',
+        hintBetween: ' yang lebih kecil seperti ',
+        hintOr: ', atau ',
+        hintEnd: '.',
+      },
+    },
+    commandBlock: {
+      copy: 'Salin perintah',
+      copied: 'Tersalin',
+    },
+  },
+  tour: {
+    controls: {
+      next: 'Lanjut',
+      prev: 'Sebelumnya',
+      done: 'Selesai',
+      progress: '{{current}} dari {{total}}',
+    },
+    home: {
+      projects: {
+        title: 'Proyek',
+        description:
+          'Buat Proyek, rapikan File ke dalam Folder, dan tinjau Transkrip milikmu.',
+      },
+      docs: {
+        title: 'Dokumentasi',
+        description:
+          'Buka dokumentasi InfiniteScribe kapan saja untuk panduan pemasangan dan pemecahan masalah.',
+      },
+      theme: {
+        title: 'Ganti tema',
+        description: 'Beralih antara tema terang dan gelap kapan saja.',
+      },
+      settings: {
+        title: 'Pengaturan',
+        description:
+          'Mulai dari sini untuk mengunduh Model Transkripsi lokal sebelum mentranskrip File, dan periksa konfigurasi runtime kamu.',
+        doneBtnText: 'Buka Pengaturan',
+      },
+    },
+    projectDetail: {
+      createFolder: {
+        title: 'Buat Folder',
+        description: 'Buat Folder untuk merapikan File di dalam Proyek ini.',
+      },
+      nestedFolders: {
+        title: 'Folder bersarang',
+        description:
+          'Buka Folder atau gunakan menunya untuk membuat Folder bersarang hingga 3 tingkat.',
+      },
+      dragAndDrop: {
+        title: 'Seret dan lepas untuk merapikan',
+        description:
+          'Seret dan lepas Folder dan File ke Folder lain, pohon Folder di sidebar, atau navigasi jalur untuk memindahkannya.',
+      },
+    },
+    settings: {
+      appearance: {
+        title: 'Tampilan',
+        description:
+          'Beralih antara tema Terang dan Gelap serta pilih Bahasa Tampilan untuk perangkat ini.',
+      },
+      defaults: {
+        title: 'Pengaturan Bawaan Transkripsi',
+        description:
+          'Atur Model Transkripsi dan Bahasa Transkripsi bawaan yang otomatis dipilih saat mengunggah File.',
+      },
+      models: {
+        title: 'Model Transkripsi',
+        description:
+          'Langkah pertama yang wajib: unduh setidaknya satu Model Transkripsi lokal di sini sebelum mentranskrip File.',
+      },
+      system: {
+        title: 'Persyaratan Sistem & Runtime',
+        description:
+          'Periksa Unit Pemrosesan aktif (CPU atau GPU CUDA), jalur penyimpanan, dan status koneksi backend.',
+      },
     },
   },
 }
