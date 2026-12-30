@@ -4,13 +4,16 @@ import {
   FolderSimpleIcon,
 } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { useLocale } from '@/providers'
 
 import { formatTranscribedHours } from '../../utils/format-transcribed-hours'
 
 interface MetricRowProps {
   icon: ReactNode
   label: string
-  value: number
+  value: string
 }
 
 function MetricRow({ icon, label, value }: MetricRowProps) {
@@ -45,7 +48,13 @@ export function DashboardMetrics({
   completedFileCount,
   projectCount,
 }: DashboardMetricsProps) {
-  const { hours, breakdown } = formatTranscribedHours(completedDurationSeconds)
+  const { t } = useTranslation()
+  const { locale, intlLocale } = useLocale()
+  const numberFormatter = new Intl.NumberFormat(intlLocale)
+  const { hours, breakdown } = formatTranscribedHours(
+    completedDurationSeconds,
+    locale,
+  )
 
   return (
     <div className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -56,14 +65,14 @@ export function DashboardMetrics({
         />
         <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <ClockIcon className="size-4 text-primary" aria-hidden="true" />
-          <span>Total transcribed</span>
+          <span>{t('dashboard.metrics.totalTranscribed')}</span>
         </div>
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <span className="font-heading text-4xl font-semibold tracking-tight text-foreground tabular-nums sm:text-5xl">
             {hours}
           </span>
           <span className="font-heading text-lg font-medium text-muted-foreground">
-            hrs
+            {t('dashboard.metrics.hoursUnit')}
           </span>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -72,10 +81,10 @@ export function DashboardMetrics({
               <span className="font-medium text-foreground tabular-nums">
                 {breakdown}
               </span>{' '}
-              across completed files
+              {t('dashboard.metrics.acrossCompletedFiles')}
             </>
           ) : (
-            'Completed audio and video duration'
+            t('dashboard.metrics.defaultDurationNote')
           )}
         </p>
       </div>
@@ -83,13 +92,13 @@ export function DashboardMetrics({
       <div className="flex flex-col divide-y divide-border">
         <MetricRow
           icon={<CheckCircleIcon className="size-4" />}
-          label="Completed files"
-          value={completedFileCount}
+          label={t('dashboard.metrics.completedFiles')}
+          value={numberFormatter.format(completedFileCount)}
         />
         <MetricRow
           icon={<FolderSimpleIcon className="size-4" />}
-          label="Projects"
-          value={projectCount}
+          label={t('dashboard.metrics.projects')}
+          value={numberFormatter.format(projectCount)}
         />
       </div>
     </div>

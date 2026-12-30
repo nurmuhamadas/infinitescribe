@@ -1,3 +1,5 @@
 export { AppProviders } from './app-providers'
+export { type LocaleContextValue, useLocale } from './locale-context'
+export { LocaleProvider } from './locale-provider'
 export { THEME_STORAGE_KEY, type Theme, useTheme } from './theme-context'
 export { ThemeProvider } from './theme-provider'

@@ -3,13 +3,15 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
+import { LOCALE_STORAGE_KEY } from '@/lib/i18n'
+import { LocaleProvider, THEME_STORAGE_KEY, ThemeProvider } from '@/providers'
 import { mockMatchMedia } from '@/test/mock-match-media'
 
 import { AppLayout } from './app-layout'
 
 interface LayoutHarnessComponents {
   AppLayout: typeof AppLayout
+  LocaleProvider: typeof LocaleProvider
   ThemeProvider: typeof ThemeProvider
   TooltipProvider: typeof TooltipProvider
 }
@@ -18,29 +20,33 @@ const renderAppLayout = (
   initialEntry = '/projects',
   components: LayoutHarnessComponents = {
     AppLayout,
+    LocaleProvider,
     ThemeProvider,
     TooltipProvider,
   },
 ) => {
   const {
     AppLayout: LayoutComponent,
+    LocaleProvider: LocaleProviderComponent,
     ThemeProvider: ThemeProviderComponent,
     TooltipProvider: TooltipProviderComponent,
   } = components
 
   return render(
-    <ThemeProviderComponent>
-      <TooltipProviderComponent>
-        <MemoryRouter initialEntries={[initialEntry]}>
-          <Routes>
-            <Route element={<LayoutComponent />}>
-              <Route path="/projects" element={<div>Projects Content</div>} />
-              <Route path="/settings" element={<div>Settings Content</div>} />
-            </Route>
-          </Routes>
-        </MemoryRouter>
-      </TooltipProviderComponent>
-    </ThemeProviderComponent>,
+    <LocaleProviderComponent>
+      <ThemeProviderComponent>
+        <TooltipProviderComponent>
+          <MemoryRouter initialEntries={[initialEntry]}>
+            <Routes>
+              <Route element={<LayoutComponent />}>
+                <Route path="/projects" element={<div>Projects Content</div>} />
+                <Route path="/settings" element={<div>Settings Content</div>} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </TooltipProviderComponent>
+      </ThemeProviderComponent>
+    </LocaleProviderComponent>,
   )
 }
 
@@ -87,10 +93,31 @@ describe('AppLayout', () => {
     ).toBeTruthy()
     expect(docsLink).toHaveAttribute(
       'href',
-      'https://infinitescribe.nurmuhamadas.dev/docs',
+      'https://infinitescribe.nurmuhamadas.dev/docs/',
     )
     expect(docsLink).toHaveAttribute('target', '_blank')
     expect(docsLink).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('switches Display Language from the header menu, persists it, and updates Docs URL and html lang', async () => {
+    renderAppLayout()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Display Language' }))
+    fireEvent.click(
+      await screen.findByRole('menuitemradio', { name: 'Bahasa Indonesia' }),
+    )
+
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('id')
+    expect(document.documentElement.lang).toBe('id')
+    expect(document.title).toBe('InfiniteScribe — Transkripsi Lokal')
+    expect(screen.getByRole('link', { name: 'Proyek' })).toHaveAttribute(
+      'href',
+      '/projects',
+    )
+    expect(screen.getByRole('link', { name: 'Dokumentasi' })).toHaveAttribute(
+      'href',
+      'https://infinitescribe.nurmuhamadas.dev/id/docs/',
+    )
   })
 
   it('overrides the Docs link URL when VITE_DOCS_URL is set', async () => {
@@ -99,7 +126,10 @@ describe('AppLayout', () => {
 
     const [
       { AppLayout: ReloadedAppLayout },
-      { ThemeProvider: ReloadedThemeProvider },
+      {
+        LocaleProvider: ReloadedLocaleProvider,
+        ThemeProvider: ReloadedThemeProvider,
+      },
       { TooltipProvider: ReloadedTooltipProvider },
     ] = await Promise.all([
       import('./app-layout'),
@@ -109,13 +139,14 @@ describe('AppLayout', () => {
 
     renderAppLayout('/projects', {
       AppLayout: ReloadedAppLayout,
+      LocaleProvider: ReloadedLocaleProvider,
       ThemeProvider: ReloadedThemeProvider,
       TooltipProvider: ReloadedTooltipProvider,
     })
 
     expect(screen.getByRole('link', { name: 'Docs' })).toHaveAttribute(
       'href',
-      'https://docs.example.com/guide',
+      'https://docs.example.com/guide/',
     )
   })
 

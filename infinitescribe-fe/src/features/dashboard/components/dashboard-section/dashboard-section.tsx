@@ -4,6 +4,7 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { AppState } from '@/components/common/app-state'
@@ -19,6 +20,7 @@ export interface DashboardSectionProps {
 }
 
 export function DashboardSection({ headerStatus }: DashboardSectionProps) {
+  const { t } = useTranslation()
   const { data, isError, isPending, refetch } = useDashboard()
 
   return (
@@ -26,13 +28,13 @@ export function DashboardSection({ headerStatus }: DashboardSectionProps) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Overview
+            {t('dashboard.title')}
           </h1>
           {headerStatus !== undefined ? <div>{headerStatus}</div> : null}
         </div>
         <Link to="/projects" className={buttonVariants()}>
           <FolderSimpleIcon data-icon="inline-start" aria-hidden="true" />
-          Open projects
+          {t('common.openProjects')}
         </Link>
       </div>
 
@@ -41,8 +43,8 @@ export function DashboardSection({ headerStatus }: DashboardSectionProps) {
       ) : isError ? (
         <AppState
           icon={<WarningCircleIcon aria-hidden="true" />}
-          title="Couldn't load dashboard"
-          description="Check that the backend is reachable, then try loading the overview again."
+          title={t('dashboard.error.title')}
+          description={t('dashboard.error.description')}
           primaryAction={
             <Button
               type="button"
@@ -51,7 +53,7 @@ export function DashboardSection({ headerStatus }: DashboardSectionProps) {
               }}
             >
               <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
-              Try again
+              {t('common.tryAgain')}
             </Button>
           }
         />

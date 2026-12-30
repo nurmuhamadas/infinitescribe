@@ -23,6 +23,37 @@
             : 'light'
         }
         document.documentElement.classList.toggle('dark', theme === 'dark')
+
+        const localeStorageKey = 'infinitescribe-locale'
+        let locale = null
+        try {
+          const storedLocale = window.localStorage.getItem(localeStorageKey)
+          if (storedLocale === 'en' || storedLocale === 'id') {
+            locale = storedLocale
+          }
+        } catch {
+          // Ignore storage access errors (e.g. restricted browsing contexts).
+        }
+        if (locale === null) {
+          const candidates =
+            Array.isArray(navigator.languages) && navigator.languages.length > 0
+              ? navigator.languages
+              : navigator.language
+                ? [navigator.language]
+                : []
+          for (const candidate of candidates) {
+            const normalized = String(candidate).toLowerCase()
+            if (normalized.startsWith('id')) {
+              locale = 'id'
+              break
+            }
+            if (normalized.startsWith('en')) {
+              locale = 'en'
+              break
+            }
+          }
+        }
+        document.documentElement.lang = locale ?? 'en'
       })()
     </script>
   </head>

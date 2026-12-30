@@ -1,5 +1,6 @@
 import { CircleNotchIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/lib/http-client'
 
@@ -22,6 +23,7 @@ function StatusRow({ role, children }: StatusRowProps) {
 }
 
 export function HealthStatus() {
+  const { t } = useTranslation()
   const { data, error, isError, isPending } = useHealth()
 
   if (isPending) {
@@ -31,7 +33,7 @@ export function HealthStatus() {
           className="size-4 animate-spin text-muted-foreground"
           aria-hidden="true"
         />
-        <span className="text-muted-foreground">Checking the backend…</span>
+        <span className="text-muted-foreground">{t('health.checking')}</span>
       </StatusRow>
     )
   }
@@ -45,8 +47,8 @@ export function HealthStatus() {
         />
         <span>
           {error instanceof ApiError
-            ? `Backend unavailable (HTTP ${String(error.status)})`
-            : 'Backend unreachable'}
+            ? t('health.unavailable', { status: error.status })
+            : t('health.unreachable')}
         </span>
       </StatusRow>
     )
@@ -59,7 +61,7 @@ export function HealthStatus() {
         aria-hidden="true"
       />
       <span>
-        Connected to the backend — health reports{' '}
+        {t('health.connectedPrefix')}{' '}
         <span className="font-medium">{data.status}</span>
       </span>
     </StatusRow>

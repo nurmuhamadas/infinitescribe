@@ -33,3 +33,11 @@ _Avoid_: Chunk, line, cue
 **Transcription Model**:
 A speech-to-text model used to produce a **Transcript** from a **File**.
 _Avoid_: Engine, preset
+
+**Display Language**:
+The language used for the application interface and documentation.
+_Avoid_: App language, UI language, locale (in user-facing copy)
+
+**Transcription Language**:
+The spoken language of a **File** that the **Transcription Model** transcribes.
+_Avoid_: Audio language, source language, language (unqualified when **Display Language** is nearby)

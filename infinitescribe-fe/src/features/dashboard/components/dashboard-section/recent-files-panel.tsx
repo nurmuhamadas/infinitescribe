@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
 import { FolderSimpleIcon, WaveformIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
 import { AppState } from '@/components/common/app-state'
@@ -17,6 +18,7 @@ import {
   formatDuration,
   formatUploadedAt,
 } from '@/features/files'
+import { useLocale } from '@/providers'
 import { shouldNavigateOnRowClick } from '@/utils/table-row'
 
 import type { DashboardRecentFile } from '../../types/dashboard'
@@ -26,6 +28,8 @@ export interface RecentFilesPanelProps {
 }
 
 export function RecentFilesPanel({ files }: RecentFilesPanelProps) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
   const navigate = useNavigate()
 
   const handleRowClick =
@@ -39,18 +43,18 @@ export function RecentFilesPanel({ files }: RecentFilesPanelProps) {
   return (
     <div className="flex flex-col gap-3">
       <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
-        Recent files
+        {t('dashboard.recentFiles.title')}
       </h2>
 
       {files.length === 0 ? (
         <AppState
           icon={<WaveformIcon aria-hidden="true" />}
-          title="No files yet"
-          description="Open a project to upload an audio or video recording for transcription."
+          title={t('dashboard.recentFiles.emptyTitle')}
+          description={t('dashboard.recentFiles.emptyDescription')}
           primaryAction={
             <Link to="/projects" className={buttonVariants()}>
               <FolderSimpleIcon data-icon="inline-start" aria-hidden="true" />
-              Open projects
+              {t('common.openProjects')}
             </Link>
           }
         />
@@ -59,13 +63,21 @@ export function RecentFilesPanel({ files }: RecentFilesPanelProps) {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="px-4">File</TableHead>
-                <TableHead className="px-4">Project</TableHead>
-                <TableHead className="px-4">Duration</TableHead>
-                <TableHead className="hidden px-4 sm:table-cell">
-                  Uploaded
+                <TableHead className="px-4">
+                  {t('dashboard.recentFiles.columns.file')}
                 </TableHead>
-                <TableHead className="px-4 text-right">Status</TableHead>
+                <TableHead className="px-4">
+                  {t('dashboard.recentFiles.columns.project')}
+                </TableHead>
+                <TableHead className="px-4">
+                  {t('dashboard.recentFiles.columns.duration')}
+                </TableHead>
+                <TableHead className="hidden px-4 sm:table-cell">
+                  {t('dashboard.recentFiles.columns.uploaded')}
+                </TableHead>
+                <TableHead className="px-4 text-right">
+                  {t('dashboard.recentFiles.columns.status')}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -105,7 +117,7 @@ export function RecentFilesPanel({ files }: RecentFilesPanelProps) {
                     {formatDuration(file.duration_seconds)}
                   </TableCell>
                   <TableCell className="hidden px-4 py-3 text-muted-foreground tabular-nums sm:table-cell">
-                    {formatUploadedAt(file.created_at)}
+                    {formatUploadedAt(file.created_at, locale)}
                   </TableCell>
                   <TableCell className="px-4 py-3 text-right">
                     <FileStatusBadge status={file.status} />
