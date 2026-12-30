@@ -1060,7 +1060,7 @@ docker compose up -d --build`,
           title: 'Unggah File ke dalam Proyek dan Folder',
           description:
             'Tarik File audio atau video atau rekam langsung di peramban, pilih Model Transkripsi dan Bahasa Transkripsi lokal, lalu rapikan hingga 3 tingkat kedalaman Folder.',
-          docHref: '/docs/guides/projects-and-folders/',
+          docHref: '/id/docs/guides/projects-and-folders/',
           docLabel: 'Panduan Proyek & Folder',
         },
         {
@@ -1070,7 +1070,7 @@ docker compose up -d --build`,
           title: 'Pantau proses transkripsi offline secara real-time',
           description:
             'InfiniteScribe menjalankan faster-whisper secara lokal di GPU CUDA atau CPU tanpa unggahan keluar, sambil mengirim status dan progres langsung melalui Server-Sent Events hingga Transkrip tersimpan.',
-          docHref: '/docs/guides/transcription-models-and-languages/',
+          docHref: '/id/docs/guides/transcription-models-and-languages/',
           docLabel: 'Panduan Model Transkripsi',
         },
         {
@@ -1080,7 +1080,7 @@ docker compose up -d --build`,
           title: 'Lompat ke pemutaran tersinkron dan edit Segmen langsung',
           description:
             'Klik Segmen mana pun untuk mengarahkan pemutar audio tepat ke penanda waktunya, atur kecepatan putar dari 0,5× hingga 2×, dan perbaiki kata langsung tanpa meninggalkan Transkrip.',
-          docHref: '/docs/guides/reviewing-and-editing-transcripts/',
+          docHref: '/id/docs/guides/reviewing-and-editing-transcripts/',
           docLabel: 'Panduan Meninjau & Mengedit',
         },
         {
@@ -1090,7 +1090,7 @@ docker compose up -d --build`,
           title: 'Segmentasi ulang kapan saja dan ekspor hasil yang rapi',
           description:
             'Sesuaikan batas kata, karakter, durasi, dan kalimat menggunakan penanda waktu tingkat kata yang tersimpan, lalu ekspor ke SRT, CSV, TXT, atau arsip .zip multi-format.',
-          docHref: '/docs/guides/export-and-resegmentation/',
+          docHref: '/id/docs/guides/export-and-resegmentation/',
           docLabel: 'Panduan Ekspor & Segmentasi Ulang',
         },
       ],

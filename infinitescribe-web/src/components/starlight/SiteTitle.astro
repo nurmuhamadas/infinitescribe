@@ -2,12 +2,14 @@
 import packageJson from '../../../package.json'
 import cobaltWaveform from '../../assets/cobalt-waveform.svg?raw'
 
+const { locale } = Astro.locals.starlightRoute
+const homeHref = locale === 'id' ? '/id/' : '/'
 const versionLabel = `v${packageJson.version}`
 ---
 
 <div class="sl-flex items-center gap-2.5">
   <a
-    href="/"
+    href={homeHref}
     class="site-title sl-flex items-center gap-2.5 text-base font-semibold tracking-tight text-(--sl-color-text) no-underline"
   >
     <span

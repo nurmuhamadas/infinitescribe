@@ -3,24 +3,32 @@ import starlight from '@astrojs/starlight'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
 
-import { SITE_URL, STARLIGHT_SIDEBAR } from './src/lib/site-config.ts'
+import {
+  DOCS_SITE_TITLE,
+  SITE_URL,
+  STARLIGHT_SIDEBAR,
+} from './src/lib/site-config.ts'
 import { GITHUB_URL } from './src/lib/site-links.ts'
 
 export default defineConfig({
   site: SITE_URL,
-  i18n: {
-    defaultLocale: 'en',
-    locales: ['en', 'id'],
-    routing: {
-      prefixDefaultLocale: false,
-    },
-  },
   build: {
     inlineStylesheets: 'always',
   },
   integrations: [
     starlight({
-      title: 'InfiniteScribe Docs',
+      title: { ...DOCS_SITE_TITLE },
+      defaultLocale: 'root',
+      locales: {
+        root: {
+          label: 'English',
+          lang: 'en',
+        },
+        id: {
+          label: 'Bahasa Indonesia',
+          lang: 'id',
+        },
+      },
       favicon: '/favicon.svg',
       social: [
         {

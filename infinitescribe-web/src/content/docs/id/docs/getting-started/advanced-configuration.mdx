@@ -1,0 +1,232 @@
+---
+title: Konfigurasi Lanjutan
+description: Referensi variabel lingkungan INFINITESCRIBE_*, direktori data dan Model Transkripsi kustom, Docker satu kontainer, penyiapan GPU CUDA, dan pengembangan kontributor.
+---
+
+Gunakan panduan ini jika kamu ingin menyesuaikan lokasi penyimpanan,
+menjalankan InfiniteScribe di dalam satu kontainer Docker, mengonfigurasi
+akselerasi NVIDIA CUDA, atau menjalankan server pengembangan backend dan
+frontend dari source code. Untuk penyiapan satu perintah bawaan, lihat
+[Instalasi Cepat](/id/docs/getting-started/installation/).
+
+## Variabel lingkungan (`.env`)
+
+Pengaturan dimuat dari variabel lingkungan `INFINITESCRIBE_*` dan file `.env`
+opsional di direktori kerja kamu (source checkout menyertakan
+`infinitescribe-be/.env.example` sebagai templat).
+
+| Variabel                               | Bawaan                                             | Fungsi                                                       |
+| -------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| `INFINITESCRIBE_APP_NAME`              | `InfiniteScribe API`                               | Judul aplikasi FastAPI                                       |
+| `INFINITESCRIBE_API_V1_PREFIX`         | `/api/v1`                                          | Awalan rute API berversi                                     |
+| `INFINITESCRIBE_CORS_ORIGINS`          | `["http://localhost:5173"]`                        | Origin CORS yang diizinkan untuk permintaan peramban         |
+| `INFINITESCRIBE_DATA_DIR`              | Direktori data OS (`platformdirs`)                 | Lokasi dasar untuk `infinitescribe.db` dan `storage/`        |
+| `INFINITESCRIBE_STORAGE_DIR`           | `<data_dir>/storage`                               | Lokasi kustom untuk **File** yang diunggah                   |
+| `INFINITESCRIBE_DATABASE_URL`          | `sqlite+aiosqlite:///<data_dir>/infinitescribe.db` | URL SQLite asinkron SQLAlchemy kustom                        |
+| `INFINITESCRIBE_AUTO_MIGRATE`          | `true`                                             | Jalankan `alembic upgrade head` otomatis saat server dimulai |
+| `INFINITESCRIBE_MAX_UPLOAD_SIZE_BYTES` | `524288000` (500 MB)                               | Batas maksimum ukuran unggahan per **File** dalam byte       |
+| `INFINITESCRIBE_WHISPER_CACHE_DIR`     | `~/.cache/huggingface/hub`                         | Direktori cache lokal kustom untuk **Model Transkripsi**     |
+| `INFINITESCRIBE_STATIC_DIR`            | `infinitescribe/static/` bawaan (jika tersedia)    | Lokasi kustom ke hasil build SPA frontend                    |
+| `INFINITESCRIBE_HOST`                  | `127.0.0.1`                                        | Antarmuka host bawaan yang digunakan                         |
+| `INFINITESCRIBE_PORT`                  | `8000`                                             | Port bawaan tempat server mendengarkan                       |
+
+### Frontend (`infinitescribe-fe/.env`)
+
+Saat menjalankan server pengembangan Vite, file `infinitescribe-fe/.env`
+bersifat opsional. `VITE_API_BASE_URL` bernilai bawaan `/api/v1` dan meneruskan
+`/api` serta `/health` ke `http://localhost:8000`. Atur URL absolut (seperti
+`http://localhost:8000/api/v1`) hanya jika kamu ingin melewati proxy dan
+mengandalkan `INFINITESCRIBE_CORS_ORIGINS`.
+
+## Direktori data dan Model Transkripsi kustom
+
+### Database SQLite dan File unggahan
+
+Secara bawaan, InfiniteScribe menyimpan `infinitescribe.db` dan media **File**
+unggahan (`storage/`) di direktori data pengguna standar sistem operasi melalui
+`platformdirs.user_data_path("InfiniteScribe", appauthor=False)`.
+
+- Berikan `--data-dir /path/to/data` atau atur `INFINITESCRIBE_DATA_DIR` untuk
+  memindahkan keduanya bersama.
+- Override `INFINITESCRIBE_STORAGE_DIR` atau `INFINITESCRIBE_DATABASE_URL` untuk
+  menempatkan media unggahan dan database SQLite secara terpisah.
+
+InfiniteScribe membuka SQLite melalui `aiosqlite` dengan
+`PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON`, dan
+`PRAGMA busy_timeout=5000`.
+
+### Cache Model Transkripsi
+
+Cara yang disarankan untuk mengunduh **Model Transkripsi** adalah langsung dari
+**Pengaturan** (`/settings`). InfiniteScribe memeriksa cache lokal dengan urutan
+berikut:
+
+1. `INFINITESCRIBE_WHISPER_CACHE_DIR`
+2. `HF_HUB_CACHE`
+3. `$HF_HOME/hub`
+4. `~/.cache/huggingface/hub` (Linux/macOS) atau
+   `%USERPROFILE%\.cache\huggingface\hub` (Windows)
+
+Untuk mengisi cache secara manual di perangkat tanpa koneksi internet atau
+headless tanpa source checkout, gunakan Hugging Face CLI atau Python di
+lingkungan tempat InfiniteScribe terinstal:
+
+```bash
+# Untuk tiny, base, small, medium, atau large-v3 (Systran/faster-whisper-<model>)
+hf download Systran/faster-whisper-small
+
+# Untuk large-v3-turbo (mobiuslabsgmbh/faster-whisper-large-v3-turbo)
+hf download mobiuslabsgmbh/faster-whisper-large-v3-turbo
+```
+
+Atau melalui Python (`faster-whisper` akan menyelesaikan repositori secara
+otomatis):
+
+```bash
+python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo')"
+```
+
+Untuk menyimpan **Model Transkripsi** di direktori kustom, atur
+`INFINITESCRIBE_WHISPER_CACHE_DIR` sebelum memulai InfiniteScribe (misalnya
+`INFINITESCRIBE_WHISPER_CACHE_DIR=/path/to/cache` di Linux/macOS atau
+`$env:INFINITESCRIBE_WHISPER_CACHE_DIR="C:\path\to\cache"` di Windows
+PowerShell).
+
+Setelah meletakkan **Model Transkripsi** di dalam cache, klik **Muat ulang** di
+`/settings` — tidak perlu memulai ulang server.
+
+## Docker satu kontainer
+
+InfiniteScribe menyertakan `Dockerfile` multi-stage dan `docker-compose.yml`
+yang membangun SPA React dan menyajikannya dari backend FastAPI di dalam satu
+kontainer.
+
+### Docker Compose
+
+Dari root repositori:
+
+```bash
+docker compose up -d --build
+```
+
+Kontainer mendengarkan di `http://localhost:8000`, memasang penyimpanan
+persisten di `/data` (database SQLite dan **File** unggahan), serta menyiapkan
+pemeriksaan kesehatan `/health`.
+
+### Docker CLI
+
+```bash
+docker build -t infinitescribe .
+docker run -d --name infinitescribe \
+  -p 8000:8000 \
+  -v infinitescribe_data:/data \
+  infinitescribe
+```
+
+Untuk mempertahankan **Model Transkripsi** yang sudah diunduh saat kontainer
+dibuat ulang, mount volume ke `/root/.cache/huggingface/hub` atau atur
+`INFINITESCRIBE_WHISPER_CACHE_DIR=/data/models`.
+
+## Akselerasi GPU CUDA
+
+InfiniteScribe memeriksa `ctranslate2.get_cuda_device_count()` dan secara
+proaktif memverifikasi bahwa pustaka runtime **CUDA 12** yang dibutuhkan dapat
+dimuat sebelum kamu mengunggah **File**:
+
+- **NVIDIA CUDA (Windows & Linux):** Memerlukan driver NVIDIA terbaru serta
+  **CUDA 12** (`cublas64_12.dll` di Windows, `libcublas.so.12` di Linux) pada
+  library path sistem kamu. Build CTranslate2 lama yang tertaut cuDNN juga
+  memerlukan **cuDNN 9** (`cudnn_ops64_9.dll` di Windows, `libcudnn_ops.so.9` di
+  Linux). Ketika GPU NVIDIA terdeteksi tetapi pustaka runtime wajib tidak dapat
+  dimuat, `/settings` melaporkan **CPU** dengan peringatan inline dan dialog
+  **Cara memperbaiki**.
+- **Fallback CPU otomatis:** Jika proses memuat atau mentranskripsi menemui
+  pustaka CUDA 12 / cuDNN 9 yang hilang atau error CUDA out-of-memory (OOM),
+  InfiniteScribe otomatis beralih ke CPU (`int8`) dan tetap menggunakan CPU
+  selama sisa sesi server.
+- **CPU / macOS:** CTranslate2 tidak mendukung Apple Silicon Metal/MPS, sehingga
+  transkripsi berjalan di CPU. **Model Transkripsi** yang lebih kecil seperti
+  `base`, `small`, atau `large-v3-turbo` disarankan agar proses di CPU lebih
+  cepat.
+
+Verifikasi deteksi CUDA di lingkungan tempat InfiniteScribe terinstal:
+
+```bash
+# Pastikan driver NVIDIA dan GPU kamu terdeteksi
+nvidia-smi
+
+# Linux (bash / zsh): periksa jumlah perangkat CUDA CTranslate2 dan cuBLAS 12
+python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('libcublas.so.12')"
+```
+
+```powershell
+# Windows (PowerShell): periksa jumlah perangkat CUDA CTranslate2 dan cuBLAS 12
+python -c "import ctypes, ctranslate2; print(ctranslate2.get_cuda_device_count()); ctypes.CDLL('cublas64_12.dll')"
+```
+
+Lihat [Pengaturan & Pemecahan Masalah](/id/docs/reference/settings-and-troubleshooting/#fallback-cpu-otomatis-pustaka-cuda-hilang-atau-oom)
+untuk langkah penyiapan CUDA 12 / cuDNN 9 di Windows/Linux serta pemulihan dari
+fallback CPU otomatis.
+
+## Penyiapan pengembangan kontributor
+
+### Prasyarat
+
+- **[Node.js `24.24.0`](https://nodejs.org/) dan `pnpm` `12.28.0`** — dipin di
+  `infinitescribe-fe/.nvmrc` dan `infinitescribe-fe/package.json`. Jalankan
+  `nvm use` di dalam `infinitescribe-fe/`.
+- **[Python `3.12`](https://www.python.org/downloads/) dan
+  [`uv`](https://docs.astral.sh/uv/)** — dipin di
+  `infinitescribe-be/.python-version`.
+
+### Jalankan dari source
+
+```bash
+git clone https://github.com/nurmuhamadas/infinitescribe.git
+cd infinitescribe
+
+cp infinitescribe-be/.env.example infinitescribe-be/.env   # opsional; bawaan sudah siap pakai
+cp infinitescribe-fe/.env.example infinitescribe-fe/.env   # opsional; bawaan sudah siap pakai
+```
+
+Terminal 1 (`infinitescribe-be/`):
+
+```bash
+cd infinitescribe-be
+uv sync
+uv run uvicorn infinitescribe.main:app --reload
+```
+
+Terminal 2 (`infinitescribe-fe/`):
+
+```bash
+cd infinitescribe-fe
+nvm use
+pnpm install
+pnpm dev
+```
+
+FastAPI mendengarkan di `http://localhost:8000` (memigrasikan SQLite otomatis
+saat startup) dan Vite mendengarkan di `http://localhost:5173`.
+
+### Gerbang verifikasi
+
+Jalankan pemeriksaan yang sama seperti di CI:
+
+```bash
+# Backend (dari infinitescribe-be/ — memakai file SQLite sementara)
+make check
+
+# Frontend (dari infinitescribe-fe/)
+pnpm check
+
+# Website & Dokumentasi (dari infinitescribe-web/)
+pnpm check
+```
+
+Untuk menjalankan perintah Alembic secara manual dari `infinitescribe-be/`:
+
+```bash
+uv run alembic upgrade head
+uv run alembic current
+```

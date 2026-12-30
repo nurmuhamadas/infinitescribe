@@ -1,0 +1,80 @@
+---
+title: Ekspor & Segmentasi Ulang
+description: Segmentasi ulang Transkrip secara instan menggunakan penanda waktu tingkat kata yang tersimpan dan ekspor ke SRT, CSV, TXT, atau bundel .zip multi-format.
+---
+
+InfiniteScribe menyimpan setiap **Segmen** lengkap dengan penanda waktu tingkat
+kata yang dihasilkan oleh `faster-whisper` (`word_timestamps=True`). Karena
+penanda waktu tersebut disimpan di SQLite, kamu dapat mengekspor **Transkrip**
+yang sama dengan aturan panjang dan jeda baris yang berbeda secara instan—tanpa
+menjalankan ulang proses transkripsi.
+
+Ekspor tersedia untuk **File** berstatus `completed` melalui dialog **Ekspor
+Transkrip** atau:
+
+```text
+POST /api/v1/projects/{project_id}/files/{file_id}/export
+```
+
+## Format ekspor
+
+Pilih satu atau beberapa format keluaran saat mengekspor:
+
+| Format | Content type                          | Struktur                                                                        |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------- |
+| `SRT`  | `application/x-subrip; charset=utf-8` | Blok subtitel berindeks 1 dengan penanda waktu `HH:MM:SS,mmm --> HH:MM:SS,mmm`. |
+| `CSV`  | `text/csv; charset=utf-8`             | CSV RFC 4180 dengan header `start,end,text` dan penanda waktu `HH:MM:SS.mmm`.   |
+| `TXT`  | `text/plain; charset=utf-8`           | Teks biasa dengan satu bagian hasil segmentasi ulang per baris.                 |
+
+`SRT` dipilih secara bawaan di dialog ekspor.
+
+### File tunggal vs. bundel `.zip`
+
+- **Satu format dipilih:** Mengunduh `<file-name-stem>.<ext>` secara langsung
+  (misalnya `wawancara.srt`).
+- **Beberapa format dipilih:** Mengemas setiap format terpilih ke dalam satu
+  arsip terkompresi DEFLATE bernama `<file-name-stem>-transcript.zip`
+  (`application/zip`).
+
+## Opsi segmentasi ulang
+
+Sebelum menyusun format terpilih, InfiniteScribe mengelompokkan aliran kata ke
+dalam potongan ekspor menggunakan empat parameter yang dapat disesuaikan:
+
+| Opsi             | Bawaan | Validasi             | Efek                                                                                                                       |
+| ---------------- | ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `max_words`      | `8`    | Bilangan bulat `≥ 1` | Memulai potongan baru ketika menambahkan kata berikutnya akan melebihi batas jumlah kata ini.                              |
+| `max_duration`   | `10`   | Angka `> 0`          | Memulai potongan baru ketika durasinya (dalam detik) akan melebihi batas ini.                                              |
+| `max_chars`      | `80`   | Bilangan bulat `≥ 1` | Memulai potongan baru ketika panjang karakternya (termasuk spasi) akan melebihi batas ini.                                 |
+| `sentence_aware` | `true` | Boolean              | Memulai potongan baru setelah tanda baca akhir kalimat (`.`, `!`, `?`), termasuk tanda kutip atau kurung penutup di akhir. |
+
+Setiap kali aturan aktif terpicu di antara dua kata, InfiniteScribe menutup
+potongan saat ini pada penanda waktu akhir kata sebelumnya dan memulai potongan
+baru pada penanda waktu awal kata berikutnya.
+
+### Segmen belum diedit vs. sudah diedit
+
+- **Segmen yang belum diedit** menggunakan `word_timestamps` persis yang
+  tersimpan dari `faster-whisper`.
+- **Segmen yang sudah diedit** (ditandai lencana **Diedit** setelah edit
+  inline) menginterpolasi waktu kata secara proporsional berdasarkan panjang
+  karakter di sepanjang rentang `start_seconds` hingga `end_seconds`
+  **Segmen** tersebut.
+
+Lihat [Meninjau & Mengedit Transkrip](/id/docs/guides/reviewing-and-editing-transcripts/)
+untuk memahami cara kerja edit inline sebelum mengekspor.
+
+## Contoh permintaan API
+
+```bash
+curl -X POST http://localhost:8000/api/v1/projects/<project_id>/files/<file_id>/export \
+  -H "Content-Type: application/json" \
+  -d '{
+    "formats": ["srt", "txt"],
+    "max_words": 8,
+    "max_duration": 10,
+    "max_chars": 80,
+    "sentence_aware": true
+  }' \
+  --output transcript.zip
+```

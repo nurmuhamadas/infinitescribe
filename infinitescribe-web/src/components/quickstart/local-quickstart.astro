@@ -1,5 +1,5 @@
 ---
-import { type WebLocale } from '../../lib/i18n'
+import { getLocalizedPath, type WebLocale } from '../../lib/i18n'
 import { interpolate, LANDING_COPY } from '../../lib/landing-copy'
 import { INSTALLATION_HREF } from '../../lib/site-links'
 
@@ -184,7 +184,7 @@ const copy = LANDING_COPY[locale].quickstart
         {copy.footerPromptSuffix}
       </p>
       <a
-        href={INSTALLATION_HREF}
+        href={getLocalizedPath(INSTALLATION_HREF, locale)}
         class="text-primary focus-visible:ring-ring/50 inline-flex min-h-8 items-center rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
       >
         {copy.footerLinkLabel}

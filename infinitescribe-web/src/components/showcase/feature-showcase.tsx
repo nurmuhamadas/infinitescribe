@@ -1,6 +1,6 @@
 import { MotionConfig } from 'motion/react'
 
-import { type WebLocale } from '../../lib/i18n'
+import { getLocalizedPath, type WebLocale } from '../../lib/i18n'
 import { LANDING_COPY } from '../../lib/landing-copy'
 import { FeatureRow, FigureFrame } from './feature-row'
 import { OfflineFigure } from './offline-figure'
@@ -45,7 +45,10 @@ export function FeatureShowcase({ locale = 'en' }: FeatureShowcaseProps) {
                 </FigureFrame>
               }
               facts={copy.offline.facts}
-              docHref="/docs/guides/transcription-models-and-languages/"
+              docHref={getLocalizedPath(
+                '/docs/guides/transcription-models-and-languages/',
+                locale,
+              )}
               docLabel={copy.offline.docLabel}
             >
               {copy.offline.paragraphs.map((paragraph) => (
@@ -63,7 +66,10 @@ export function FeatureShowcase({ locale = 'en' }: FeatureShowcaseProps) {
                 </FigureFrame>
               }
               facts={copy.organize.facts}
-              docHref="/docs/guides/projects-and-folders/"
+              docHref={getLocalizedPath(
+                '/docs/guides/projects-and-folders/',
+                locale,
+              )}
               docLabel={copy.organize.docLabel}
             >
               {copy.organize.paragraphs.map((paragraph) => (
@@ -81,7 +87,10 @@ export function FeatureShowcase({ locale = 'en' }: FeatureShowcaseProps) {
                 </FigureFrame>
               }
               facts={copy.review.facts}
-              docHref="/docs/guides/reviewing-and-editing-transcripts/"
+              docHref={getLocalizedPath(
+                '/docs/guides/reviewing-and-editing-transcripts/',
+                locale,
+              )}
               docLabel={copy.review.docLabel}
             >
               {copy.review.paragraphs.map((paragraph) => (

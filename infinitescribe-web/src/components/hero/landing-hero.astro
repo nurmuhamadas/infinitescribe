@@ -1,5 +1,5 @@
 ---
-import { type WebLocale } from '../../lib/i18n'
+import { getLocalizedPath, type WebLocale } from '../../lib/i18n'
 import { LANDING_COPY } from '../../lib/landing-copy'
 import { GITHUB_URL, INSTALLATION_HREF } from '../../lib/site-links'
 import AcousticCanvas from './acoustic-canvas.astro'
@@ -36,7 +36,7 @@ const copy = LANDING_COPY[locale].hero
 
         <div class="mt-9 flex flex-wrap items-center gap-3">
           <a
-            href={INSTALLATION_HREF}
+            href={getLocalizedPath(INSTALLATION_HREF, locale)}
             class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
             {copy.primaryCta}
