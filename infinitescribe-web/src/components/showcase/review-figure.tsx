@@ -7,11 +7,12 @@ import {
 import { motion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
+import { type WebLocale } from '../../lib/i18n'
+import { interpolate, LANDING_COPY } from '../../lib/landing-copy'
 import { revealItem } from './feature-row'
 import {
   PLAYBACK_SPEEDS,
   REVIEW_DURATION_SECONDS,
-  REVIEW_SEGMENTS,
   formatClock,
   formatSpeed,
   type PlaybackSpeed,
@@ -20,12 +21,17 @@ import {
 
 const TICK_MS = 100
 
-export function ReviewFigure() {
+interface ReviewFigureProps {
+  locale?: WebLocale
+}
+
+export function ReviewFigure({ locale = 'en' }: ReviewFigureProps) {
+  const copy = LANDING_COPY[locale].showcase.review
   const speedLabelId = useId()
-  const [segments, setSegments] = useState<ReviewSegment[]>(() => [
-    ...REVIEW_SEGMENTS,
-  ])
-  const [currentTime, setCurrentTime] = useState(REVIEW_SEGMENTS[2].start)
+  const [segments, setSegments] = useState<ReviewSegment[]>(() =>
+    copy.segments.map((segment) => ({ ...segment })),
+  )
+  const [currentTime, setCurrentTime] = useState(copy.segments[2].start)
   const [speed, setSpeed] = useState<PlaybackSpeed>(1)
   const [isPlaying, setIsPlaying] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -109,7 +115,7 @@ export function ReviewFigure() {
           <button
             type="button"
             onClick={togglePlayback}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? copy.pauseAria : copy.playAria}
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
           >
             {isPlaying ? (
@@ -141,7 +147,7 @@ export function ReviewFigure() {
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span id={speedLabelId} className="text-xs text-muted-foreground">
-            Playback speed
+            {copy.speedLabel}
           </span>
           <div
             role="group"
@@ -188,7 +194,9 @@ export function ReviewFigure() {
               <button
                 type="button"
                 onClick={() => seekTo(segment)}
-                aria-label={`Play from ${formatClock(segment.start)}`}
+                aria-label={interpolate(copy.playFromAriaTemplate, {
+                  time: formatClock(segment.start),
+                })}
                 className={`inline-flex h-fit min-h-7 items-center rounded-sm px-1 text-xs tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
                   isActive
                     ? 'font-medium text-primary'
@@ -201,7 +209,7 @@ export function ReviewFigure() {
               {isEditing ? (
                 <div>
                   <label htmlFor={`${segment.id}-editor`} className="sr-only">
-                    Segment text
+                    {copy.segmentTextAria}
                   </label>
                   <textarea
                     id={`${segment.id}-editor`}
@@ -220,17 +228,17 @@ export function ReviewFigure() {
                       className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
                     >
                       <CheckIcon className="size-3.5" aria-hidden="true" />
-                      Save
+                      {copy.save}
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
                       className="inline-flex h-9 items-center rounded-md px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
-                      Cancel
+                      {copy.cancel}
                     </button>
                     <span className="text-xs text-muted-foreground">
-                      Ctrl+Enter saves, Esc cancels
+                      {copy.shortcutHint}
                     </span>
                   </div>
                 </div>
@@ -240,14 +248,16 @@ export function ReviewFigure() {
                     {segment.text}
                     {segment.isEdited && (
                       <span className="ml-2 inline-block rounded-sm border border-border px-1.5 align-middle text-[11px] leading-4 text-muted-foreground">
-                        Edited
+                        {copy.editedBadge}
                       </span>
                     )}
                   </p>
                   <button
                     type="button"
                     onClick={() => startEditing(segment)}
-                    aria-label={`Edit Segment at ${formatClock(segment.start)}`}
+                    aria-label={interpolate(copy.editAriaTemplate, {
+                      time: formatClock(segment.start),
+                    })}
                     className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     <PencilSimpleIcon className="size-4" aria-hidden="true" />

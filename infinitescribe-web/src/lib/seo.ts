@@ -1,18 +1,13 @@
-import { FAQ_ITEMS } from '../components/faq/faq-data.ts'
-import {
-  LAUNCH_COMMAND,
-  QUICKSTART_STEPS,
-} from '../components/quickstart/quickstart-data.ts'
+import { getLocalizedPath, type WebLocale } from './i18n.ts'
+import { LANDING_COPY } from './landing-copy.ts'
 import { DOCS_SECTIONS, SITE_URL } from './site-config.ts'
 import { GITHUB_URL, INSTALLATION_HREF } from './site-links.ts'
 
 export { SITE_URL }
 export const SITE_NAME = 'InfiniteScribe'
 export const DOCS_SITE_NAME = 'InfiniteScribe Docs'
-export const DEFAULT_TITLE =
-  'InfiniteScribe | Unlimited offline transcription, on your own machine'
-export const DEFAULT_DESCRIPTION =
-  'Self-hosted, offline audio and video transcription using faster-whisper on your own machine.'
+export const DEFAULT_TITLE = LANDING_COPY.en.seo.title
+export const DEFAULT_DESCRIPTION = LANDING_COPY.en.seo.description
 export const OG_IMAGE_PATH = '/og-image.png'
 export const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE_PATH}`
 export const OG_IMAGE_WIDTH = 1200
@@ -29,6 +24,13 @@ export interface DocJsonLdInput {
   readonly title: string
   readonly description: string
   readonly pathname: string
+  readonly locale?: WebLocale
+}
+
+export interface AlternateLinks {
+  readonly en: string
+  readonly id: string
+  readonly xDefault: string
 }
 
 const DOCS_SECTION_META = new Map(
@@ -61,15 +63,29 @@ export function canonicalUrl(pathname: string): string {
   return `${SITE_URL}${normalized}/`
 }
 
-export function buildLandingJsonLd(): JsonLdNode[] {
-  const url = canonicalUrl('/')
+export function getAlternateLinks(pathname: string): AlternateLinks {
+  const enUrl = canonicalUrl(getLocalizedPath(pathname, 'en'))
+  const idUrl = canonicalUrl(getLocalizedPath(pathname, 'id'))
+  return {
+    en: enUrl,
+    id: idUrl,
+    xDefault: enUrl,
+  }
+}
+
+export function buildLandingJsonLd(locale: WebLocale = 'en'): JsonLdNode[] {
+  const copy = LANDING_COPY[locale]
+  const url = canonicalUrl(locale === 'id' ? '/id/' : '/')
+  // Docs localization lands in #179; match rendered links pointing to /docs/.
+  const installUrl = canonicalUrl(INSTALLATION_HREF)
+  const commandLabel = locale === 'id' ? 'Perintah' : 'Command'
 
   return [
     {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
       name: SITE_NAME,
-      description: DEFAULT_DESCRIPTION,
+      description: copy.seo.description,
       url,
       image: OG_IMAGE_URL,
       applicationCategory: 'MultimediaApplication',
@@ -82,36 +98,29 @@ export function buildLandingJsonLd(): JsonLdNode[] {
         price: '0',
         priceCurrency: 'USD',
       },
-      featureList: [
-        'Offline audio and video transcription using faster-whisper',
-        'Projects and nested Folders up to 3 levels deep',
-        'Word-level timestamps with inline Segment editing and audio seek',
-        'Re-segmentation and export to SRT, CSV, TXT, or .zip bundles',
-        'CUDA GPU acceleration with automatic CPU fallback',
-        'Live transcription progress via Server-Sent Events (SSE)',
-      ],
+      featureList: [...copy.seo.featureList],
     },
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: SITE_NAME,
+      name: copy.seo.webSiteName,
       url,
-      description: DEFAULT_DESCRIPTION,
-      inLanguage: 'en',
+      description: copy.seo.description,
+      inLanguage: locale,
     },
     {
       '@context': 'https://schema.org',
       '@type': 'HowTo',
-      name: 'Run InfiniteScribe locally',
-      description: `Launch InfiniteScribe locally with ${LAUNCH_COMMAND}, embedded SQLite, built-in PyAV media probing, and in-app faster-whisper Transcription Model downloads.`,
+      name: copy.seo.howToName,
+      description: copy.seo.howToDescription,
       totalTime: 'PT10M',
-      url: canonicalUrl(INSTALLATION_HREF),
-      step: QUICKSTART_STEPS.map((step, index) => ({
+      url: installUrl,
+      step: copy.quickstart.steps.map((step, index) => ({
         '@type': 'HowToStep',
         position: index + 1,
         name: step.title,
-        text: `${step.description} Command: ${step.command.replaceAll('\n', ' && ')} ${step.note}`,
-        url: canonicalUrl(INSTALLATION_HREF),
+        text: `${step.description} ${commandLabel}: ${step.command.replaceAll('\n', ' && ')} ${step.note}`,
+        url: installUrl,
       })),
     },
     {
@@ -119,8 +128,8 @@ export function buildLandingJsonLd(): JsonLdNode[] {
       '@type': 'FAQPage',
       '@id': `${url}#faq`,
       url: `${url}#faq`,
-      inLanguage: 'en',
-      mainEntity: FAQ_ITEMS.map((item) => ({
+      inLanguage: locale,
+      mainEntity: copy.faq.items.map((item) => ({
         '@type': 'Question',
         name: item.question,
         acceptedAnswer: {
@@ -136,12 +145,18 @@ export function buildDocJsonLd({
   title,
   description,
   pathname,
+  locale = 'en',
 }: DocJsonLdInput): JsonLdNode[] {
+  const copy = LANDING_COPY[locale]
   const url = canonicalUrl(pathname)
   const segments = url
     .slice(SITE_URL.length)
     .split('/')
     .filter((segment) => segment.length > 0)
+
+  const docsIndex = segments[0] === 'id' ? 1 : 0
+  const homeUrl = canonicalUrl(locale === 'id' ? '/id/' : '/')
+  const docsUrl = canonicalUrl(locale === 'id' ? '/id/docs/' : '/docs/')
 
   const breadcrumbItems: Array<{
     '@type': 'ListItem'
@@ -152,24 +167,26 @@ export function buildDocJsonLd({
     {
       '@type': 'ListItem',
       position: 1,
-      name: 'Home',
-      item: canonicalUrl('/'),
+      name: copy.seo.homeLabel,
+      item: homeUrl,
     },
     {
       '@type': 'ListItem',
       position: 2,
-      name: 'Docs',
-      item: canonicalUrl('/docs/'),
+      name: copy.seo.docsLabel,
+      item: docsUrl,
     },
   ]
 
-  if (segments.length >= 2 && segments[0] === 'docs') {
-    const sectionKey = segments[1]
+  if (segments.length >= docsIndex + 2 && segments[docsIndex] === 'docs') {
+    const sectionKey = segments[docsIndex + 1]
     const sectionMeta = sectionKey
       ? DOCS_SECTION_META.get(sectionKey)
       : undefined
-    if (sectionMeta && segments.length >= 3) {
-      const sectionUrl = canonicalUrl(sectionMeta.href)
+    if (sectionMeta && segments.length >= docsIndex + 3) {
+      const sectionUrl = canonicalUrl(
+        getLocalizedPath(sectionMeta.href, locale),
+      )
       if (sectionUrl !== url) {
         breadcrumbItems.push({
           '@type': 'ListItem',
@@ -196,21 +213,21 @@ export function buildDocJsonLd({
       description,
       url,
       image: OG_IMAGE_URL,
-      inLanguage: 'en',
+      inLanguage: locale,
       isPartOf: {
         '@type': 'WebSite',
         name: DOCS_SITE_NAME,
-        url: canonicalUrl('/docs/'),
+        url: docsUrl,
       },
       author: {
         '@type': 'Organization',
         name: SITE_NAME,
-        url: canonicalUrl('/'),
+        url: homeUrl,
       },
       publisher: {
         '@type': 'Organization',
         name: SITE_NAME,
-        url: canonicalUrl('/'),
+        url: homeUrl,
       },
     },
     {

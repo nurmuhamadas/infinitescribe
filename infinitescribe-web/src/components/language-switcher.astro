@@ -1,0 +1,44 @@
+---
+import { LOCALE_LABELS, SUPPORTED_LOCALES, type WebLocale } from '../lib/i18n'
+
+interface Props {
+  locale: WebLocale
+  ariaLabel: string
+  enHref?: string
+  idHref?: string
+}
+
+const { locale, ariaLabel, enHref = '/', idHref = '/id/' } = Astro.props
+const hrefs: Record<WebLocale, string> = {
+  en: enHref,
+  id: idHref,
+}
+---
+
+<nav
+  aria-label={ariaLabel}
+  data-language-switcher
+  class="border-border bg-muted/45 inline-flex items-center rounded-md border p-0.5"
+>
+  {SUPPORTED_LOCALES.map((code) => {
+    const isActive = code === locale
+    const meta = LOCALE_LABELS[code]
+    return (
+      <a
+        href={hrefs[code]}
+        hreflang={code}
+        lang={code}
+        aria-label={meta.name}
+        aria-current={isActive ? 'page' : undefined}
+        data-locale-link={code}
+        class={`focus-visible:ring-ring/50 inline-flex min-h-8 min-w-8 items-center justify-center rounded-sm px-2 text-xs font-semibold tracking-wide transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+          isActive
+            ? 'bg-card text-foreground shadow-2xs'
+            : 'text-muted-foreground hover:text-foreground'
+        }`}
+      >
+        {meta.short}
+      </a>
+    )
+  })}
+</nav>

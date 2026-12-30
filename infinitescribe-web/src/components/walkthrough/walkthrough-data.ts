@@ -1,4 +1,9 @@
 import {
+  LANDING_COPY,
+  type CopyMockSegment,
+  type CopyWalkthroughStage,
+} from '../../lib/landing-copy.ts'
+import {
   resegmentWords,
   type ExportFormat,
   type Passage,
@@ -8,109 +13,17 @@ import {
 
 export type { ExportFormat, ResegmentOptions }
 
-export type WalkthroughStageId = 'upload' | 'transcribe' | 'review' | 'export'
+export type WalkthroughStageId = CopyWalkthroughStage['id']
+export type WalkthroughStage = CopyWalkthroughStage
+export type MockSegment = CopyMockSegment
 
-export interface WalkthroughStage {
-  id: WalkthroughStageId
-  step: number
-  shortLabel: string
-  title: string
-  description: string
-  docHref: string
-  docLabel: string
-}
+export const WALKTHROUGH_STAGES: readonly WalkthroughStage[] =
+  LANDING_COPY.en.walkthrough.stages
 
-export interface MockSegment {
-  id: string
-  startSeconds: number
-  endSeconds: number
-  text: string
-  isEdited: boolean
-}
+export const MOCK_FILE = LANDING_COPY.en.walkthrough.mockFile
 
-export const WALKTHROUGH_STAGES: readonly WalkthroughStage[] = [
-  {
-    id: 'upload',
-    step: 1,
-    shortLabel: 'Upload',
-    title: 'Upload a File into a Project and Folder',
-    description:
-      'Drop an audio or video File or record directly in the browser, pick a local Transcription Model and language, and keep everything organized up to 3 Folder levels deep.',
-    docHref: '/docs/guides/projects-and-folders/',
-    docLabel: 'Projects & Folders guide',
-  },
-  {
-    id: 'transcribe',
-    step: 2,
-    shortLabel: 'Transcribe',
-    title: 'Watch offline transcription stream in real time',
-    description:
-      'InfiniteScribe runs faster-whisper locally on CUDA GPU or CPU with zero external uploads, pushing live status and progress over Server-Sent Events until the Transcript is saved.',
-    docHref: '/docs/guides/transcription-models-and-languages/',
-    docLabel: 'Transcription Models guide',
-  },
-  {
-    id: 'review',
-    step: 3,
-    shortLabel: 'Review & edit',
-    title: 'Seek synchronized playback and edit Segments inline',
-    description:
-      'Click any Segment to jump the audio player straight to its timestamp, adjust playback speed from 0.5× to 2×, and fix wording inline without leaving the Transcript.',
-    docHref: '/docs/guides/reviewing-and-editing-transcripts/',
-    docLabel: 'Reviewing & Editing guide',
-  },
-  {
-    id: 'export',
-    step: 4,
-    shortLabel: 'Export',
-    title: 'Re-segment on the fly and export clean deliverables',
-    description:
-      'Tune word, character, duration, and sentence boundaries using stored word-level timestamps, then export SRT, CSV, TXT, or a multi-format .zip archive.',
-    docHref: '/docs/guides/export-and-resegmentation/',
-    docLabel: 'Export & Re-segmentation guide',
-  },
-] as const
-
-export const MOCK_FILE = {
-  projectName: 'Product Interviews',
-  folderPath: ['Q4 Research', 'Customer Calls'],
-  fileName: 'interview-04.m4a',
-  fileStem: 'interview-04',
-  sizeLabel: '18.4 MB',
-  durationSeconds: 18.6,
-  model: 'large-v3-turbo',
-} as const
-
-export const INITIAL_MOCK_SEGMENTS: readonly MockSegment[] = [
-  {
-    id: 'seg-1',
-    startSeconds: 0.4,
-    endSeconds: 4.8,
-    text: 'We moved our user interviews to InfiniteScribe because client audio cannot leave our network.',
-    isEdited: false,
-  },
-  {
-    id: 'seg-2',
-    startSeconds: 5.1,
-    endSeconds: 9.6,
-    text: 'Uploading a forty-minute recording into a Project Folder takes a few seconds.',
-    isEdited: false,
-  },
-  {
-    id: 'seg-3',
-    startSeconds: 10.0,
-    endSeconds: 14.3,
-    text: 'Clicking a Segment jumps right to the quote so we can fix product names inline.',
-    isEdited: false,
-  },
-  {
-    id: 'seg-4',
-    startSeconds: 14.7,
-    endSeconds: 18.6,
-    text: 'Then we export SRT subtitles and plain text notes in one click.',
-    isEdited: false,
-  },
-]
+export const INITIAL_MOCK_SEGMENTS: readonly MockSegment[] =
+  LANDING_COPY.en.walkthrough.initialSegments
 
 export const DEFAULT_RESEGMENT_OPTIONS: ResegmentOptions = {
   maxWords: 8,

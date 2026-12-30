@@ -1,6 +1,14 @@
 ---
+import { type WebLocale } from '../../lib/i18n'
+import { interpolate, LANDING_COPY } from '../../lib/landing-copy'
 import { INSTALLATION_HREF } from '../../lib/site-links'
-import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
+
+interface Props {
+  locale?: WebLocale
+}
+
+const { locale = 'en' } = Astro.props
+const copy = LANDING_COPY[locale].quickstart
 ---
 
 <section
@@ -15,20 +23,18 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
           id="quickstart-heading"
           class="font-heading text-foreground text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
         >
-          Run Locally in Minutes
+          {copy.heading}
         </h2>
         <p class="text-muted-foreground mt-4 max-w-[60ch] text-lg leading-relaxed">
-          Run InfiniteScribe on your own machine with a single command —
-          embedded SQLite, built-in PyAV probing, and in-app Transcription Model
-          downloads. No accounts, telemetry, or cloud uploads.
+          {copy.body}
         </p>
       </div>
 
       <ul
-        aria-label="Supported languages and license"
+        aria-label={copy.badgesAria}
         class="flex flex-wrap items-center gap-2.5"
       >
-        {QUICKSTART_BADGES.map((badge) => (
+        {copy.badges.map((badge) => (
           <li
             data-quickstart-badge={badge.code}
             title={badge.detail}
@@ -78,7 +84,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
     </div>
 
     <ol class="mt-12 grid gap-6 lg:grid-cols-3">
-      {QUICKSTART_STEPS.map((step) => (
+      {copy.steps.map((step) => (
         <li
           data-quickstart-step={step.id}
           class="border-border bg-card flex min-w-0 flex-col rounded-xl border p-5"
@@ -105,7 +111,9 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
                 type="button"
                 data-quickstart-copy={step.id}
                 data-copied="false"
-                aria-label={`Copy commands for step ${step.stepNumber}`}
+                aria-label={interpolate(copy.copyAriaTemplate, {
+                  step: step.stepNumber,
+                })}
                 class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-8 items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <span data-copy-idle class="inline-flex items-center gap-1.5">
@@ -122,7 +130,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
                     <rect x="40" y="88" width="128" height="128" rx="8" />
                     <path d="M88 88V48a8 8 0 0 1 8-8h112a8 8 0 0 1 8 8v112a8 8 0 0 1-8 8h-40" />
                   </svg>
-                  <span>Copy</span>
+                  <span>{copy.copyLabel}</span>
                 </span>
                 <span
                   data-copy-done
@@ -140,7 +148,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
                   >
                     <polyline points="40 144 96 200 224 72" />
                   </svg>
-                  <span>Copied</span>
+                  <span>{copy.copiedLabel}</span>
                 </span>
               </button>
             </div>
@@ -171,18 +179,24 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
 
     <div class="text-muted-foreground mt-8 flex flex-wrap items-center justify-between gap-4 text-sm">
       <p>
-        Need custom <code class="text-foreground font-mono">.env</code> paths,
-        Docker options, CUDA setup, or contributor dev docs?
+        {copy.footerPromptPrefix}{' '}
+        <code class="text-foreground font-mono">.env</code>{' '}
+        {copy.footerPromptSuffix}
       </p>
       <a
         href={INSTALLATION_HREF}
         class="text-primary focus-visible:ring-ring/50 inline-flex min-h-8 items-center rounded-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
       >
-        Read Quick Installation &amp; Advanced Configuration
+        {copy.footerLinkLabel}
       </a>
     </div>
 
-    <span data-quickstart-live class="sr-only" aria-live="polite"></span>
+    <span
+      data-quickstart-live
+      data-copied-message={copy.copiedLiveMessage}
+      class="sr-only"
+      aria-live="polite"
+    ></span>
   </div>
 </section>
 
@@ -192,6 +206,9 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
     if (!section) return
 
     const liveRegion = section.querySelector('[data-quickstart-live]')
+    const copiedMessage =
+      liveRegion?.getAttribute('data-copied-message') ||
+      'Command copied to clipboard.'
     const copyButtons = Array.from(
       section.querySelectorAll('[data-quickstart-copy]'),
     )
@@ -221,7 +238,7 @@ import { QUICKSTART_BADGES, QUICKSTART_STEPS } from './quickstart-data'
           await navigator.clipboard.writeText(command)
           setCopiedState(btn)
           if (liveRegion) {
-            liveRegion.textContent = 'Command copied to clipboard.'
+            liveRegion.textContent = copiedMessage
           }
           if (resetTimer !== null) {
             window.clearTimeout(resetTimer)

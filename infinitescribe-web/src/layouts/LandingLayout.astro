@@ -6,11 +6,15 @@ import instrumentSansLatinUrl from '@fontsource-variable/instrument-sans/files/i
 
 import cobaltWaveform from '../assets/cobalt-waveform.svg?raw'
 import Analytics from '../components/analytics.astro'
+import LanguageSwitcher from '../components/language-switcher.astro'
 import SeoMeta from '../components/seo-meta.astro'
 import ThemeProvider from '../components/starlight/ThemeProvider.astro'
+import { type WebLocale } from '../lib/i18n'
+import { LANDING_COPY } from '../lib/landing-copy'
 import {
   buildLandingJsonLd,
   canonicalUrl,
+  getAlternateLinks,
   SITE_NAME,
   SITEMAP_PATH,
 } from '../lib/seo'
@@ -20,24 +24,33 @@ import ThemeToggle from '@/components/theme-toggle.astro'
 interface Props {
   title: string
   description: string
+  locale?: WebLocale
 }
 
-const { title, description } = Astro.props
+const { title, description, locale = 'en' } = Astro.props
+const copy = LANDING_COPY[locale]
 const pageUrl = canonicalUrl(Astro.url.pathname)
-const schemas = buildLandingJsonLd()
+const alternates = getAlternateLinks(Astro.url.pathname)
+const schemas = buildLandingJsonLd(locale)
+const homeHref = locale === 'id' ? '/id/' : '/'
+// Docs localization lands in #179; link to existing English /docs/ until /id/docs/ exists.
+const docsHref = '/docs/'
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark" class="dark">
+<html lang={locale} data-theme="dark" class="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="canonical" href={pageUrl} />
+    <link rel="alternate" hreflang="en" href={alternates.en} />
+    <link rel="alternate" hreflang="id" href={alternates.id} />
+    <link rel="alternate" hreflang="x-default" href={alternates.xDefault} />
     <link rel="sitemap" href={SITEMAP_PATH} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE_NAME} />
-    <meta property="og:locale" content="en" />
+    <meta property="og:locale" content={locale} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={pageUrl} />
@@ -66,13 +79,13 @@ const schemas = buildLandingJsonLd()
       href="#main-content"
       class="sr-only focus-visible:not-sr-only focus-visible:bg-primary focus-visible:text-primary-foreground focus-visible:ring-ring/50 focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:rounded-md focus-visible:px-4 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:shadow-md focus-visible:ring-2 focus-visible:outline-none"
     >
-      Skip to main content
+      {copy.layout.skipToContent}
     </a>
 
     <header class="border-border bg-card/85 sticky top-0 z-30 border-b backdrop-blur-md">
       <div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-6">
         <a
-          href="/"
+          href={homeHref}
           class="focus-visible:ring-ring/50 inline-flex min-h-10 items-center gap-2.5 rounded-md px-1 focus-visible:ring-2 focus-visible:outline-none"
         >
           <span
@@ -85,23 +98,37 @@ const schemas = buildLandingJsonLd()
           </span>
         </a>
 
-        <nav aria-label="Primary" class="flex items-center gap-1">
-          <a
-            href="/docs/"
-            class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        <div class="flex items-center gap-2">
+          <nav
+            aria-label={copy.layout.primaryNavAria}
+            class="flex items-center gap-1"
           >
-            Docs
-          </a>
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          >
-            GitHub
-          </a>
-          <ThemeToggle />
-        </nav>
+            <a
+              href={docsHref}
+              class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            >
+              {copy.layout.docsNav}
+            </a>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            >
+              {copy.layout.githubNav}
+            </a>
+          </nav>
+          <LanguageSwitcher
+            locale={locale}
+            ariaLabel={copy.layout.languageSwitcherAria}
+            enHref="/"
+            idHref="/id/"
+          />
+          <ThemeToggle
+            lightLabel={copy.layout.themeToggleToLight}
+            darkLabel={copy.layout.themeToggleToDark}
+          />
+        </div>
       </div>
     </header>
 
@@ -111,13 +138,13 @@ const schemas = buildLandingJsonLd()
 
     <footer class="border-border relative z-0 border-t bg-(--surface-recessed)">
       <div class="text-muted-foreground mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-8 text-sm sm:flex-row sm:items-center sm:justify-between">
-        <p>InfiniteScribe — open-source local audio and video transcription.</p>
+        <p>{copy.layout.footerTagline}</p>
         <div class="flex items-center gap-4">
           <a
-            href="/docs/"
+            href={docsHref}
             class="hover:text-foreground inline-flex min-h-10 items-center px-1 transition-colors"
           >
-            Documentation
+            {copy.layout.footerDocs}
           </a>
           <a
             href={GITHUB_URL}
@@ -125,7 +152,7 @@ const schemas = buildLandingJsonLd()
             rel="noopener noreferrer"
             class="hover:text-foreground inline-flex min-h-10 items-center px-1 transition-colors"
           >
-            GitHub
+            {copy.layout.footerGithub}
           </a>
         </div>
       </div>

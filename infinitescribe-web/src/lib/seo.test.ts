@@ -6,12 +6,14 @@ import {
   buildDocJsonLd,
   buildLandingJsonLd,
   canonicalUrl,
+  getAlternateLinks,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_URL,
   OG_IMAGE_WIDTH,
   serializeJsonLd,
   SITE_URL,
 } from './seo.ts'
+import { LANDING_COPY } from './landing-copy.ts'
 
 describe('seo helpers', () => {
   it('uses the canonical production domain and OG image dimensions', () => {
@@ -218,5 +220,90 @@ describe('seo helpers', () => {
     assert.deepEqual(JSON.parse(serialized), {
       name: '</script><script>alert(1)',
     })
+  })
+
+  it('builds hreflang alternate links for English and Indonesian routes', () => {
+    assert.deepEqual(getAlternateLinks('/'), {
+      en: 'https://infinitescribe.nurmuhamadas.dev/',
+      id: 'https://infinitescribe.nurmuhamadas.dev/id/',
+      xDefault: 'https://infinitescribe.nurmuhamadas.dev/',
+    })
+    assert.deepEqual(getAlternateLinks('/id/'), {
+      en: 'https://infinitescribe.nurmuhamadas.dev/',
+      id: 'https://infinitescribe.nurmuhamadas.dev/id/',
+      xDefault: 'https://infinitescribe.nurmuhamadas.dev/',
+    })
+    assert.deepEqual(getAlternateLinks('/docs/guides/projects-and-folders/'), {
+      en: 'https://infinitescribe.nurmuhamadas.dev/docs/guides/projects-and-folders/',
+      id: 'https://infinitescribe.nurmuhamadas.dev/id/docs/guides/projects-and-folders/',
+      xDefault:
+        'https://infinitescribe.nurmuhamadas.dev/docs/guides/projects-and-folders/',
+    })
+  })
+
+  it('builds localized Indonesian JSON-LD for /id/ with FAQPage parity', () => {
+    const schemas = buildLandingJsonLd('id')
+    assert.equal(schemas.length, 4)
+
+    const byType = new Map(schemas.map((item) => [item['@type'], item]))
+    const website = byType.get('WebSite')
+    assert.equal(website?.url, 'https://infinitescribe.nurmuhamadas.dev/id/')
+    assert.equal(website?.inLanguage, 'id')
+
+    const howTo = byType.get('HowTo')
+    assert.equal(
+      howTo?.url,
+      'https://infinitescribe.nurmuhamadas.dev/docs/getting-started/installation/',
+    )
+    const steps = howTo?.step
+    assert.ok(Array.isArray(steps))
+    assert.match(String(steps[0]?.text), /Perintah:/)
+    assert.doesNotMatch(String(steps[0]?.text), /\bCommand:/)
+
+    const faqPage = byType.get('FAQPage')
+    assert.equal(
+      faqPage?.url,
+      'https://infinitescribe.nurmuhamadas.dev/id/#faq',
+    )
+    assert.equal(faqPage?.inLanguage, 'id')
+    assert.deepEqual(
+      faqPage?.mainEntity,
+      LANDING_COPY.id.faq.items.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
+    )
+  })
+
+  it('builds localized BreadcrumbList and TechArticle JSON-LD for /id/docs/*', () => {
+    const schemas = buildDocJsonLd({
+      title: 'Ekspor & Segmentasi Ulang',
+      description: 'Segmentasi ulang Transkrip secara lokal.',
+      pathname: '/id/docs/guides/export-and-resegmentation/',
+      locale: 'id',
+    })
+    const article = schemas.find((item) => item['@type'] === 'TechArticle')
+    assert.equal(article?.inLanguage, 'id')
+    const breadcrumbs = schemas.find(
+      (item) => item['@type'] === 'BreadcrumbList',
+    )
+    const items = breadcrumbs?.itemListElement
+    assert.ok(Array.isArray(items))
+    assert.equal(items[0]?.name, 'Beranda')
+    assert.equal(items[0]?.item, 'https://infinitescribe.nurmuhamadas.dev/id/')
+    assert.equal(items[1]?.name, 'Dokumentasi')
+    assert.equal(
+      items[1]?.item,
+      'https://infinitescribe.nurmuhamadas.dev/id/docs/',
+    )
+    assert.equal(
+      items[2]?.item,
+      'https://infinitescribe.nurmuhamadas.dev/id/docs/guides/projects-and-folders/',
+    )
+    assert.equal(items[3]?.name, 'Ekspor & Segmentasi Ulang')
   })
 })

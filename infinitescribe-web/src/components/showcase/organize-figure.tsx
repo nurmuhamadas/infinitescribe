@@ -7,17 +7,23 @@ import {
 import { motion } from 'motion/react'
 import { useId, useState } from 'react'
 
+import { type WebLocale } from '../../lib/i18n'
+import { interpolate, LANDING_COPY } from '../../lib/landing-copy'
 import { revealItem } from './feature-row'
-import { SAMPLE_PROJECT } from './showcase-data'
 
 const INDENT_REM = 1.25
 
-export function OrganizeFigure() {
+interface OrganizeFigureProps {
+  locale?: WebLocale
+}
+
+export function OrganizeFigure({ locale = 'en' }: OrganizeFigureProps) {
+  const copy = LANDING_COPY[locale].showcase.organize
   const searchId = useId()
   const [query, setQuery] = useState('')
   const normalized = query.trim().toLowerCase()
   const matchCount = normalized
-    ? SAMPLE_PROJECT.nodes.filter(
+    ? copy.nodes.filter(
         (node) =>
           node.kind === 'file' && node.name.toLowerCase().includes(normalized),
       ).length
@@ -27,11 +33,11 @@ export function OrganizeFigure() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
         <span className="font-heading text-sm font-semibold text-foreground">
-          {SAMPLE_PROJECT.name}
+          {copy.projectName}
         </span>
         <div className="relative w-full sm:w-56">
           <label htmlFor={searchId} className="sr-only">
-            Search Files in this Project
+            {copy.searchLabel}
           </label>
           <MagnifyingGlassIcon
             className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -42,14 +48,19 @@ export function OrganizeFigure() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search Files"
+            placeholder={copy.searchPlaceholder}
             className="h-8 w-full rounded-md border border-input bg-background pr-2.5 pl-8 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           />
         </div>
       </div>
 
-      <ul className="py-2" aria-label={`${SAMPLE_PROJECT.name} contents`}>
-        {SAMPLE_PROJECT.nodes.map((node) => {
+      <ul
+        className="py-2"
+        aria-label={interpolate(copy.contentsAriaTemplate, {
+          project: copy.projectName,
+        })}
+      >
+        {copy.nodes.map((node) => {
           const isMatch =
             node.kind === 'file' &&
             normalized !== '' &&
@@ -85,8 +96,8 @@ export function OrganizeFigure() {
                     {node.name}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    Level {node.depth}
-                    {node.depth === 3 ? ' of 3' : ''}
+                    {copy.levelPrefix} {node.depth}
+                    {node.depth === 3 ? ` ${copy.levelMaxSuffix}` : ''}
                   </span>
                 </>
               ) : (
@@ -126,10 +137,15 @@ export function OrganizeFigure() {
         aria-live="polite"
       >
         {matchCount === null
-          ? 'In InfiniteScribe, drag a File onto any Folder or use the move dialog. Files can be up to 500 MB.'
+          ? copy.defaultHint
           : matchCount === 0
-            ? `No Files match “${query.trim()}”. Try another name.`
-            : `${matchCount} ${matchCount === 1 ? 'File matches' : 'Files match'} “${query.trim()}”.`}
+            ? interpolate(copy.noMatchesTemplate, { query: query.trim() })
+            : interpolate(
+                matchCount === 1
+                  ? copy.oneMatchTemplate
+                  : copy.manyMatchesTemplate,
+                { count: matchCount, query: query.trim() },
+              )}
       </p>
     </>
   )

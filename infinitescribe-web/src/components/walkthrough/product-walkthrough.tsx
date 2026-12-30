@@ -9,14 +9,13 @@ import {
 } from 'motion/react'
 import { useCallback, useRef, useState } from 'react'
 
+import { type WebLocale } from '../../lib/i18n'
+import { LANDING_COPY } from '../../lib/landing-copy'
 import { StageExport } from './stage-export'
 import { StageReview } from './stage-review'
 import { StageTranscribe } from './stage-transcribe'
 import { StageUpload } from './stage-upload'
 import {
-  INITIAL_MOCK_SEGMENTS,
-  MOCK_FILE,
-  WALKTHROUGH_STAGES,
   getWalkthroughStageIndex,
   type MockSegment,
   type WalkthroughStageId,
@@ -35,6 +34,7 @@ function isDesktopViewport(): boolean {
 }
 
 interface StageContentProps {
+  locale: WebLocale
   stageId: WalkthroughStageId
   segments: readonly MockSegment[]
   reducedMotion: boolean
@@ -43,6 +43,7 @@ interface StageContentProps {
 }
 
 function StageContent({
+  locale,
   stageId,
   segments,
   reducedMotion,
@@ -50,24 +51,41 @@ function StageContent({
   onEditingChange,
 }: StageContentProps) {
   if (stageId === 'upload') {
-    return <StageUpload reducedMotion={reducedMotion} />
+    return <StageUpload locale={locale} reducedMotion={reducedMotion} />
   }
   if (stageId === 'transcribe') {
-    return <StageTranscribe segments={segments} reducedMotion={reducedMotion} />
+    return (
+      <StageTranscribe
+        locale={locale}
+        segments={segments}
+        reducedMotion={reducedMotion}
+      />
+    )
   }
   if (stageId === 'review') {
     return (
       <StageReview
+        locale={locale}
         segments={segments}
         onUpdateSegment={onUpdateSegment}
         onEditingChange={onEditingChange}
       />
     )
   }
-  return <StageExport segments={segments} />
+  return <StageExport locale={locale} segments={segments} />
 }
 
-function StudioWindowChrome() {
+interface StudioWindowChromeProps {
+  projectName: string
+  folderName: string
+  offlineBadge: string
+}
+
+function StudioWindowChrome({
+  projectName,
+  folderName,
+  offlineBadge,
+}: StudioWindowChromeProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/45 px-4 py-2.5 text-xs">
       <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
@@ -75,29 +93,34 @@ function StudioWindowChrome() {
           InfiniteScribe
         </span>
         <span aria-hidden="true">/</span>
-        <span className="truncate">{MOCK_FILE.projectName}</span>
+        <span className="truncate">{projectName}</span>
         <span aria-hidden="true">/</span>
         <span className="truncate font-medium text-foreground">
-          {MOCK_FILE.folderPath[1]}
+          {folderName}
         </span>
       </div>
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
         <ShieldCheckIcon className="size-3.5 text-primary" aria-hidden="true" />
-        Offline on your machine
+        {offlineBadge}
       </span>
     </div>
   )
 }
 
-export function ProductWalkthrough() {
+interface ProductWalkthroughProps {
+  locale?: WebLocale
+}
+
+export function ProductWalkthrough({ locale = 'en' }: ProductWalkthroughProps) {
+  const copy = LANDING_COPY[locale].walkthrough
   const prefersReducedMotion = useReducedMotion() ?? false
   const runwayRef = useRef<HTMLDivElement | null>(null)
 
   const [activeIndex, setActiveIndex] = useState(0)
   const [isEditingSegment, setIsEditingSegment] = useState(false)
-  const [segments, setSegments] = useState<MockSegment[]>(() => [
-    ...INITIAL_MOCK_SEGMENTS,
-  ])
+  const [segments, setSegments] = useState<MockSegment[]>(() =>
+    copy.initialSegments.map((segment) => ({ ...segment })),
+  )
 
   const { scrollYProgress } = useScroll({
     target: runwayRef,
@@ -126,7 +149,7 @@ export function ProductWalkthrough() {
     [],
   )
 
-  const activeStage = WALKTHROUGH_STAGES[activeIndex]
+  const activeStage = copy.stages[activeIndex]
 
   return (
     <MotionConfig reducedMotion="user">
@@ -136,7 +159,7 @@ export function ProductWalkthrough() {
         className="relative isolate border-b border-border"
       >
         <h2 id="walkthrough-heading" className="sr-only">
-          Product walkthrough
+          {copy.sectionHeading}
         </h2>
 
         {/* Desktop sticky scroll-choreographed single-stage morph */}
@@ -151,7 +174,7 @@ export function ProductWalkthrough() {
                 <div className="flex flex-col">
                   <div className="mb-6 flex items-center justify-between gap-4">
                     <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                      0{activeStage.step} / 0{WALKTHROUGH_STAGES.length}
+                      0{activeStage.step} / 0{copy.stages.length}
                     </span>
                   </div>
 
@@ -187,7 +210,11 @@ export function ProductWalkthrough() {
 
                 {/* Right: interactive InfiniteScribe studio preview window */}
                 <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                  <StudioWindowChrome />
+                  <StudioWindowChrome
+                    projectName={copy.mockFile.projectName}
+                    folderName={copy.mockFile.folderPath[1]}
+                    offlineBadge={copy.windowOfflineBadge}
+                  />
                   <div className="min-h-88 p-5">
                     <AnimatePresence mode="wait" initial={false}>
                       <motion.div
@@ -198,6 +225,7 @@ export function ProductWalkthrough() {
                         transition={{ duration: 0.24, ease: 'easeOut' }}
                       >
                         <StageContent
+                          locale={locale}
                           stageId={activeStage.id}
                           segments={segments}
                           reducedMotion={false}
@@ -222,7 +250,7 @@ export function ProductWalkthrough() {
           }
         >
           <div className="space-y-16 sm:space-y-20">
-            {WALKTHROUGH_STAGES.map((stage) => (
+            {copy.stages.map((stage) => (
               <motion.article
                 key={stage.id}
                 data-walkthrough-stage={stage.id}
@@ -237,7 +265,7 @@ export function ProductWalkthrough() {
               >
                 <div>
                   <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                    0{stage.step} / 0{WALKTHROUGH_STAGES.length}
+                    0{stage.step} / 0{copy.stages.length}
                   </span>
                   <h3 className="mt-3 font-heading text-2xl font-semibold tracking-tight text-balance text-foreground sm:text-3xl">
                     {stage.title}
@@ -255,9 +283,14 @@ export function ProductWalkthrough() {
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                  <StudioWindowChrome />
+                  <StudioWindowChrome
+                    projectName={copy.mockFile.projectName}
+                    folderName={copy.mockFile.folderPath[1]}
+                    offlineBadge={copy.windowOfflineBadge}
+                  />
                   <div className="p-4 sm:p-5">
                     <StageContent
+                      locale={locale}
                       stageId={stage.id}
                       segments={segments}
                       reducedMotion={prefersReducedMotion}

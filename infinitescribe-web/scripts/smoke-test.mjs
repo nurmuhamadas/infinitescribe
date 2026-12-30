@@ -14,7 +14,15 @@ const requiredRoutes = [
   {
     file: 'index.html',
     canonical: `${SITE_ORIGIN}/`,
+    locale: 'en',
     heading: 'Unlimited offline transcription, on your own machine',
+    expectedJsonLdTypes: ['SoftwareApplication', 'WebSite', 'HowTo', 'FAQPage'],
+  },
+  {
+    file: 'id/index.html',
+    canonical: `${SITE_ORIGIN}/id/`,
+    locale: 'id',
+    heading: 'Transkripsi offline tanpa batas, langsung di perangkat kamu',
     expectedJsonLdTypes: ['SoftwareApplication', 'WebSite', 'HowTo', 'FAQPage'],
   },
   {
@@ -265,7 +273,12 @@ function verifyThemeBootstrap(html, routeFile) {
   }
 }
 
-function verifyThemeToggleScript(html, routeFile, expectedButtonCount) {
+function verifyThemeToggleScript(
+  html,
+  routeFile,
+  expectedButtonCount,
+  labels = { light: 'Switch to light theme', dark: 'Switch to dark theme' },
+) {
   const scripts = extractInlineScripts(html)
   const toggleScripts = scripts.filter(
     (s) => s.includes('data-theme-toggle') && s.includes('addEventListener'),
@@ -285,7 +298,10 @@ function verifyThemeToggleScript(html, routeFile, expectedButtonCount) {
 
   class MockButton {
     constructor() {
-      this.dataset = {}
+      this.dataset = {
+        labelLight: labels.light,
+        labelDark: labels.dark,
+      }
       this.attributes = new Map()
       this.listeners = new Map()
     }
@@ -331,8 +347,8 @@ function verifyThemeToggleScript(html, routeFile, expectedButtonCount) {
   }
 
   for (const button of buttons) {
-    assert.equal(button.getAttribute('aria-label'), 'Switch to light theme')
-    assert.equal(button.getAttribute('title'), 'Switch to light theme')
+    assert.equal(button.getAttribute('aria-label'), labels.light)
+    assert.equal(button.getAttribute('title'), labels.light)
   }
 
   buttons[0].click()
@@ -340,8 +356,8 @@ function verifyThemeToggleScript(html, routeFile, expectedButtonCount) {
   assert.equal(documentElement.classList.contains('dark'), false)
   assert.equal(store.get('starlight-theme'), 'light')
   for (const button of buttons) {
-    assert.equal(button.getAttribute('aria-label'), 'Switch to dark theme')
-    assert.equal(button.getAttribute('title'), 'Switch to dark theme')
+    assert.equal(button.getAttribute('aria-label'), labels.dark)
+    assert.equal(button.getAttribute('title'), labels.dark)
   }
 
   buttons.at(-1).click()
@@ -349,8 +365,8 @@ function verifyThemeToggleScript(html, routeFile, expectedButtonCount) {
   assert.equal(documentElement.classList.contains('dark'), true)
   assert.equal(store.get('starlight-theme'), 'dark')
   for (const button of buttons) {
-    assert.equal(button.getAttribute('aria-label'), 'Switch to light theme')
-    assert.equal(button.getAttribute('title'), 'Switch to light theme')
+    assert.equal(button.getAttribute('aria-label'), labels.light)
+    assert.equal(button.getAttribute('title'), labels.light)
   }
 }
 
@@ -527,6 +543,16 @@ for (const route of requiredRoutes) {
     assert.ok(
       jsonLdTypes.includes(expectedType),
       `Expected JSON-LD @type "${expectedType}" in ${route.file}, found [${jsonLdTypes.join(', ')}]`,
+    )
+  }
+
+  if (route.locale === 'id') {
+    const visibleHtml = html
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+    assert.ok(
+      !/\bAnda\b/.test(visibleHtml),
+      `Expected Indonesian route ${route.file} to use "kamu" register (no "Anda")`,
     )
   }
 }
@@ -811,6 +837,133 @@ for (const param of [
   )
 }
 
+assert.ok(
+  landingHtml.includes('data-language-switcher') &&
+    landingHtml.includes('href="/id/"'),
+  'Expected English landing page to include language switcher linking to /id/',
+)
+assert.equal(
+  extractMetaContent(landingHtml, 'property', 'og:locale'),
+  'en',
+  'Expected English landing page og:locale to be "en"',
+)
+assert.match(
+  landingHtml,
+  /<html[^>]*\slang="en"/i,
+  'Expected English landing page <html> to have lang="en"',
+)
+for (const [hreflang, href] of [
+  ['en', `${SITE_ORIGIN}/`],
+  ['id', `${SITE_ORIGIN}/id/`],
+  ['x-default', `${SITE_ORIGIN}/`],
+]) {
+  assert.match(
+    landingHtml,
+    new RegExp(
+      `<link[^>]*\\srel="alternate"[^>]*\\shreflang="${hreflang}"[^>]*\\shref="${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`,
+      'i',
+    ),
+    `Expected hreflang="${hreflang}" alternate link on dist/index.html`,
+  )
+}
+
+const idLandingHtml = readFileSync(path.join(distDir, 'id/index.html'), 'utf8')
+assert.match(
+  idLandingHtml,
+  /<html[^>]*\slang="id"[^>]*\sdata-theme="dark"[^>]*\sclass="dark"/i,
+  'Expected Indonesian landing page <html> to have lang="id" and dark default',
+)
+assert.equal(
+  extractMetaContent(idLandingHtml, 'property', 'og:locale'),
+  'id',
+  'Expected Indonesian landing page og:locale to be "id"',
+)
+for (const [hreflang, href] of [
+  ['en', `${SITE_ORIGIN}/`],
+  ['id', `${SITE_ORIGIN}/id/`],
+  ['x-default', `${SITE_ORIGIN}/`],
+]) {
+  assert.match(
+    idLandingHtml,
+    new RegExp(
+      `<link[^>]*\\srel="alternate"[^>]*\\shreflang="${hreflang}"[^>]*\\shref="${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`,
+      'i',
+    ),
+    `Expected hreflang="${hreflang}" alternate link on dist/id/index.html`,
+  )
+}
+assert.ok(
+  idLandingHtml.includes('data-language-switcher') &&
+    idLandingHtml.includes('href="/"') &&
+    idLandingHtml.includes('aria-current="page"'),
+  'Expected Indonesian landing page to include language switcher linking back to /',
+)
+assert.ok(
+  idLandingHtml.includes('href="#main-content"') &&
+    idLandingHtml.includes('Lompat ke konten utama'),
+  'Expected Indonesian landing page to render localized skip-to-main-content link',
+)
+for (const stageId of ['upload', 'transcribe', 'review', 'export']) {
+  assert.ok(
+    idLandingHtml.includes(`data-walkthrough-stage="${stageId}"`),
+    `Expected Indonesian landing page to render walkthrough stage "${stageId}"`,
+  )
+}
+for (const sectionId of [
+  'hero',
+  'features',
+  'export-demo',
+  'quickstart',
+  'faq',
+  'closing-cta',
+]) {
+  assert.ok(
+    idLandingHtml.includes(`id="${sectionId}"`),
+    `Expected Indonesian landing page to render #${sectionId}`,
+  )
+}
+const idFaqMatch = idLandingHtml.match(
+  /<section[^>]*id="faq"[^>]*>([\s\S]*?)<\/section>/i,
+)
+assert.ok(idFaqMatch?.[1], 'Expected non-empty #faq section on /id/')
+const idFaqJsonLd = extractJsonLdPayloads(idLandingHtml, 'id/index.html').find(
+  (item) => item['@type'] === 'FAQPage',
+)
+assert.ok(idFaqJsonLd, 'Expected FAQPage JSON-LD payload in dist/id/index.html')
+assert.equal(idFaqJsonLd.url, `${SITE_ORIGIN}/id/#faq`)
+assert.equal(idFaqJsonLd.inLanguage, 'id')
+assert.equal(idFaqJsonLd.mainEntity.length, 6)
+for (const entity of idFaqJsonLd.mainEntity) {
+  assert.ok(
+    idFaqMatch[1].includes(entity.name),
+    `Expected Indonesian FAQPage Question "${entity.name}" verbatim in #faq HTML`,
+  )
+  assert.ok(
+    idFaqMatch[1].includes(entity.acceptedAnswer.text),
+    `Expected Indonesian FAQPage Answer for "${entity.name}" verbatim in #faq HTML`,
+  )
+}
+verifyThemeBootstrap(idLandingHtml, 'id/index.html')
+verifyThemeToggleScript(idLandingHtml, 'id/index.html', 1, {
+  light: 'Beralih ke tema terang',
+  dark: 'Beralih ke tema gelap',
+})
+for (const param of [
+  'max_words',
+  'max_duration',
+  'max_chars',
+  'sentence_aware',
+]) {
+  assert.ok(
+    idLandingHtml.includes(param),
+    `Expected Indonesian export demo to render the ${param} control`,
+  )
+}
+assert.ok(
+  idLandingHtml.includes('100 bahasa'),
+  'Expected Indonesian landing page to highlight 100 bahasa',
+)
+
 const ogImagePath = path.join(distDir, 'og-image.png')
 assert.ok(
   existsSync(ogImagePath),
@@ -890,9 +1043,15 @@ for (const llmFile of ['llms.txt', 'llms-full.txt']) {
 for (const htmlFile of htmlFiles) {
   const rel = path.relative(distDir, htmlFile)
   const html = readFileSync(htmlFile, 'utf8')
+  // Strip Display Language switcher chrome so EN/ID UI toggles do not false-positive
+  // on stale 2-language transcription claims.
+  const scopedHtml = html.replace(
+    /<nav[^>]*data-language-switcher[^>]*>[\s\S]*?<\/nav>/gi,
+    '',
+  )
   for (const pattern of staleLanguagePatterns) {
     assert.ok(
-      !pattern.test(html),
+      !pattern.test(scopedHtml),
       `Found stale 2-language copy matching ${pattern} in ${rel}`,
     )
   }

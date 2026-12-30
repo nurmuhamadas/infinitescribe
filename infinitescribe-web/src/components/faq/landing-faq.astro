@@ -1,5 +1,13 @@
 ---
-import { FAQ_ITEMS } from './faq-data'
+import { type WebLocale } from '../../lib/i18n'
+import { LANDING_COPY } from '../../lib/landing-copy'
+
+interface Props {
+  locale?: WebLocale
+}
+
+const { locale = 'en' } = Astro.props
+const copy = LANDING_COPY[locale].faq
 ---
 
 <section id="faq" aria-labelledby="faq-heading" class="border-border border-b">
@@ -10,23 +18,22 @@ import { FAQ_ITEMS } from './faq-data'
           id="faq-heading"
           class="font-heading text-foreground text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
         >
-          Frequently asked questions
+          {copy.heading}
         </h2>
         <p class="text-muted-foreground mt-4 max-w-[38ch] text-base leading-relaxed">
-          Straight answers on offline privacy, local Transcription Models,
-          hardware support, and Transcript exports.
+          {copy.body}
         </p>
         <a
           href="/docs/"
           class="text-primary focus-visible:ring-ring/50 mt-5 inline-flex min-h-10 items-center rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
         >
-          Browse the full documentation
+          {copy.docsLinkLabel}
         </a>
       </div>
 
       <div class="lg:col-span-8">
         <div class="border-border divide-border divide-y border-y">
-          {FAQ_ITEMS.map((item) => (
+          {copy.items.map((item) => (
             <details
               data-faq-item={item.id}
               class="group before:bg-primary open:bg-card/55 relative transition-colors before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:opacity-0 before:transition-opacity open:before:opacity-100 motion-reduce:transition-none motion-reduce:before:transition-none"

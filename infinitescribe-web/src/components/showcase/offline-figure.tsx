@@ -6,15 +6,25 @@ import {
 } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 
+import { type WebLocale } from '../../lib/i18n'
+import { LANDING_COPY } from '../../lib/landing-copy'
 import { revealItem } from './feature-row'
 import { MAX_MODEL_PARAMS, TRANSCRIPTION_MODELS } from './showcase-data'
 
-export function OfflineFigure() {
+interface OfflineFigureProps {
+  locale?: WebLocale
+}
+
+export function OfflineFigure({ locale = 'en' }: OfflineFigureProps) {
+  const copy = LANDING_COPY[locale].showcase.offline
+
   return (
     <>
       <div className="flex items-baseline justify-between gap-4 border-b border-border px-5 py-3 text-sm">
-        <span className="font-medium text-foreground">Transcription Model</span>
-        <span className="text-muted-foreground">Parameters</span>
+        <span className="font-medium text-foreground">
+          {copy.tableHeaderModel}
+        </span>
+        <span className="text-muted-foreground">{copy.tableHeaderParams}</span>
       </div>
 
       <ul className="divide-y divide-border">
@@ -29,7 +39,7 @@ export function OfflineFigure() {
                 {model.id}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {model.tradeoff}
+                {copy.modelTradeoffs[model.id] ?? model.tradeoff}
               </span>
             </div>
             <div className="flex items-center gap-3">
@@ -63,39 +73,39 @@ export function OfflineFigure() {
         className="grid gap-px border-t border-border bg-border sm:grid-cols-3"
       >
         <div className="bg-muted/40 px-5 py-4">
-          <p className="text-xs text-muted-foreground">Processing Unit</p>
+          <p className="text-xs text-muted-foreground">
+            {copy.processingUnitLabel}
+          </p>
           <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
             <GraphicsCardIcon
               className="size-4 text-primary"
               aria-hidden="true"
             />
-            CUDA GPU
+            {copy.processingUnitValue}
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <CpuIcon className="size-3.5" aria-hidden="true" />
-            Falls back to CPU automatically
+            {copy.processingUnitFallback}
           </p>
         </div>
         <div className="bg-muted/40 px-5 py-4">
-          <p className="text-xs text-muted-foreground">Languages</p>
+          <p className="text-xs text-muted-foreground">{copy.languagesLabel}</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
             <GlobeIcon className="size-4 text-primary" aria-hidden="true" />
-            100 languages
+            {copy.languagesValue}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            English, Indonesian, Spanish, Japanese, Arabic &amp; more
+            {copy.languagesDetail}
           </p>
         </div>
         <div className="bg-muted/40 px-5 py-4">
-          <p className="text-xs text-muted-foreground">
-            Audio sent to the cloud
-          </p>
+          <p className="text-xs text-muted-foreground">{copy.privacyLabel}</p>
           <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
             <WifiSlashIcon className="size-4 text-primary" aria-hidden="true" />
-            None, ever
+            {copy.privacyValue}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Models load from your local cache
+            {copy.privacyDetail}
           </p>
         </div>
       </motion.div>

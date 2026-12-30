@@ -10,6 +10,7 @@ interface SliderRowProps {
   control: NumericControl
   value: number
   splits: number
+  formatSplits?: (splits: number) => string
   onChange: (value: number) => void
 }
 
@@ -17,6 +18,7 @@ export function SliderRow({
   control,
   value,
   splits,
+  formatSplits = formatSplitCount,
   onChange,
 }: SliderRowProps) {
   const inputId = useId()
@@ -48,7 +50,7 @@ export function SliderRow({
       />
       <div className="mt-1 flex justify-between gap-3 text-xs text-muted-foreground">
         <code className="font-mono">{control.param}</code>
-        <span className="tabular-nums">{formatSplitCount(splits)}</span>
+        <span className="tabular-nums">{formatSplits(splits)}</span>
       </div>
     </div>
   )

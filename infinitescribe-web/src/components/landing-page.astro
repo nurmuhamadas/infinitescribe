@@ -1,0 +1,67 @@
+---
+import ClosingCta from './closing-cta.astro'
+import { ExportDemo } from './export-demo/export-demo'
+import LandingFaq from './faq/landing-faq.astro'
+import LandingHero from './hero/landing-hero.astro'
+import LocalQuickstart from './quickstart/local-quickstart.astro'
+import { FeatureShowcase } from './showcase/feature-showcase'
+import SectionSeam from './surface/section-seam.astro'
+import { ProductWalkthrough } from './walkthrough/product-walkthrough'
+import LandingLayout from '../layouts/LandingLayout.astro'
+import { type WebLocale } from '../lib/i18n'
+import { LANDING_COPY } from '../lib/landing-copy'
+
+interface Props {
+  locale: WebLocale
+}
+
+const { locale } = Astro.props
+const copy = LANDING_COPY[locale]
+---
+
+<LandingLayout
+  locale={locale}
+  title={copy.seo.title}
+  description={copy.seo.description}
+>
+  <LandingHero locale={locale} />
+
+  <div
+    data-landing-surface="unified"
+    class="relative z-10 overflow-x-clip bg-(--surface-recessed)"
+  >
+    <div
+      aria-hidden="true"
+      data-surface-rails
+      class="border-border/60 pointer-events-none absolute inset-y-0 left-1/2 z-0 hidden w-full max-w-6xl -translate-x-1/2 border-x xl:block"
+    ></div>
+
+    <div class="relative z-10">
+      <SectionSeam />
+
+      <ProductWalkthrough locale={locale} client:visible />
+
+      <SectionSeam />
+
+      <FeatureShowcase locale={locale} client:visible />
+
+      <SectionSeam />
+
+      <ExportDemo locale={locale} client:visible />
+
+      <SectionSeam />
+
+      <LocalQuickstart locale={locale} />
+
+      <SectionSeam />
+
+      <LandingFaq locale={locale} />
+
+      <SectionSeam />
+
+      <ClosingCta locale={locale} />
+
+      <SectionSeam edge="bottom" />
+    </div>
+  </div>
+</LandingLayout>
