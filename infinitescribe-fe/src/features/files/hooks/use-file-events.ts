@@ -29,6 +29,8 @@ function isFileStatusEvent(value: unknown): value is FileStatusEvent {
   const candidate = value as Record<string, unknown>
   const status = candidate['status']
   const errorMessage = candidate['error_message']
+  const errorCode = candidate['error_code']
+  const errorParams = candidate['error_params']
   return (
     typeof candidate['file_id'] === 'string' &&
     typeof candidate['project_id'] === 'string' &&
@@ -37,7 +39,13 @@ function isFileStatusEvent(value: unknown): value is FileStatusEvent {
     typeof candidate['progress_percent'] === 'number' &&
     (errorMessage === null ||
       errorMessage === undefined ||
-      typeof errorMessage === 'string')
+      typeof errorMessage === 'string') &&
+    (errorCode === null ||
+      errorCode === undefined ||
+      typeof errorCode === 'string') &&
+    (errorParams === null ||
+      errorParams === undefined ||
+      (typeof errorParams === 'object' && !Array.isArray(errorParams)))
   )
 }
 
@@ -80,6 +88,8 @@ export function useFileEvents(projectId: string): void {
           status: parsed.status,
           progress_percent: parsed.progress_percent,
           error_message: parsed.error_message ?? null,
+          error_code: parsed.error_code ?? null,
+          error_params: parsed.error_params ?? null,
         }),
       )
 
@@ -97,6 +107,8 @@ export function useFileEvents(projectId: string): void {
             status: parsed.status,
             progress_percent: parsed.progress_percent,
             error_message: parsed.error_message ?? null,
+            error_code: parsed.error_code ?? null,
+            error_params: parsed.error_params ?? null,
           }),
         )
       }

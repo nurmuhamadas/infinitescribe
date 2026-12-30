@@ -2,6 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type VoiceRecordingStatus = 'idle' | 'requesting' | 'recording'
 
+export type VoiceRecordingErrorKey =
+  | 'files.recording.permissionDenied'
+  | 'files.recording.noMicrophone'
+  | 'files.recording.startFailed'
+  | 'files.recording.unsupportedBrowser'
+  | 'files.recording.errorDuringRecording'
+  | 'files.recording.emptyCapture'
+
 const PREFERRED_MIME_TYPES = [
   'audio/webm;codecs=opus',
   'audio/webm',
@@ -46,22 +54,22 @@ const getPreferredMimeType = (): string | undefined => {
   )
 }
 
-const mapRecordingError = (error: unknown): string => {
+const mapRecordingError = (error: unknown): VoiceRecordingErrorKey => {
   if (error instanceof DOMException || error instanceof Error) {
     if (
       error.name === 'NotAllowedError' ||
       error.name === 'PermissionDeniedError'
     ) {
-      return 'Microphone access was denied. Allow microphone permission in your browser settings, or upload an audio or video file instead.'
+      return 'files.recording.permissionDenied'
     }
     if (
       error.name === 'NotFoundError' ||
       error.name === 'DevicesNotFoundError'
     ) {
-      return 'No microphone was found. Connect a microphone, or upload an audio or video file instead.'
+      return 'files.recording.noMicrophone'
     }
   }
-  return 'Could not start voice recording. Please try again or upload an audio or video file instead.'
+  return 'files.recording.startFailed'
 }
 
 export interface UseVoiceRecorderOptions {
@@ -72,7 +80,7 @@ export interface VoiceRecorderState {
   status: VoiceRecordingStatus
   elapsedSeconds: number
   previewUrl: string | null
-  error: string | null
+  error: VoiceRecordingErrorKey | null
   startRecording: () => Promise<void>
   stopRecording: () => void
   clearRecording: () => void
@@ -85,7 +93,7 @@ export function useVoiceRecorder({
   const [status, setStatus] = useState<VoiceRecordingStatus>('idle')
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<VoiceRecordingErrorKey | null>(null)
 
   const onCompleteRef = useRef(onRecordingComplete)
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -175,9 +183,7 @@ export function useVoiceRecorder({
       typeof mediaDevices?.getUserMedia !== 'function' ||
       typeof MediaRecorder === 'undefined'
     ) {
-      setError(
-        'Voice recording is not supported in this browser. You can still upload an audio or video file below.',
-      )
+      setError('files.recording.unsupportedBrowser')
       return
     }
 
@@ -225,9 +231,7 @@ export function useVoiceRecorder({
 
       recorder.onerror = () => {
         cleanupRecorder()
-        setError(
-          'An error occurred while recording audio. Please try again or upload an audio or video file instead.',
-        )
+        setError('files.recording.errorDuringRecording')
       }
 
       recorder.onstop = () => {
@@ -244,7 +248,7 @@ export function useVoiceRecorder({
             : (preferredMimeType ?? 'audio/webm')
         const blob = new Blob(chunks, { type: mimeType })
         if (blob.size === 0) {
-          setError('No audio was captured. Please try recording again.')
+          setError('files.recording.emptyCapture')
           return
         }
 

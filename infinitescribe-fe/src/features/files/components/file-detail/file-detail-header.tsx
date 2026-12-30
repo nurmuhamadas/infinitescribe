@@ -9,6 +9,7 @@ import {
   TrashIcon,
   TranslateIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import {
   ActionsMenu,
@@ -42,11 +43,12 @@ export function FileDetailHeader({
   onRename,
   onDelete,
 }: FileDetailHeaderProps) {
+  const { t } = useTranslation()
   const menuItems: ActionMenuItem[] = [
     ...(file.status === 'failed'
       ? [
           {
-            label: 'Retry',
+            label: t('common.retry'),
             icon: <ArrowClockwiseIcon aria-hidden="true" />,
             disabled: isRetrying,
             onSelect: onRetry,
@@ -56,24 +58,24 @@ export function FileDetailHeader({
     ...(file.status === 'completed' && onExport !== undefined
       ? [
           {
-            label: 'Export Transcript',
+            label: t('files.actions.exportTranscript'),
             icon: <ExportIcon aria-hidden="true" />,
             onSelect: onExport,
           } satisfies ActionMenuItem,
         ]
       : []),
     {
-      label: 'Download File',
+      label: t('files.actions.download'),
       icon: <DownloadSimpleIcon aria-hidden="true" />,
       onSelect: onDownload,
     },
     {
-      label: 'Rename File',
+      label: t('files.actions.rename'),
       icon: <PencilSimpleIcon aria-hidden="true" />,
       onSelect: onRename,
     },
     {
-      label: 'Delete File',
+      label: t('files.actions.delete'),
       icon: <TrashIcon aria-hidden="true" />,
       variant: 'destructive',
       onSelect: onDelete,
@@ -89,7 +91,7 @@ export function FileDetailHeader({
           </h1>
           <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
             <div className="inline-flex items-center gap-1.5">
-              <dt className="sr-only">Status</dt>
+              <dt className="sr-only">{t('files.columns.status')}</dt>
               <dd>
                 <FileStatusBadge status={file.status} />
               </dd>
@@ -97,7 +99,7 @@ export function FileDetailHeader({
 
             <div className="inline-flex items-center gap-1.5">
               <CalendarBlankIcon className="size-3.5" aria-hidden="true" />
-              <dt className="sr-only">Uploaded at</dt>
+              <dt className="sr-only">{t('files.columns.uploadedAt')}</dt>
               <dd className="tabular-nums">
                 {formatUploadedAt(file.created_at)}
               </dd>
@@ -105,7 +107,7 @@ export function FileDetailHeader({
 
             <div className="inline-flex items-center gap-1.5">
               <ClockIcon className="size-3.5" aria-hidden="true" />
-              <dt className="sr-only">Duration</dt>
+              <dt className="sr-only">{t('files.columns.duration')}</dt>
               <dd className="font-mono tabular-nums">
                 {formatDuration(file.duration_seconds)}
               </dd>
@@ -113,13 +115,13 @@ export function FileDetailHeader({
 
             <div className="inline-flex items-center gap-1.5">
               <TranslateIcon className="size-3.5" aria-hidden="true" />
-              <dt className="sr-only">Language</dt>
+              <dt className="sr-only">{t('files.columns.language')}</dt>
               <dd>{getLanguageLabel(file.language)}</dd>
             </div>
 
             <div className="inline-flex items-center gap-1.5">
               <CpuIcon className="size-3.5" aria-hidden="true" />
-              <dt className="sr-only">Model</dt>
+              <dt className="sr-only">{t('files.columns.model')}</dt>
               <dd>
                 <span className="inline-flex items-center rounded-md border border-border/80 bg-muted/40 px-1.5 py-0.5 font-mono text-foreground">
                   {file.model_name}
@@ -130,7 +132,7 @@ export function FileDetailHeader({
         </div>
 
         <ActionsMenu
-          ariaLabel={`Actions for ${file.name}`}
+          ariaLabel={t('common.actionsFor', { name: file.name })}
           triggerVariant="outline"
           items={menuItems}
         />

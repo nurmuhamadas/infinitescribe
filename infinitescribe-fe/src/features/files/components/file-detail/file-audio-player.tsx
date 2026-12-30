@@ -2,10 +2,12 @@ import {
   type Ref,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from 'react'
 import { PauseIcon, PlayIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import {
   SelectInput,
@@ -13,18 +15,19 @@ import {
 } from '@/components/common/select-input'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
+import { getActiveLocale, INTL_LOCALE_MAP } from '@/lib/i18n'
 
 import { formatTimestamp } from '../../utils/file-format'
 
 type PlaybackSpeed = '0.5' | '0.75' | '1' | '1.25' | '1.5' | '2'
 
-const PLAYBACK_SPEED_OPTIONS: readonly SelectOption<PlaybackSpeed>[] = [
-  { value: '0.5', label: '0.5×' },
-  { value: '0.75', label: '0.75×' },
-  { value: '1', label: '1×' },
-  { value: '1.25', label: '1.25×' },
-  { value: '1.5', label: '1.5×' },
-  { value: '2', label: '2×' },
+const PLAYBACK_SPEEDS: readonly PlaybackSpeed[] = [
+  '0.5',
+  '0.75',
+  '1',
+  '1.25',
+  '1.5',
+  '2',
 ]
 
 export interface FileAudioPlayerHandle {
@@ -46,11 +49,21 @@ export function FileAudioPlayer({
   durationSeconds,
   onTimeChange,
 }: FileAudioPlayerProps) {
+  const { t } = useTranslation()
+  const activeLocale = getActiveLocale()
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [mediaDuration, setMediaDuration] = useState<number | null>(null)
   const [playbackSpeed, setPlaybackSpeed] = useState<PlaybackSpeed>('1')
+
+  const playbackSpeedOptions = useMemo<SelectOption<PlaybackSpeed>[]>(() => {
+    const formatter = new Intl.NumberFormat(INTL_LOCALE_MAP[activeLocale])
+    return PLAYBACK_SPEEDS.map((speed) => ({
+      value: speed,
+      label: `${formatter.format(Number(speed))}×`,
+    }))
+  }, [activeLocale])
 
   const effectiveDuration =
     mediaDuration !== null &&
@@ -135,7 +148,7 @@ export function FileAudioPlayer({
 
   return (
     <aside
-      aria-label={`Audio player for ${fileName}`}
+      aria-label={t('files.detail.playerAriaLabel', { name: fileName })}
       className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur-md"
     >
       <audio
@@ -161,7 +174,9 @@ export function FileAudioPlayer({
           type="button"
           size="icon"
           variant="default"
-          aria-label={isPlaying ? 'Pause' : 'Play'}
+          aria-label={
+            isPlaying ? t('files.detail.pause') : t('files.detail.play')
+          }
           onClick={handleTogglePlay}
           className="shrink-0"
         >
@@ -190,8 +205,11 @@ export function FileAudioPlayer({
               effectiveDuration > 0 ? effectiveDuration : 1,
             ),
           ]}
-          aria-label="Audio timeline"
-          aria-valuetext={`${formatTimestamp(currentTime)} of ${formatTimestamp(effectiveDuration)}`}
+          aria-label={t('files.detail.timelineAriaLabel')}
+          aria-valuetext={t('files.detail.timelineValueText', {
+            current: formatTimestamp(currentTime),
+            total: formatTimestamp(effectiveDuration),
+          })}
           disabled={effectiveDuration <= 0}
           onValueChange={(nextValue) => {
             const nextTime =
@@ -211,10 +229,10 @@ export function FileAudioPlayer({
         </span>
 
         <SelectInput
-          ariaLabel="Playback speed"
+          ariaLabel={t('files.detail.playbackSpeedAriaLabel')}
           size="sm"
           value={playbackSpeed}
-          options={PLAYBACK_SPEED_OPTIONS}
+          options={playbackSpeedOptions}
           onValueChange={(nextSpeed) => {
             setPlaybackSpeed(nextSpeed)
           }}

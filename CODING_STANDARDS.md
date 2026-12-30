@@ -109,7 +109,11 @@ missing primitives with `npx shadcn@latest add <name>`.
   (`src/views/`), child component (badges, dialogs, empty states), and
   formatter (`Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.DisplayNames`,
   label mappers) reads the active locale rather than leaving hardcoded English
-  or `'en-US'`. In components that only read or format with the active locale,
+  or `'en-US'`. Format interpolated numbers and decimals (counts, byte limits,
+  multipliers, percentages) with `Intl.NumberFormat(INTL_LOCALE_MAP[locale])`
+  and localize enum parameters (such as `status`) before passing them to
+  `t(...)`, so Indonesian copy never renders dot decimals or raw English enum
+  values. In components that only read or format with the active locale,
   use `useTranslation()` with `getActiveLocale()` / `INTL_LOCALE_MAP` (reserve
   `useLocale()` for controls that call `setLocale`), so leaf components
   re-render live without requiring `<LocaleProvider>` in unit tests.

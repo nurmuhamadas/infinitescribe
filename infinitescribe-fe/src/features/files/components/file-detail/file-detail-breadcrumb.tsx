@@ -1,4 +1,5 @@
 import { CaretRightIcon, FolderSimpleIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 export interface FileDetailBreadcrumbItem {
@@ -20,16 +21,17 @@ export function FileDetailBreadcrumb({
   folderAncestors = [],
   fileName,
 }: FileDetailBreadcrumbProps) {
+  const { t } = useTranslation()
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={t('files.detail.breadcrumbAriaLabel')}
       className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
     >
       <Link
         to="/projects"
         className="rounded-sm px-1 py-0.5 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
       >
-        Projects
+        {t('nav.projects')}
       </Link>
 
       <CaretRightIcon
@@ -41,7 +43,9 @@ export function FileDetailBreadcrumb({
         to={`/projects/${projectId}`}
         className="inline-flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
       >
-        <span className="truncate">{projectName ?? 'Project'}</span>
+        <span className="truncate">
+          {projectName ?? t('files.detail.projectFallback')}
+        </span>
       </Link>
 
       {folderAncestors.map((folder) => (

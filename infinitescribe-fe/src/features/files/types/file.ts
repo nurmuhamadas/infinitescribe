@@ -29,6 +29,8 @@ export interface ProjectFile {
   status: FileStatus
   progress_percent: number
   error_message: string | null
+  error_code?: string | null
+  error_params?: Record<string, unknown> | null
   created_at: string
   updated_at: string
 }
@@ -75,6 +77,8 @@ export interface FileStatusEvent {
   status: FileStatus
   progress_percent: number
   error_message: string | null
+  error_code?: string | null
+  error_params?: Record<string, unknown> | null
 }
 
 export interface TranscriptSegment {

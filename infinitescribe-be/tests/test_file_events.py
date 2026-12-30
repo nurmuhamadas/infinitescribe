@@ -247,6 +247,8 @@ async def test_sse_streams_status_and_progress_transitions_scoped_to_project(
         assert ("processing", 40) in transitions
         assert transitions[-1] == ("completed", 100)
         assert received[-1]["error_message"] is None
+        assert received[-1]["error_code"] is None
+        assert received[-1]["error_params"] is None
 
 
 async def test_sse_streams_failed_with_error_message_and_retry_recovery(
@@ -312,6 +314,7 @@ async def test_sse_streams_failed_with_error_message_and_retry_recovery(
 
         assert failed_events[-1]["file_id"] == file_id
         assert failed_events[-1]["status"] == "failed"
+        assert failed_events[-1]["error_code"] == "TRANSCRIPTION_INVALID_MEDIA"
         error_message = failed_events[-1]["error_message"]
         assert isinstance(error_message, str)
         assert "corrupted" in error_message.lower()
@@ -325,6 +328,8 @@ async def test_sse_streams_failed_with_error_message_and_retry_recovery(
         assert retry_events[0]["status"] == "queued"
         assert retry_events[0]["progress_percent"] == 0
         assert retry_events[0]["error_message"] is None
+        assert retry_events[0]["error_code"] is None
         assert retry_events[-1]["status"] == "completed"
         assert retry_events[-1]["progress_percent"] == 100
         assert retry_events[-1]["error_message"] is None
+        assert retry_events[-1]["error_code"] is None

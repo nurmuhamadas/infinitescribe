@@ -4,9 +4,14 @@ import {
   INTL_LOCALE_MAP,
   type AppLocale,
 } from '@/lib/i18n'
+import { resolveApiErrorMessage } from '@/utils/api-error'
 
-import type { FileStatus } from '../types/file'
-import { FILE_LANGUAGE_BY_CODE, type FileLanguage } from '../types/languages'
+import type { FileStatus, ProjectFile } from '../types/file'
+import {
+  FILE_LANGUAGE_BY_CODE,
+  getLocalizedLanguageName,
+  type FileLanguage,
+} from '../types/languages'
 
 const STATUS_KEYS: Record<
   FileStatus,
@@ -75,20 +80,49 @@ export function formatUploadedAt(
   return getUploadedAtFormatter(locale).format(parsed)
 }
 
-export function formatFileSize(bytes: number): string {
+export function formatFileSize(
+  bytes: number,
+  locale: AppLocale = getActiveLocale(),
+): string {
+  const intlLocale = INTL_LOCALE_MAP[locale]
   if (bytes < 1024) {
-    return `${String(bytes)} B`
+    return `${new Intl.NumberFormat(intlLocale).format(bytes)} B`
   }
+  const decimalFormatter = new Intl.NumberFormat(intlLocale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
   const kb = bytes / 1024
   if (kb < 1024) {
-    return `${kb.toFixed(1)} KB`
+    return `${decimalFormatter.format(kb)} KB`
   }
   const mb = kb / 1024
-  return `${mb.toFixed(1)} MB`
+  if (mb < 1024) {
+    return `${decimalFormatter.format(mb)} MB`
+  }
+  const gb = mb / 1024
+  return `${decimalFormatter.format(gb)} GB`
 }
 
-export function getLanguageLabel(language: FileLanguage): string {
-  return FILE_LANGUAGE_BY_CODE.get(language)?.name ?? language
+export function getLanguageLabel(
+  language: FileLanguage,
+  locale: AppLocale = getActiveLocale(),
+): string {
+  const entry = FILE_LANGUAGE_BY_CODE.get(language)
+  if (entry === undefined) {
+    return language
+  }
+  return getLocalizedLanguageName(entry, locale)
+}
+
+export function resolveFileErrorMessage(
+  file: Pick<ProjectFile, 'error_message' | 'error_code' | 'error_params'>,
+): string | null {
+  return resolveApiErrorMessage({
+    error_code: file.error_code,
+    error_params: file.error_params,
+    detail: file.error_message,
+  })
 }
 
 export function getStatusLabel(

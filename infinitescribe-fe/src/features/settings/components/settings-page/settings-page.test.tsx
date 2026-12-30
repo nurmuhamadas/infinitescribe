@@ -147,9 +147,7 @@ describe('SettingsPage', () => {
     expect(mediumRow).not.toBeNull()
     expect(within(baseRow as HTMLElement).getByText('Installed')).toBeVisible()
     expect(within(mediumRow as HTMLElement).getByText('Missing')).toBeVisible()
-    expect(
-      within(mediumRow as HTMLElement).getByText(/~1457\.2 MB/),
-    ).toBeVisible()
+    expect(within(mediumRow as HTMLElement).getByText(/~1\.4 GB/)).toBeVisible()
   })
 
   it('refetches capabilities when Refresh is clicked so newly installed models appear', async () => {

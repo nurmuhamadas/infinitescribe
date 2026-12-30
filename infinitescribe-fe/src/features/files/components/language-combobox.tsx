@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { cn } from 'cn'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -13,15 +14,16 @@ import {
   ComboboxSeparator,
   ComboboxTrigger,
 } from '@/components/ui/combobox'
+import { getActiveLocale, type AppLocale } from '@/lib/i18n'
 
 import type { TranscriptionModel } from '../types/file'
 import {
   FILE_LANGUAGE_BY_CODE,
-  FILE_LANGUAGES,
   formatLanguageOptionLabel,
   getLanguageModelHint,
+  getMostUsedFileLanguages,
+  getSortedFileLanguages,
   isLanguageCompatibleWithModel,
-  MOST_USED_FILE_LANGUAGES,
   type FileLanguage,
   type FileLanguageOption,
 } from '../types/languages'
@@ -60,18 +62,20 @@ const matchesLanguageQuery = (
   )
 }
 
-const isFileLanguage = (value: string): value is FileLanguage =>
-  FILE_LANGUAGE_BY_CODE.has(value as FileLanguage)
+const isFileLanguage = (candidate: string): candidate is FileLanguage =>
+  FILE_LANGUAGE_BY_CODE.has(candidate as FileLanguage)
 
 function LanguageOptionItem({
   option,
   selectedModel,
+  locale,
 }: {
   option: FileLanguageOption
   selectedModel: TranscriptionModel | 'auto' | null
+  locale: AppLocale
 }) {
   const isCompatible = isLanguageCompatibleWithModel(option.code, selectedModel)
-  const modelHint = !isCompatible ? getLanguageModelHint(option) : null
+  const modelHint = !isCompatible ? getLanguageModelHint(option, locale) : null
 
   return (
     <ComboboxItem value={option.code} disabled={!isCompatible}>
@@ -97,11 +101,26 @@ export function LanguageCombobox({
   disabled = false,
   triggerClassName,
 }: LanguageComboboxProps) {
+  const { t } = useTranslation()
+  const activeLocale = getActiveLocale()
   const [query, setQuery] = useState('')
   const normalizedQuery = query.trim().toLowerCase()
   const isSearching = normalizedQuery.length > 0
 
-  const selectedOption = FILE_LANGUAGE_BY_CODE.get(value)
+  const allLanguages = useMemo(
+    () => getSortedFileLanguages(activeLocale),
+    [activeLocale],
+  )
+  const mostUsedLanguages = useMemo(
+    () => getMostUsedFileLanguages(activeLocale),
+    [activeLocale],
+  )
+  const localizedByCode = useMemo(
+    () => new Map(allLanguages.map((entry) => [entry.code, entry])),
+    [allLanguages],
+  )
+
+  const selectedOption = localizedByCode.get(value)
   const triggerLabel =
     selectedOption !== undefined
       ? formatLanguageOptionLabel(selectedOption)
@@ -110,11 +129,11 @@ export function LanguageCombobox({
   const filteredLanguages = useMemo(
     () =>
       isSearching
-        ? FILE_LANGUAGES.filter((option) =>
+        ? allLanguages.filter((option) =>
             matchesLanguageQuery(option, normalizedQuery),
           )
-        : FILE_LANGUAGES,
-    [isSearching, normalizedQuery],
+        : allLanguages,
+    [allLanguages, isSearching, normalizedQuery],
   )
 
   return (
@@ -124,7 +143,7 @@ export function LanguageCombobox({
       filter={null}
       disabled={disabled}
       itemToStringLabel={(code) => {
-        const option = FILE_LANGUAGE_BY_CODE.get(code)
+        const option = localizedByCode.get(code)
         return option !== undefined ? formatLanguageOptionLabel(option) : code
       }}
       onInputValueChange={(nextInputValue, eventDetails) => {
@@ -170,8 +189,8 @@ export function LanguageCombobox({
       <ComboboxContent className="w-(--anchor-width) min-w-64">
         <ComboboxInput
           showTrigger={false}
-          placeholder="Search language or code…"
-          aria-label="Search languages"
+          placeholder={t('files.language.searchPlaceholder')}
+          aria-label={t('files.language.searchAriaLabel')}
         />
         <ComboboxList>
           {isSearching ? (
@@ -181,33 +200,38 @@ export function LanguageCombobox({
                   key={option.code}
                   option={option}
                   selectedModel={selectedModel}
+                  locale={activeLocale}
                 />
               ))
             ) : (
               <div className="py-4 text-center text-sm text-muted-foreground">
-                No languages found.
+                {t('files.language.empty')}
               </div>
             )
           ) : (
             <>
               <ComboboxGroup>
-                <ComboboxLabel>Most used</ComboboxLabel>
-                {MOST_USED_FILE_LANGUAGES.map((option) => (
+                <ComboboxLabel>{t('files.language.mostUsed')}</ComboboxLabel>
+                {mostUsedLanguages.map((option) => (
                   <LanguageOptionItem
                     key={`most-used-${option.code}`}
                     option={option}
                     selectedModel={selectedModel}
+                    locale={activeLocale}
                   />
                 ))}
               </ComboboxGroup>
               <ComboboxSeparator />
               <ComboboxGroup>
-                <ComboboxLabel>All languages</ComboboxLabel>
-                {FILE_LANGUAGES.map((option) => (
+                <ComboboxLabel>
+                  {t('files.language.allLanguages')}
+                </ComboboxLabel>
+                {allLanguages.map((option) => (
                   <LanguageOptionItem
                     key={`all-${option.code}`}
                     option={option}
                     selectedModel={selectedModel}
+                    locale={activeLocale}
                   />
                 ))}
               </ComboboxGroup>

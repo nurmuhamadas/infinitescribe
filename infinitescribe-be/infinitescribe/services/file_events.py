@@ -18,6 +18,8 @@ def build_file_status_event(file_record: File) -> FileStatusEvent:
         status=FileStatus(file_record.status),
         progress_percent=file_record.progress_percent,
         error_message=file_record.error_message,
+        error_code=file_record.error_code,
+        error_params=file_record.error_params,
     )
 
 

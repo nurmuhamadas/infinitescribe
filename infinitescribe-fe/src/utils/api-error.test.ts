@@ -24,6 +24,35 @@ describe('api error localization', () => {
     )
   })
 
+  it('formats numeric error_params and localizes status params per active locale', async () => {
+    const sizeBody = {
+      detail: 'File exceeds the maximum allowed size of 1048576 bytes',
+      error_code: 'FILE_TOO_LARGE',
+      error_params: { max_size_bytes: 1048576 },
+    }
+    const statusBody = {
+      detail: 'Only failed files can be retried (current status: completed)',
+      error_code: 'FILE_NOT_FAILED',
+      error_params: { status: 'completed' },
+    }
+
+    expect(resolveApiErrorMessage(sizeBody)).toBe(
+      'File exceeds the maximum allowed size of 1,048,576 bytes.',
+    )
+    expect(resolveApiErrorMessage(statusBody)).toBe(
+      'Only failed files can be retried (current status: Completed).',
+    )
+
+    await i18n.changeLanguage('id')
+
+    expect(resolveApiErrorMessage(sizeBody)).toBe(
+      'Ukuran File melebihi batas maksimum 1.048.576 byte.',
+    )
+    expect(resolveApiErrorMessage(statusBody)).toBe(
+      'Hanya File yang gagal yang bisa dicoba ulang (status saat ini: Selesai).',
+    )
+  })
+
   it('falls back to detail when error_code is unknown or missing', async () => {
     await i18n.changeLanguage('id')
 

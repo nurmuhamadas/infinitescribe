@@ -8,6 +8,7 @@ import {
   TrashIcon,
   WaveformIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
 import {
@@ -47,6 +48,7 @@ export function FileRowCells({
   onMoveFile,
   onDelete,
 }: FileRowCellsProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const fileDetailPath = `/projects/${file.project_id}/files/${file.id}`
 
@@ -98,10 +100,10 @@ export function FileRowCells({
       </TableCell>
       <TableCell className="px-4 py-3 text-right">
         <ActionsMenu
-          ariaLabel={`Actions for ${file.name}`}
+          ariaLabel={t('common.actionsFor', { name: file.name })}
           items={[
             {
-              label: 'Open File',
+              label: t('files.actions.open'),
               icon: <ArrowRightIcon aria-hidden="true" />,
               onSelect: () => {
                 void navigate(fileDetailPath)
@@ -110,7 +112,7 @@ export function FileRowCells({
             ...(file.status === 'failed' && onRetryFile !== undefined
               ? [
                   {
-                    label: 'Retry',
+                    label: t('common.retry'),
                     icon: <ArrowClockwiseIcon aria-hidden="true" />,
                     disabled: retryingFileId === file.id,
                     onSelect: () => {
@@ -122,7 +124,7 @@ export function FileRowCells({
             ...(file.status === 'completed' && onExport !== undefined
               ? [
                   {
-                    label: 'Export Transcript',
+                    label: t('files.actions.exportTranscript'),
                     icon: <ExportIcon aria-hidden="true" />,
                     onSelect: () => {
                       onExport(file)
@@ -131,14 +133,14 @@ export function FileRowCells({
                 ]
               : []),
             {
-              label: 'Download File',
+              label: t('files.actions.download'),
               icon: <DownloadSimpleIcon aria-hidden="true" />,
               onSelect: () => {
                 onDownload(file)
               },
             },
             {
-              label: 'Rename File',
+              label: t('files.actions.rename'),
               icon: <PencilSimpleIcon aria-hidden="true" />,
               onSelect: () => {
                 onRename(file)
@@ -147,7 +149,7 @@ export function FileRowCells({
             ...(onMoveFile !== undefined
               ? [
                   {
-                    label: 'Move File',
+                    label: t('files.actions.move'),
                     icon: <ArrowsLeftRightIcon aria-hidden="true" />,
                     onSelect: () => {
                       onMoveFile(file)
@@ -156,7 +158,7 @@ export function FileRowCells({
                 ]
               : []),
             {
-              label: 'Delete File',
+              label: t('files.actions.delete'),
               icon: <TrashIcon aria-hidden="true" />,
               variant: 'destructive',
               onSelect: () => {

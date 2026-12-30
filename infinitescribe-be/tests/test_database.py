@@ -107,9 +107,13 @@ async def test_lifespan_creates_directories_and_auto_migrates_when_enabled(
             tables = set(
                 await session.scalars(text("SELECT name FROM sqlite_master WHERE type='table'"))
             )
+            file_columns = {
+                row[1] for row in (await session.execute(text("PRAGMA table_info(files)"))).all()
+            }
 
-    assert revision == "0001_initial"
+    assert revision == "0002_add_file_error_code"
     assert {"projects", "folders", "files", "segments"}.issubset(tables)
+    assert {"error_code", "error_params"}.issubset(file_columns)
 
 
 def test_dotenv_file_overrides_data_storage_and_database_url(

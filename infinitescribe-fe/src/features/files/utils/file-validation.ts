@@ -1,3 +1,5 @@
+import { i18n } from '@/lib/i18n'
+
 export const SUPPORTED_MEDIA_EXTENSIONS = [
   'mp3',
   'wav',
@@ -25,11 +27,13 @@ export function validateMediaFile(file: File): string | null {
   const extension = dotIndex > 0 ? name.slice(dotIndex + 1).toLowerCase() : ''
 
   if (!SUPPORTED_EXTENSION_SET.has(extension)) {
-    return `Unsupported file format. Supported formats: ${SUPPORTED_MEDIA_EXTENSIONS.join(', ')}.`
+    return i18n.t('validation.files.unsupportedFormat', {
+      formats: SUPPORTED_MEDIA_EXTENSIONS.join(', '),
+    })
   }
 
   if (file.size > MAX_UPLOAD_SIZE_BYTES) {
-    return 'File is too large. Maximum upload size is 500 MB.'
+    return i18n.t('validation.files.tooLarge')
   }
 
   return null

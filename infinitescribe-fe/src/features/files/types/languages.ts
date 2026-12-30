@@ -1,3 +1,10 @@
+import {
+  getActiveLocale,
+  i18n,
+  INTL_LOCALE_MAP,
+  type AppLocale,
+} from '@/lib/i18n'
+
 import type { TranscriptionModel } from './file'
 
 /**
@@ -123,11 +130,15 @@ export const CANTONESE_REQUIRED_MODELS: readonly TranscriptionModel[] = [
 
 export function getLanguageModelHint(
   option: Pick<FileLanguageOption, 'requiredModels'>,
+  locale: AppLocale = getActiveLocale(),
 ): string | null {
   if (option.requiredModels === undefined) {
     return null
   }
-  return `Requires ${option.requiredModels.join(' or ')}`
+  const models = option.requiredModels.join(
+    ` ${i18n.t('common.or', { lng: locale })} `,
+  )
+  return i18n.t('files.language.requiresModels', { models, lng: locale })
 }
 
 const RAW_FILE_LANGUAGES: readonly FileLanguageOption[] = [
@@ -270,6 +281,75 @@ export const MOST_USED_FILE_LANGUAGES: readonly FileLanguageOption[] =
     return entry
   })
 
+const displayNamesCache = new Map<AppLocale, Intl.DisplayNames | null>()
+
+function getLanguageDisplayNames(locale: AppLocale): Intl.DisplayNames | null {
+  const cached = displayNamesCache.get(locale)
+  if (cached !== undefined) {
+    return cached
+  }
+  if (typeof Intl === 'undefined' || typeof Intl.DisplayNames !== 'function') {
+    displayNamesCache.set(locale, null)
+    return null
+  }
+  try {
+    const instance = new Intl.DisplayNames([INTL_LOCALE_MAP[locale]], {
+      type: 'language',
+    })
+    displayNamesCache.set(locale, instance)
+    return instance
+  } catch {
+    displayNamesCache.set(locale, null)
+    return null
+  }
+}
+
+export function getLocalizedLanguageName(
+  option: Pick<FileLanguageOption, 'code' | 'name' | 'aliases'>,
+  locale: AppLocale = getActiveLocale(),
+): string {
+  const displayNames = getLanguageDisplayNames(locale)
+  if (displayNames !== null) {
+    const candidates = [option.code, ...(option.aliases ?? [])]
+    for (const candidate of candidates) {
+      try {
+        const resolved = displayNames.of(candidate)
+        if (
+          resolved !== undefined &&
+          resolved.trim().length > 0 &&
+          resolved.toLowerCase() !== candidate.toLowerCase()
+        ) {
+          return resolved
+        }
+      } catch {
+        // Try next alias or fall back to the English catalog name.
+      }
+    }
+  }
+  return option.name
+}
+
+export function getSortedFileLanguages(
+  locale: AppLocale = getActiveLocale(),
+): FileLanguageOption[] {
+  const collatorLocale = INTL_LOCALE_MAP[locale]
+  return [...RAW_FILE_LANGUAGES]
+    .map((entry) => ({
+      ...entry,
+      name: getLocalizedLanguageName(entry, locale),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, collatorLocale))
+}
+
+export function getMostUsedFileLanguages(
+  locale: AppLocale = getActiveLocale(),
+): FileLanguageOption[] {
+  return MOST_USED_FILE_LANGUAGES.map((entry) => ({
+    ...entry,
+    name: getLocalizedLanguageName(entry, locale),
+  }))
+}
+
 export function formatLanguageOptionLabel(
   option: Pick<FileLanguageOption, 'name' | 'code'>,
 ): string {
@@ -293,6 +373,7 @@ export function isLanguageCompatibleWithModel(
 export function getLanguageModelError(
   language: FileLanguage,
   model: TranscriptionModel | 'auto' | null,
+  locale: AppLocale = getActiveLocale(),
 ): string | null {
   if (isLanguageCompatibleWithModel(language, model)) {
     return null
@@ -301,5 +382,16 @@ export function getLanguageModelError(
   if (entry?.requiredModels === undefined) {
     return null
   }
-  return `${formatLanguageOptionLabel(entry)} requires ${entry.requiredModels.join(' or ')}.`
+  const localizedEntry = {
+    ...entry,
+    name: getLocalizedLanguageName(entry, locale),
+  }
+  const models = entry.requiredModels.join(
+    ` ${i18n.t('common.or', { lng: locale })} `,
+  )
+  return i18n.t('files.language.modelIncompatibleError', {
+    language: formatLanguageOptionLabel(localizedEntry),
+    models,
+    lng: locale,
+  })
 }

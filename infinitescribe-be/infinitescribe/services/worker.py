@@ -4,6 +4,7 @@ import logging
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, select, update
@@ -13,7 +14,7 @@ from infinitescribe.models.file import File
 from infinitescribe.models.segment import Segment
 from infinitescribe.schemas.file import FileLanguage, FileStatus, FileStatusEvent
 from infinitescribe.schemas.system import TranscriptionModel
-from infinitescribe.services.error_messages import sanitize_transcription_error
+from infinitescribe.services.error_messages import sanitize_transcription_error_detail
 from infinitescribe.services.file_events import FileEventBroker, build_file_status_event
 from infinitescribe.services.transcription import (
     TranscribedSegment,
@@ -24,6 +25,7 @@ from infinitescribe.services.transcription import (
 logger = logging.getLogger(__name__)
 
 INTERRUPTED_BY_RESTART_MESSAGE = "Interrupted by server restart"
+INTERRUPTED_BY_RESTART_CODE = "TRANSCRIPTION_INTERRUPTED_BY_RESTART"
 
 
 def _compute_progress_percent(end_seconds: float, duration_seconds: float) -> int:
@@ -75,6 +77,8 @@ class TranscriptionWorker:
                 .values(
                     status=FileStatus.FAILED.value,
                     error_message=INTERRUPTED_BY_RESTART_MESSAGE,
+                    error_code=INTERRUPTED_BY_RESTART_CODE,
+                    error_params=None,
                 )
             )
             queued_ids = list(
@@ -155,7 +159,14 @@ class TranscriptionWorker:
             )
         )
 
-    async def _mark_failed(self, file_id: UUID, error_message: str) -> None:
+    async def _mark_failed(
+        self,
+        file_id: UUID,
+        error_message: str,
+        *,
+        error_code: str | None = None,
+        error_params: dict[str, Any] | None = None,
+    ) -> None:
         async with self._session_factory() as session:
             file_record = await session.get(File, file_id)
             if file_record is None or file_record.status not in {
@@ -165,14 +176,16 @@ class TranscriptionWorker:
                 return
             file_record.status = FileStatus.FAILED.value
             file_record.error_message = error_message
+            file_record.error_code = error_code
+            file_record.error_params = error_params
             event = build_file_status_event(file_record)
             await session.commit()
         self._publish_event(event)
 
     async def _mark_failed_best_effort(self, file_id: UUID, exc: BaseException) -> None:
         try:
-            message = sanitize_transcription_error(exc)
-            await self._mark_failed(file_id, message)
+            sanitized = sanitize_transcription_error_detail(exc)
+            await self._mark_failed(file_id, sanitized.message, error_code=sanitized.code)
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -205,6 +218,8 @@ class TranscriptionWorker:
             file_record.status = FileStatus.COMPLETED.value
             file_record.progress_percent = 100
             file_record.error_message = None
+            file_record.error_code = None
+            file_record.error_params = None
             event = build_file_status_event(file_record)
             await session.commit()
         self._publish_event(event)
@@ -221,6 +236,8 @@ class TranscriptionWorker:
             file_record.status = FileStatus.PROCESSING.value
             file_record.progress_percent = 0
             file_record.error_message = None
+            file_record.error_code = None
+            file_record.error_params = None
             processing_event = build_file_status_event(file_record)
             event_context = _FileEventContext(
                 file_id=file_id,

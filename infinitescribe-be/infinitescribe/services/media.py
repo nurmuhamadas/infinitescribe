@@ -20,6 +20,10 @@ from infinitescribe.schemas.system import (
 class InvalidMediaError(ValueError):
     """Raised when an uploaded file is not valid audio/video media."""
 
+    def __init__(self, message: str = "", *, error_code: str = "INVALID_MEDIA_FILE") -> None:
+        super().__init__(message)
+        self.error_code = error_code
+
 
 class MediaProbe(Protocol):
     """Boundary seam for probing media duration."""
@@ -63,18 +67,20 @@ class PyAvMediaProbe:
                                 if duration is None or candidate > duration:
                                     duration = candidate
         except (av.FFmpegError, OSError, ValueError) as exc:
-            raise InvalidMediaError(_INVALID_MEDIA_MESSAGE) from exc
+            raise InvalidMediaError(
+                _INVALID_MEDIA_MESSAGE, error_code="INVALID_MEDIA_FILE"
+            ) from exc
 
         if not has_media_streams:
-            raise InvalidMediaError(_INVALID_MEDIA_MESSAGE)
+            raise InvalidMediaError(_INVALID_MEDIA_MESSAGE, error_code="INVALID_MEDIA_FILE")
 
         if duration is None:
             msg = "Could not determine media duration"
-            raise InvalidMediaError(msg)
+            raise InvalidMediaError(msg, error_code="MEDIA_DURATION_UNKNOWN")
 
         if not math.isfinite(duration) or duration <= 0:
             msg = "Media duration must be positive"
-            raise InvalidMediaError(msg)
+            raise InvalidMediaError(msg, error_code="MEDIA_DURATION_INVALID")
         return duration
 
 

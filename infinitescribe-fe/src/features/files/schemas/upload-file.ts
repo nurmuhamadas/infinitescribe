@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { i18n } from '@/lib/i18n'
+
 import { TRANSCRIPTION_MODELS, type TranscriptionModel } from '../types/file'
 import { FILE_LANGUAGE_CODES, getLanguageModelError } from '../types/languages'
 import { validateMediaFile } from '../utils/file-validation'
@@ -9,7 +11,7 @@ export const uploadFileSchema = z
     file: z
       .custom<File | null>((value) => value === null || value instanceof File)
       .refine((value): value is File => value !== null, {
-        error: 'Please select an audio or video file.',
+        error: () => i18n.t('validation.files.fileRequired'),
       })
       .superRefine((value, ctx) => {
         if (!(value instanceof File)) {
@@ -28,7 +30,7 @@ export const uploadFileSchema = z
       .enum(TRANSCRIPTION_MODELS)
       .nullable()
       .refine((value): value is TranscriptionModel => value !== null, {
-        error: 'Please select an available Transcription Model.',
+        error: () => i18n.t('validation.files.modelRequired'),
       }),
   })
   .superRefine((values, ctx) => {

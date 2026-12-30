@@ -11,6 +11,7 @@ import {
   WaveformIcon,
   XIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -41,6 +42,7 @@ export function FileDropZone({
   onFileChange,
   voiceRecording,
 }: FileDropZoneProps) {
+  const { t } = useTranslation()
   const inputId = useId()
   const errorId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -90,7 +92,7 @@ export function FileDropZone({
           htmlFor={inputId}
           className="text-sm font-medium text-foreground"
         >
-          Audio or video file
+          {t('files.upload.fileLabel')}
         </label>
         {!hasValidFile && !isRecordingActive ? (
           <Button
@@ -101,7 +103,7 @@ export function FileDropZone({
             onClick={voiceRecording.onStart}
           >
             <MicrophoneIcon data-icon="inline-start" aria-hidden="true" />
-            Record voice
+            {t('files.upload.recordVoice')}
           </Button>
         ) : null}
       </div>
@@ -159,7 +161,7 @@ export function FileDropZone({
             variant="ghost"
             size="icon-xs"
             disabled={disabled}
-            aria-label="Remove selected file"
+            aria-label={t('files.upload.removeFileAriaLabel')}
             onClick={() => {
               onFileChange(null)
             }}
@@ -206,11 +208,12 @@ export function FileDropZone({
           </span>
           <div className="flex flex-col gap-0.5">
             <p className="text-sm font-medium text-foreground">
-              Drop an audio or video file here, or click to browse
+              {t('files.upload.dropPrompt')}
             </p>
             <p className="text-xs text-muted-foreground">
-              {SUPPORTED_MEDIA_EXTENSIONS.join(', ').toUpperCase()} · up to 500
-              MB
+              {t('files.upload.supportedSummary', {
+                formats: SUPPORTED_MEDIA_EXTENSIONS.join(', ').toUpperCase(),
+              })}
             </p>
           </div>
         </div>
@@ -224,7 +227,7 @@ export function FileDropZone({
 
       {voiceRecording.error !== null ? (
         <p role="alert" className="text-xs text-destructive">
-          {voiceRecording.error}
+          {t(voiceRecording.error)}
         </p>
       ) : null}
     </div>

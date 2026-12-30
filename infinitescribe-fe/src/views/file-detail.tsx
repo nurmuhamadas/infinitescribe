@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 
 import { NotFound } from '@/components/layout'
@@ -59,6 +60,7 @@ function FileDetailRouteContent({
 }
 
 export function FileDetailView() {
+  const { t } = useTranslation()
   const { projectId, fileId } = useParams<{
     projectId: string
     fileId: string
@@ -67,8 +69,8 @@ export function FileDetailView() {
   if (projectId === undefined || fileId === undefined) {
     return (
       <NotFound
-        title="File not found"
-        description="This file doesn’t exist or may have been deleted."
+        title={t('files.detail.notFoundTitle')}
+        description={t('files.detail.notFoundDescription')}
       />
     )
   }

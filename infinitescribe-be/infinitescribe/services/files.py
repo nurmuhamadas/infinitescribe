@@ -55,39 +55,76 @@ class SegmentNotFoundError(LookupError):
 class FileNotFailedError(ValueError):
     """Raised when retrying a File whose status is not 'failed'."""
 
+    def __init__(self, message: str, *, status: str) -> None:
+        super().__init__(message)
+        self.error_code = "FILE_NOT_FAILED"
+        self.error_params = {"status": status}
+
 
 class FileNotCompletedError(ValueError):
     """Raised when exporting a Transcript for a File whose status is not 'completed'."""
+
+    error_code = "FILE_NOT_COMPLETED"
 
 
 class UnsupportedMediaFormatError(ValueError):
     """Raised when the uploaded filename is missing or has an unsupported extension."""
 
+    def __init__(
+        self,
+        message: str,
+        *,
+        error_code: str,
+        error_params: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.error_code = error_code
+        self.error_params = error_params
+
 
 class FileTooLargeError(ValueError):
     """Raised when the uploaded media exceeds the configured size limit."""
+
+    def __init__(self, message: str, *, max_size_bytes: int) -> None:
+        super().__init__(message)
+        self.error_code = "FILE_TOO_LARGE"
+        self.error_params = {"max_size_bytes": max_size_bytes}
 
 
 class ModelUnavailableError(ValueError):
     """Raised when the requested Transcription Model is not locally cached."""
 
+    def __init__(self, message: str, *, model_name: str) -> None:
+        super().__init__(message)
+        self.error_code = "MODEL_UNAVAILABLE"
+        self.error_params = {"model_name": model_name}
+
 
 class IncompatibleLanguageModelError(ValueError):
     """Raised when the requested language is not supported by the Transcription Model."""
+
+    error_code = "INCOMPATIBLE_LANGUAGE_MODEL"
 
 
 def _normalize_filename(raw_filename: str | None) -> str:
     if not raw_filename:
         msg = "A media filename is required"
-        raise UnsupportedMediaFormatError(msg)
+        raise UnsupportedMediaFormatError(msg, error_code="MEDIA_FILENAME_REQUIRED")
     basename = Path(raw_filename).name.strip()
     if not basename:
         msg = "A media filename is required"
-        raise UnsupportedMediaFormatError(msg)
+        raise UnsupportedMediaFormatError(msg, error_code="MEDIA_FILENAME_REQUIRED")
     extension = Path(basename).suffix.lower().lstrip(".")
     if extension not in SUPPORTED_MEDIA_EXTENSIONS:
-        msg = f"Unsupported media format: .{extension}" if extension else "Unsupported media format"
-        raise UnsupportedMediaFormatError(msg)
+        if extension:
+            msg = f"Unsupported media format: .{extension}"
+            raise UnsupportedMediaFormatError(
+                msg,
+                error_code="UNSUPPORTED_MEDIA_FORMAT",
+                error_params={"extension": f".{extension}"},
+            )
+        msg = "Unsupported media format"
+        raise UnsupportedMediaFormatError(msg, error_code="UNSUPPORTED_MEDIA_FORMAT_NO_EXT")
     return basename[:255]
 
 
@@ -119,7 +156,7 @@ async def _write_upload_chunks(
             total_bytes += len(chunk)
             if total_bytes > max_size_bytes:
                 msg = f"File exceeds maximum allowed size of {max_size_bytes} bytes"
-                raise FileTooLargeError(msg)
+                raise FileTooLargeError(msg, max_size_bytes=max_size_bytes)
             await asyncio.to_thread(out_file.write, chunk)
     finally:
         await asyncio.to_thread(out_file.close)
@@ -145,7 +182,7 @@ async def _stream_upload_to_path(
     if total_bytes == 0:
         await asyncio.to_thread(target_path.unlink, missing_ok=True)
         msg = "Uploaded file is empty"
-        raise InvalidMediaError(msg)
+        raise InvalidMediaError(msg, error_code="EMPTY_UPLOADED_FILE")
     return total_bytes
 
 
@@ -176,7 +213,7 @@ async def create_file(
     available_models = await asyncio.to_thread(model_inspector.available_models)
     if not available_models.get(model_name, False):
         msg = f"Transcription model '{model_name.value}' is not available locally"
-        raise ModelUnavailableError(msg)
+        raise ModelUnavailableError(msg, model_name=model_name.value)
 
     await asyncio.to_thread(storage_dir.mkdir, parents=True, exist_ok=True)
     file_id = generate_uuidv7()
@@ -401,12 +438,14 @@ async def retry_file(
 
     if file_record.status != FileStatus.FAILED.value:
         msg = f"Only failed files can be retried (current status: {file_record.status})"
-        raise FileNotFailedError(msg)
+        raise FileNotFailedError(msg, status=file_record.status)
 
     await session.execute(delete(Segment).where(Segment.file_id == file_id))
     file_record.status = FileStatus.QUEUED.value
     file_record.progress_percent = 0
     file_record.error_message = None
+    file_record.error_code = None
+    file_record.error_params = None
     await session.flush()
     await session.refresh(file_record)
     return file_record

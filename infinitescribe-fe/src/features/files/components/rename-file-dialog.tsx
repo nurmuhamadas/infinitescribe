@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
+import { i18n } from '@/lib/i18n'
+import { mapApiMutationError, resolveApiErrorMessage } from '@/utils/api-error'
 
 import { useRenameFile } from '../hooks/use-rename-file'
 import {
@@ -31,8 +33,8 @@ const getRenameErrorMessage = (error: unknown): string =>
   mapApiMutationError(
     error,
     (apiError) =>
-      extractApiDetail(apiError.body) ??
-      'Please check the file name and try again.',
+      resolveApiErrorMessage(apiError.body) ??
+      i18n.t('files.rename.errorFallback'),
   )
 
 export function RenameFileDialog({
@@ -42,6 +44,7 @@ export function RenameFileDialog({
   open,
   onOpenChange,
 }: RenameFileDialogProps) {
+  const { t } = useTranslation()
   const {
     register,
     handleSubmit,
@@ -95,22 +98,22 @@ export function RenameFileDialog({
     <FormDialog
       open={open && file !== null}
       onOpenChange={onOpenChange}
-      title="Rename File"
-      description="Enter a new display name for this file."
-      submitLabel="Save changes"
-      pendingLabel="Saving…"
+      title={t('files.rename.title')}
+      description={t('files.rename.description')}
+      submitLabel={t('files.rename.submit')}
+      pendingLabel={t('files.rename.pending')}
       isPending={isPending}
-      errorTitle="Could not rename file"
+      errorTitle={t('files.rename.errorTitle')}
       errorMessage={isError ? getRenameErrorMessage(error) : null}
       onSubmit={(event) => {
         void handleSubmit(onSubmit)(event)
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="rename-file-name">Name</Label>
+        <Label htmlFor="rename-file-name">{t('files.rename.nameLabel')}</Label>
         <Input
           id="rename-file-name"
-          placeholder="e.g. interview-ep1.mp3"
+          placeholder={t('files.rename.namePlaceholder')}
           autoComplete="off"
           autoFocus
           aria-invalid={errors.name !== undefined}
