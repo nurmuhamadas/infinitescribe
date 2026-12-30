@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { PencilSimpleIcon, PlayIcon } from '@phosphor-icons/react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { InlineAlert } from '@/components/common/inline-alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { i18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
+import { mapApiMutationError, resolveApiErrorMessage } from '@/utils/api-error'
 
 import { useUpdateSegment } from '../../hooks/use-update-segment'
 import {
@@ -31,8 +33,8 @@ const getSaveErrorMessage = (error: unknown): string =>
   mapApiMutationError(
     error,
     (apiError) =>
-      extractApiDetail(apiError.body) ??
-      'Could not save segment changes. Please try again.',
+      resolveApiErrorMessage(apiError.body) ??
+      i18n.t('files.transcript.saveErrorFallback'),
   )
 
 export function TranscriptSegmentItem({
@@ -42,6 +44,7 @@ export function TranscriptSegmentItem({
   isActive,
   onSeek,
 }: TranscriptSegmentItemProps) {
+  const { t } = useTranslation()
   const [isEditing, setIsEditing] = useState(false)
   const updateSegmentMutation = useUpdateSegment(projectId, fileId)
 
@@ -98,7 +101,9 @@ export function TranscriptSegmentItem({
         type="button"
         variant="ghost"
         size="xs"
-        aria-label={`Play segment from ${startLabel}`}
+        aria-label={t('files.transcript.playSegmentAriaLabel', {
+          start: startLabel,
+        })}
         onClick={() => {
           onSeek(segment.start_seconds)
         }}
@@ -122,7 +127,9 @@ export function TranscriptSegmentItem({
           noValidate
         >
           <Textarea
-            aria-label={`Segment text at ${startLabel}`}
+            aria-label={t('files.transcript.segmentTextAriaLabel', {
+              start: startLabel,
+            })}
             aria-invalid={textError !== undefined ? true : undefined}
             rows={2}
             disabled={updateSegmentMutation.isPending}
@@ -150,7 +157,7 @@ export function TranscriptSegmentItem({
           {updateSegmentMutation.isError ? (
             <InlineAlert
               variant="destructive"
-              title="Could not save segment"
+              title={t('files.transcript.saveErrorTitle')}
               description={getSaveErrorMessage(updateSegmentMutation.error)}
             />
           ) : null}
@@ -163,14 +170,16 @@ export function TranscriptSegmentItem({
               onClick={handleCancelEdit}
               disabled={updateSegmentMutation.isPending}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
               size="xs"
               disabled={updateSegmentMutation.isPending}
             >
-              {updateSegmentMutation.isPending ? 'Saving…' : 'Save'}
+              {updateSegmentMutation.isPending
+                ? t('common.saving')
+                : t('common.save')}
             </Button>
           </div>
         </form>
@@ -185,14 +194,16 @@ export function TranscriptSegmentItem({
                 variant="outline"
                 className="shrink-0 text-[10px] text-muted-foreground"
               >
-                Edited
+                {t('files.transcript.editedBadge')}
               </Badge>
             ) : null}
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label={`Edit segment at ${startLabel}`}
+              aria-label={t('files.transcript.editSegmentAriaLabel', {
+                start: startLabel,
+              })}
               onClick={handleStartEdit}
               className="text-muted-foreground opacity-80 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
             >

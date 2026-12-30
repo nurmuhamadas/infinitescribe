@@ -304,6 +304,8 @@ async def test_upload_rejects_unsupported_format_oversized_invalid_media_and_una
             files={"file": ("notes.txt", b"hello", "text/plain")},
         )
     assert unsupported.status_code == 422
+    assert unsupported.json()["error_code"] == "UNSUPPORTED_MEDIA_FORMAT"
+    assert unsupported.json()["error_params"] == {"extension": ".txt"}
 
     # 2. Oversized upload
     small_limit_app = _build_files_app(
@@ -322,6 +324,8 @@ async def test_upload_rejects_unsupported_format_oversized_invalid_media_and_una
             files={"file": ("big.mp3", b"0123456789abcdef", "audio/mpeg")},
         )
     assert oversized.status_code == 413
+    assert oversized.json()["error_code"] == "FILE_TOO_LARGE"
+    assert oversized.json()["error_params"] == {"max_size_bytes": 10}
 
     # 3. Invalid media rejected by media probe (must clean up written file)
     invalid_probe_app = _build_files_app(
@@ -340,6 +344,7 @@ async def test_upload_rejects_unsupported_format_oversized_invalid_media_and_una
             files={"file": ("corrupt.mp4", b"not-a-video", "video/mp4")},
         )
     assert invalid_media.status_code == 422
+    assert invalid_media.json()["error_code"] == "INVALID_MEDIA_FILE"
 
     # 4. Unavailable model
     async with AsyncClient(
@@ -351,6 +356,8 @@ async def test_upload_rejects_unsupported_format_oversized_invalid_media_and_una
             files={"file": ("audio.flac", b"flac-bytes", "audio/flac")},
         )
     assert unavailable_model.status_code == 422
+    assert unavailable_model.json()["error_code"] == "MODEL_UNAVAILABLE"
+    assert unavailable_model.json()["error_params"] == {"model_name": "large-v3"}
 
     # Verify no stray files remain on disk
     assert not storage_dir.exists() or list(storage_dir.iterdir()) == []
@@ -388,9 +395,13 @@ async def test_upload_and_list_return_404_for_missing_project_or_foreign_folder(
         )
 
     assert missing_proj_get.status_code == 404
+    assert missing_proj_get.json()["error_code"] == "PROJECT_NOT_FOUND"
     assert missing_proj_post.status_code == 404
+    assert missing_proj_post.json()["error_code"] == "PROJECT_NOT_FOUND"
     assert foreign_folder_get.status_code == 404
+    assert foreign_folder_get.json()["error_code"] == "FOLDER_NOT_FOUND"
     assert foreign_folder_post.status_code == 404
+    assert foreign_folder_post.json()["error_code"] == "FOLDER_NOT_FOUND"
 
 
 async def test_project_list_and_detail_return_real_file_count_across_root_and_nested_folders(

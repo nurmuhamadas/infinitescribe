@@ -4,17 +4,21 @@ import {
   StopIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 
 import { formatDuration, formatFileSize } from '../../utils/file-format'
-import type { VoiceRecordingStatus } from './use-voice-recorder'
+import type {
+  VoiceRecordingErrorKey,
+  VoiceRecordingStatus,
+} from './use-voice-recorder'
 
 export interface VoiceRecordingControls {
   status: VoiceRecordingStatus
   elapsedSeconds: number
   previewUrl: string | null
-  error: string | null
+  error: VoiceRecordingErrorKey | null
   onStart: () => void
   onStop: () => void
   onDiscard: () => void
@@ -33,6 +37,7 @@ export function ActiveVoiceRecordingCard({
   disabled,
   onStop,
 }: ActiveVoiceRecordingCardProps) {
+  const { t } = useTranslation()
   return (
     <div
       role="status"
@@ -45,7 +50,9 @@ export function ActiveVoiceRecordingCard({
             <span className="relative inline-flex size-2.5 rounded-full bg-destructive" />
           </span>
           <span className="text-sm font-medium text-foreground">
-            {status === 'requesting' ? 'Requesting microphone…' : 'Recording…'}
+            {status === 'requesting'
+              ? t('files.recording.requesting')
+              : t('files.recording.recording')}
           </span>
         </div>
         <span className="font-mono text-sm font-medium text-foreground tabular-nums">
@@ -62,7 +69,7 @@ export function ActiveVoiceRecordingCard({
           onClick={onStop}
         >
           <StopIcon data-icon="inline-start" aria-hidden="true" />
-          Stop recording
+          {t('files.recording.stop')}
         </Button>
       </div>
     </div>
@@ -84,6 +91,7 @@ export function RecordedAudioCard({
   onRerecord,
   onDiscard,
 }: RecordedAudioCardProps) {
+  const { t } = useTranslation()
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -110,7 +118,7 @@ export function RecordedAudioCard({
         <audio
           controls
           src={previewUrl}
-          aria-label="Recorded audio preview"
+          aria-label={t('files.recording.previewAriaLabel')}
           className="h-9 w-full"
         />
         <div className="flex items-center justify-end gap-2">
@@ -122,7 +130,7 @@ export function RecordedAudioCard({
             onClick={onRerecord}
           >
             <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
-            Re-record
+            {t('files.recording.rerecord')}
           </Button>
           <Button
             type="button"
@@ -132,7 +140,7 @@ export function RecordedAudioCard({
             onClick={onDiscard}
           >
             <TrashIcon data-icon="inline-start" aria-hidden="true" />
-            Discard
+            {t('files.recording.discard')}
           </Button>
         </div>
       </div>

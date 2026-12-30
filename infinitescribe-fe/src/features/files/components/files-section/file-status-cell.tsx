@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next'
+
 import { Progress } from '@/components/ui/progress'
 
 import type { ProjectFile } from '../../types/file'
-import { clampProgress } from '../../utils/file-format'
+import { clampProgress, resolveFileErrorMessage } from '../../utils/file-format'
 import { FileStatusBadge } from '../file-status-badge'
 
 export interface FileStatusCellProps {
@@ -9,6 +11,7 @@ export interface FileStatusCellProps {
 }
 
 export function FileStatusCell({ file }: FileStatusCellProps) {
+  const { t } = useTranslation()
   const statusBadge = <FileStatusBadge status={file.status} />
 
   if (file.status === 'processing') {
@@ -23,7 +26,7 @@ export function FileStatusCell({ file }: FileStatusCellProps) {
         </div>
         <Progress
           value={progress}
-          aria-label={`Transcription progress for ${file.name}`}
+          aria-label={t('files.progressAriaLabel', { name: file.name })}
           className="w-28"
         />
       </div>
@@ -31,15 +34,16 @@ export function FileStatusCell({ file }: FileStatusCellProps) {
   }
 
   if (file.status === 'failed') {
+    const errorMessage = resolveFileErrorMessage(file)
     return (
       <div className="flex flex-col gap-1">
         {statusBadge}
-        {file.error_message ? (
+        {errorMessage !== null ? (
           <span
             className="max-w-56 truncate text-xs text-destructive"
-            title={file.error_message}
+            title={errorMessage}
           >
-            {file.error_message}
+            {errorMessage}
           </span>
         ) : null}
       </div>

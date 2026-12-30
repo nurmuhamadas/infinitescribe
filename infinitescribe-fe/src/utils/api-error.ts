@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/http-client'
-import { i18n } from '@/lib/i18n'
+import { getActiveLocale, i18n, INTL_LOCALE_MAP } from '@/lib/i18n'
 
 export function extractApiDetail(body: unknown): string | null {
   if (
@@ -42,12 +42,46 @@ function extractApiErrorCode(body: unknown): {
   }
 }
 
+function localizeErrorParams(
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const locale = getActiveLocale()
+  const numberFormatter = new Intl.NumberFormat(INTL_LOCALE_MAP[locale])
+  const localized: Record<string, unknown> = { ...params }
+
+  for (const [key, value] of Object.entries(localized)) {
+    if (
+      key !== 'count' &&
+      typeof value === 'number' &&
+      Number.isFinite(value)
+    ) {
+      localized[key] = numberFormatter.format(value)
+    }
+  }
+
+  if (typeof localized['status'] === 'string') {
+    const rawStatus = localized['status']
+    const statusKey = `files.status.${rawStatus}`
+    if (i18n.exists(statusKey)) {
+      localized['status'] = i18n.t(statusKey, {
+        lng: locale,
+        defaultValue: rawStatus,
+      })
+    }
+  }
+
+  return localized
+}
+
 export function resolveApiErrorMessage(body: unknown): string | null {
   const parsed = extractApiErrorCode(body)
   if (parsed !== null) {
     const key = `errors.codes.${parsed.code}`
     if (i18n.exists(key)) {
-      const translated = i18n.t(key, { ...parsed.params, defaultValue: '' })
+      const translated = i18n.t(key, {
+        ...localizeErrorParams(parsed.params),
+        defaultValue: '',
+      })
       if (translated.trim().length > 0) {
         return translated
       }

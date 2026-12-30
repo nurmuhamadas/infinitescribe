@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { FormDialog } from '@/components/common/form-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
+import { i18n } from '@/lib/i18n'
+import { mapApiMutationError, resolveApiErrorMessage } from '@/utils/api-error'
 
 import { useExportTranscript } from '../hooks/use-export-transcript'
 import {
@@ -26,18 +28,27 @@ export interface ExportTranscriptDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-const FORMAT_LABELS: Record<ExportFormat, { label: string; hint: string }> = {
-  txt: { label: 'TXT', hint: 'Plain text, one segment per line' },
-  csv: { label: 'CSV', hint: 'Spreadsheet with start, end, text' },
-  srt: { label: 'SRT', hint: 'Subtitles with timestamps' },
+const FORMAT_LABELS: Record<
+  ExportFormat,
+  {
+    label: string
+    hintKey:
+      | 'files.export.formats.txtHint'
+      | 'files.export.formats.csvHint'
+      | 'files.export.formats.srtHint'
+  }
+> = {
+  txt: { label: 'TXT', hintKey: 'files.export.formats.txtHint' },
+  csv: { label: 'CSV', hintKey: 'files.export.formats.csvHint' },
+  srt: { label: 'SRT', hintKey: 'files.export.formats.srtHint' },
 }
 
 const getExportErrorMessage = (error: unknown): string =>
   mapApiMutationError(
     error,
     (apiError) =>
-      extractApiDetail(apiError.body) ??
-      'Could not export transcript. Please try again.',
+      resolveApiErrorMessage(apiError.body) ??
+      i18n.t('files.export.errorFallback'),
     { preferServerDetail: true },
   )
 
@@ -47,6 +58,7 @@ export function ExportTranscriptDialog({
   open,
   onOpenChange,
 }: ExportTranscriptDialogProps) {
+  const { t } = useTranslation()
   const {
     control,
     register,
@@ -104,27 +116,28 @@ export function ExportTranscriptDialog({
     <FormDialog
       open={open && file !== null}
       onOpenChange={onOpenChange}
-      title="Export Transcript"
+      title={t('files.export.title')}
       description={
         file !== null
-          ? `Choose formats and segmentation limits for ${file.name}.`
-          : 'Choose formats and segmentation limits.'
+          ? t('files.export.descriptionForFile', { name: file.name })
+          : t('files.export.description')
       }
-      submitLabel="Export"
-      pendingLabel="Exporting…"
+      submitLabel={t('files.export.submit')}
+      pendingLabel={t('files.export.pending')}
       isPending={isPending}
       submitDisabled={selectedFormats.length === 0}
-      errorTitle="Could not export transcript"
+      errorTitle={t('files.export.errorTitle')}
       errorMessage={isError ? getExportErrorMessage(error) : null}
       onSubmit={(event) => {
         void handleSubmit(onSubmit)(event)
       }}
     >
       <fieldset className="flex flex-col gap-2" disabled={isPending}>
-        <legend className="text-sm font-medium text-foreground">Formats</legend>
+        <legend className="text-sm font-medium text-foreground">
+          {t('files.export.formatsLegend')}
+        </legend>
         <p className="text-xs text-muted-foreground">
-          Select one format for a direct download, or multiple to download a
-          .zip bundle.
+          {t('files.export.formatsHint')}
         </p>
         <Controller
           control={control}
@@ -158,7 +171,7 @@ export function ExportTranscriptDialog({
                         {meta.label}
                       </span>
                       <span className="text-[11px] text-muted-foreground">
-                        {meta.hint}
+                        {t(meta.hintKey)}
                       </span>
                     </span>
                   </label>
@@ -176,7 +189,9 @@ export function ExportTranscriptDialog({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="export-max-words">Max Words Per Segment</Label>
+          <Label htmlFor="export-max-words">
+            {t('files.export.maxWordsLabel')}
+          </Label>
           <Input
             id="export-max-words"
             type="number"
@@ -203,7 +218,9 @@ export function ExportTranscriptDialog({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="export-max-duration">Max Duration Per Segment</Label>
+          <Label htmlFor="export-max-duration">
+            {t('files.export.maxDurationLabel')}
+          </Label>
           <Input
             id="export-max-duration"
             type="number"
@@ -229,7 +246,9 @@ export function ExportTranscriptDialog({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="export-max-chars">Max Characters Per Segment</Label>
+          <Label htmlFor="export-max-chars">
+            {t('files.export.maxCharsLabel')}
+          </Label>
           <Input
             id="export-max-chars"
             type="number"
@@ -272,7 +291,7 @@ export function ExportTranscriptDialog({
                 field.onChange(checked)
               }}
             />
-            <span>Sentence-Aware Segmentation</span>
+            <span>{t('files.export.sentenceAwareLabel')}</span>
           </label>
         )}
       />

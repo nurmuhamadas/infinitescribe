@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
+import { i18n } from '@/lib/i18n'
+import { mapApiMutationError, resolveApiErrorMessage } from '@/utils/api-error'
 
 import { useDeleteFile } from '../hooks/use-delete-file'
 import type { ProjectFile } from '../types/file'
@@ -19,8 +21,8 @@ const getDeleteErrorMessage = (error: unknown): string =>
   mapApiMutationError(
     error,
     (apiError) =>
-      extractApiDetail(apiError.body) ??
-      'This file could not be deleted. It may have already been removed.',
+      resolveApiErrorMessage(apiError.body) ??
+      i18n.t('files.delete.errorFallback'),
   )
 
 export function DeleteFileDialog({
@@ -31,6 +33,7 @@ export function DeleteFileDialog({
   file,
   onFileDeleted,
 }: DeleteFileDialogProps) {
+  const { t } = useTranslation()
   const { mutate, isPending, isError, error, reset } = useDeleteFile(
     projectId,
     folderId,
@@ -58,20 +61,20 @@ export function DeleteFileDialog({
     file === null
       ? ''
       : file.status === 'processing'
-        ? `Are you sure you want to delete “${file.name}”? Transcription in progress will be cancelled, and the file and any transcript will be permanently deleted. This action cannot be undone.`
-        : `Are you sure you want to delete “${file.name}”? The stored media file and any transcript will be permanently deleted. This action cannot be undone.`
+        ? t('files.delete.descriptionProcessing', { name: file.name })
+        : t('files.delete.description', { name: file.name })
 
   return (
     <ConfirmDialog
       open={open && file !== null}
       onOpenChange={onOpenChange}
-      title="Delete File"
+      title={t('files.delete.title')}
       description={description}
-      confirmLabel="Delete"
-      pendingLabel="Deleting…"
+      confirmLabel={t('common.delete')}
+      pendingLabel={t('files.delete.deleting')}
       variant="destructive"
       isPending={isPending}
-      errorTitle="Could not delete file"
+      errorTitle={t('files.delete.errorTitle')}
       errorMessage={isError ? getDeleteErrorMessage(error) : null}
       onConfirm={handleConfirm}
     />

@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import {
@@ -41,6 +42,7 @@ export function FilesList({
   isDragDisabled = false,
   getFileFolderPath,
 }: FilesListProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
 
   const handleRowClick =
@@ -57,25 +59,25 @@ export function FilesList({
         <TableHeader>
           <TableRow className="bg-muted/35 hover:bg-muted/35">
             <TableHead className="px-4 text-xs text-muted-foreground">
-              Name
+              {t('files.columns.name')}
             </TableHead>
             <TableHead className="px-4 text-xs text-muted-foreground">
-              Uploaded at
+              {t('files.columns.uploadedAt')}
             </TableHead>
             <TableHead className="px-4 text-xs text-muted-foreground">
-              Duration
+              {t('files.columns.duration')}
             </TableHead>
             <TableHead className="px-4 text-xs text-muted-foreground">
-              Language
+              {t('files.columns.language')}
             </TableHead>
             <TableHead className="px-4 text-xs text-muted-foreground">
-              Model
+              {t('files.columns.model')}
             </TableHead>
             <TableHead className="px-4 text-xs text-muted-foreground">
-              Status
+              {t('files.columns.status')}
             </TableHead>
             <TableHead className="w-12 px-4 text-right text-xs text-muted-foreground">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t('files.columns.actions')}</span>
             </TableHead>
           </TableRow>
         </TableHeader>

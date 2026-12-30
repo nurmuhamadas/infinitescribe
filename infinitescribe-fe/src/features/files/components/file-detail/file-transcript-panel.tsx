@@ -5,13 +5,15 @@ import {
   SpinnerGapIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { AppState } from '@/components/common/app-state'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { getActiveLocale, INTL_LOCALE_MAP } from '@/lib/i18n'
 
 import type { FileDetail } from '../../types/file'
-import { clampProgress } from '../../utils/file-format'
+import { clampProgress, resolveFileErrorMessage } from '../../utils/file-format'
 import { TranscriptSegmentItem } from './transcript-segment-item'
 
 export interface FileTranscriptPanelProps {
@@ -29,12 +31,14 @@ export function FileTranscriptPanel({
   onRetry,
   onSeekSegment,
 }: FileTranscriptPanelProps) {
+  const { t } = useTranslation()
+
   if (file.status === 'queued') {
     return (
       <AppState
         icon={<ClockCountdownIcon className="size-5" />}
-        title="Queued for transcription"
-        description="This file is waiting in the local transcription queue. Progress will appear here automatically once processing begins."
+        title={t('files.transcript.queuedTitle')}
+        description={t('files.transcript.queuedDescription')}
         className="rounded-xl border border-border bg-card py-14"
       />
     )
@@ -44,27 +48,26 @@ export function FileTranscriptPanel({
     const progress = clampProgress(file.progress_percent)
     return (
       <section
-        aria-label="Transcription progress"
+        aria-label={t('files.transcript.processingAriaLabel')}
         className="flex flex-col items-center justify-center rounded-xl border border-border bg-card px-6 py-14 text-center"
       >
         <div className="mb-3 flex size-10 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
           <SpinnerGapIcon className="size-5 animate-spin" aria-hidden="true" />
         </div>
         <h2 className="font-heading text-base font-semibold text-foreground">
-          Transcribing audio…
+          {t('files.transcript.processingTitle')}
         </h2>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          Segments will appear here automatically as soon as transcription
-          completes.
+          {t('files.transcript.processingDescription')}
         </p>
         <div className="mt-5 flex w-full max-w-xs flex-col gap-2">
           <div className="flex items-center justify-between text-xs font-medium text-primary tabular-nums">
-            <span>Progress</span>
+            <span>{t('files.transcript.progressLabel')}</span>
             <span>{progress}%</span>
           </div>
           <Progress
             value={progress}
-            aria-label={`Transcription progress for ${file.name}`}
+            aria-label={t('files.progressAriaLabel', { name: file.name })}
           />
         </div>
       </section>
@@ -72,15 +75,13 @@ export function FileTranscriptPanel({
   }
 
   if (file.status === 'failed') {
+    const errorMessage = resolveFileErrorMessage(file)
     return (
       <AppState
         role="alert"
         icon={<WarningCircleIcon className="size-5 text-destructive" />}
-        title="Transcription failed"
-        description={
-          file.error_message ??
-          'Something went wrong while transcribing this file. You can retry the transcription.'
-        }
+        title={t('files.transcript.failedTitle')}
+        description={errorMessage ?? t('files.transcript.failedFallback')}
         primaryAction={
           <Button
             type="button"
@@ -90,7 +91,7 @@ export function FileTranscriptPanel({
             disabled={isRetrying}
           >
             <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
-            {isRetrying ? 'Retrying…' : 'Retry'}
+            {isRetrying ? t('common.retrying') : t('common.retry')}
           </Button>
         }
         className="border-destructive/25 bg-destructive/4"
@@ -102,22 +103,29 @@ export function FileTranscriptPanel({
     return (
       <AppState
         icon={<FileTextIcon className="size-5" />}
-        title="No transcript segments"
-        description="Transcription completed, but no speech segments were detected in this recording."
+        title={t('files.transcript.emptyTitle')}
+        description={t('files.transcript.emptyDescription')}
         className="rounded-xl border border-border bg-card py-14"
       />
     )
   }
 
   return (
-    <section aria-label="Transcript" className="flex flex-col gap-3">
+    <section
+      aria-label={t('files.transcript.heading')}
+      className="flex flex-col gap-3"
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
-          Transcript
+          {t('files.transcript.heading')}
         </h2>
         <span className="text-xs text-muted-foreground tabular-nums">
-          {file.segments.length}{' '}
-          {file.segments.length === 1 ? 'segment' : 'segments'}
+          {t('files.transcript.segmentCount', {
+            count: file.segments.length,
+            formattedCount: new Intl.NumberFormat(
+              INTL_LOCALE_MAP[getActiveLocale()],
+            ).format(file.segments.length),
+          })}
         </span>
       </div>
 

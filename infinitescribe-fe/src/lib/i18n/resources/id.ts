@@ -20,6 +20,9 @@ export const id: TranslationResources = {
     actionFailed: 'Tindakan gagal',
     actionsFor: 'Tindakan untuk {{name}}',
     optional: '(opsional)',
+    or: 'atau',
+    save: 'Simpan',
+    saving: 'Menyimpan…',
   },
   language: {
     label: 'Bahasa Tampilan',
@@ -64,6 +67,42 @@ export const id: TranslationResources = {
         'Tidak bisa memindahkan Folder ke dalam dirinya sendiri atau turunannya.',
       DUPLICATE_FOLDER_NAME: 'Folder dengan nama ini sudah ada di sini.',
       VALIDATION_ERROR: 'Periksa kembali detail yang dikirim dan coba lagi.',
+      FILE_NOT_FOUND: 'File ini tidak ditemukan.',
+      SEGMENT_NOT_FOUND: 'Segmen ini tidak ditemukan.',
+      STORED_MEDIA_NOT_FOUND: 'File media yang tersimpan tidak ditemukan.',
+      FILE_TOO_LARGE:
+        'Ukuran File melebihi batas maksimum {{max_size_bytes}} byte.',
+      MEDIA_FILENAME_REQUIRED: 'Nama File media wajib diisi.',
+      UNSUPPORTED_MEDIA_FORMAT: 'Format media tidak didukung: {{extension}}.',
+      UNSUPPORTED_MEDIA_FORMAT_NO_EXT: 'Format media tidak didukung.',
+      INCOMPATIBLE_LANGUAGE_MODEL:
+        'Bahasa Kanton (yue) hanya didukung oleh Model Transkripsi large-v3 dan large-v3-turbo.',
+      MODEL_UNAVAILABLE:
+        'Model Transkripsi "{{model_name}}" tidak tersedia secara lokal.',
+      EMPTY_UPLOADED_FILE: 'File yang diunggah kosong.',
+      INVALID_MEDIA_FILE:
+        'File yang diunggah bukan rekaman audio atau video yang valid.',
+      MEDIA_DURATION_UNKNOWN: 'Tidak dapat menentukan durasi media.',
+      MEDIA_DURATION_INVALID: 'Durasi media harus lebih dari nol.',
+      FILE_NOT_FAILED:
+        'Hanya File yang gagal yang bisa dicoba ulang (status saat ini: {{status}}).',
+      FILE_NOT_COMPLETED: 'Hanya File yang selesai yang bisa diekspor.',
+      TRANSCRIPTION_DISK_FULL:
+        'Ruang disk tidak cukup untuk menyelesaikan transkripsi. Kosongkan ruang penyimpanan lalu coba lagi.',
+      TRANSCRIPTION_PERMISSION_DENIED:
+        'Izin ditolak saat mengakses File atau menyimpan Transkrip. Periksa izin Folder lalu coba lagi.',
+      TRANSCRIPTION_CUDA_OOM:
+        'Memori GPU habis saat mentranskrip File ini. Coba gunakan Model Transkripsi yang lebih kecil atau coba lagi.',
+      TRANSCRIPTION_CUDA_RUNTIME:
+        'Pustaka runtime GPU CUDA tidak ditemukan atau tidak bisa dimuat. Periksa Pengaturan untuk panduan penyiapan GPU atau jalankan di CPU.',
+      TRANSCRIPTION_MODEL_MISSING:
+        'Model Transkripsi yang dipilih tidak tersedia secara lokal. Unduh di Pengaturan lalu coba lagi.',
+      TRANSCRIPTION_INVALID_MEDIA:
+        'Tidak dapat mendekode File ini. File mungkin rusak atau menggunakan format audio atau video yang tidak didukung.',
+      TRANSCRIPTION_FAILED:
+        'Transkripsi gagal karena kesalahan yang tidak terduga. Periksa log server untuk detailnya.',
+      TRANSCRIPTION_INTERRUPTED_BY_RESTART:
+        'Terhenti karena server dimulai ulang',
     },
   },
   validation: {
@@ -75,6 +114,27 @@ export const id: TranslationResources = {
     folders: {
       nameRequired: 'Nama Folder wajib diisi.',
       nameMaxLength: 'Nama Folder maksimal {{max}} karakter.',
+    },
+    files: {
+      fileRequired: 'Pilih File audio atau video.',
+      modelRequired: 'Pilih Model Transkripsi yang tersedia.',
+      unsupportedFormat:
+        'Format File tidak didukung. Format yang didukung: {{formats}}.',
+      tooLarge: 'Ukuran File terlalu besar. Batas maksimum unggahan 500 MB.',
+      nameRequired: 'Nama File wajib diisi.',
+      nameMaxLength: 'Nama File maksimal {{max}} karakter.',
+    },
+    export: {
+      formatRequired: 'Pilih minimal satu format.',
+      invalidNumber: 'Masukkan angka yang valid.',
+      maxWordsInt: 'Kata maksimum harus berupa bilangan bulat.',
+      maxWordsMin: 'Kata maksimum minimal 1.',
+      maxDurationPositive: 'Durasi maksimum harus lebih dari 0.',
+      maxCharsInt: 'Karakter maksimum harus berupa bilangan bulat.',
+      maxCharsMin: 'Karakter maksimum minimal 1.',
+    },
+    segments: {
+      textRequired: 'Teks Segmen tidak boleh kosong.',
     },
   },
   dashboard: {
@@ -284,11 +344,182 @@ export const id: TranslationResources = {
     },
   },
   files: {
+    heading: 'File',
+    uploadFile: 'Unggah File',
+    loading: 'Memuat File…',
+    loadingFile: 'Memuat File',
+    loadError: 'Tidak dapat memuat File',
+    loadErrorDescription: 'Terjadi kesalahan saat memuat File di lokasi ini.',
+    retryFallback: 'Tidak dapat mencoba ulang transkripsi. Coba lagi nanti.',
+    emptyTitle: 'Belum ada File',
+    emptyInFolderTitle: 'Belum ada File di {{name}}',
+    emptyDescription:
+      'File audio dan video yang ditambahkan ke Proyek ini akan muncul di sini untuk ditranskrip.',
+    emptyInFolderDescription:
+      'File audio dan video yang ditambahkan ke Folder ini akan muncul di sini untuk ditranskrip.',
     status: {
       queued: 'Antre',
       processing: 'Diproses',
       completed: 'Selesai',
       failed: 'Gagal',
+    },
+    columns: {
+      name: 'Nama',
+      uploadedAt: 'Diunggah',
+      duration: 'Durasi',
+      language: 'Bahasa',
+      model: 'Model',
+      status: 'Status',
+      actions: 'Tindakan',
+    },
+    actions: {
+      open: 'Buka File',
+      exportTranscript: 'Ekspor Transkrip',
+      download: 'Unduh File',
+      rename: 'Ganti nama File',
+      move: 'Pindahkan File',
+      delete: 'Hapus File',
+    },
+    progressAriaLabel: 'Progres transkripsi untuk {{name}}',
+    language: {
+      label: 'Bahasa',
+      searchPlaceholder: 'Cari bahasa atau kode…',
+      searchAriaLabel: 'Cari bahasa',
+      empty: 'Bahasa tidak ditemukan.',
+      mostUsed: 'Paling sering digunakan',
+      allLanguages: 'Semua bahasa',
+      requiresModels: 'Memerlukan {{models}}',
+      modelIncompatibleError: '{{language}} memerlukan {{models}}.',
+    },
+    upload: {
+      title: 'Unggah File',
+      description:
+        'Unggah rekaman audio atau video ke Proyek ini untuk dimasukkan ke antrean transkripsi.',
+      descriptionInFolder:
+        'Unggah rekaman audio atau video ke {{name}} untuk dimasukkan ke antrean transkripsi.',
+      submit: 'Transkrip',
+      pending: 'Mengunggah…',
+      errorTitle: 'Unggahan gagal',
+      errorFallback:
+        'Tidak dapat mengunggah File ini. Periksa File lalu coba lagi.',
+      checkingSetup: 'Memeriksa penyiapan transkripsi lokal…',
+      setupErrorTitle: 'Tidak dapat memeriksa penyiapan transkripsi',
+      setupErrorDescription:
+        'Tidak dapat memverifikasi ketersediaan Model Transkripsi lokal.',
+      setupIncompleteTitle: 'Penyiapan transkripsi belum lengkap',
+      noModelsPrefix: 'Belum ada Model Transkripsi lokal yang tersedia. Buka',
+      noModelsSuffix: 'untuk mengunduh model sebelum mentranskrip.',
+      modelLabel: 'Model Transkripsi',
+      modelPlaceholder: 'Tidak ada model tersedia',
+      modelUnavailable: 'Tidak tersedia',
+      fileLabel: 'File audio atau video',
+      recordVoice: 'Rekam suara',
+      removeFileAriaLabel: 'Hapus File yang dipilih',
+      dropPrompt:
+        'Letakkan File audio atau video di sini, atau klik untuk memilih',
+      supportedSummary: '{{formats}} · hingga 500 MB',
+    },
+    recording: {
+      requesting: 'Meminta akses mikrofon…',
+      recording: 'Merekam…',
+      stop: 'Hentikan rekaman',
+      previewAriaLabel: 'Pratinjau audio yang direkam',
+      rerecord: 'Rekam ulang',
+      discard: 'Buang',
+      permissionDenied:
+        'Akses mikrofon ditolak. Izinkan mikrofon di pengaturan browsermu, atau unggah File audio atau video.',
+      noMicrophone:
+        'Mikrofon tidak ditemukan. Hubungkan mikrofon, atau unggah File audio atau video.',
+      startFailed:
+        'Tidak dapat memulai perekaman suara. Coba lagi atau unggah File audio atau video.',
+      unsupportedBrowser:
+        'Perekaman suara tidak didukung di browser ini. Kamu tetap bisa mengunggah File audio atau video di bawah.',
+      errorDuringRecording:
+        'Terjadi kesalahan saat merekam audio. Coba lagi atau unggah File audio atau video.',
+      emptyCapture: 'Tidak ada audio yang terekam. Coba rekam lagi.',
+    },
+    rename: {
+      title: 'Ganti nama File',
+      description: 'Masukkan nama tampilan baru untuk File ini.',
+      submit: 'Simpan perubahan',
+      pending: 'Menyimpan…',
+      errorTitle: 'Tidak dapat mengganti nama File',
+      errorFallback: 'Periksa kembali nama File dan coba lagi.',
+      nameLabel: 'Nama',
+      namePlaceholder: 'mis. wawancara-ep1.mp3',
+    },
+    delete: {
+      title: 'Hapus File',
+      description:
+        'Yakin ingin menghapus “{{name}}”? File media yang tersimpan dan Transkripnya akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.',
+      descriptionProcessing:
+        'Yakin ingin menghapus “{{name}}”? Transkripsi yang sedang berjalan akan dibatalkan, dan File beserta Transkripnya akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.',
+      deleting: 'Menghapus…',
+      errorTitle: 'Tidak dapat menghapus File',
+      errorFallback:
+        'File ini tidak dapat dihapus. Mungkin sudah dihapus sebelumnya.',
+    },
+    export: {
+      title: 'Ekspor Transkrip',
+      description: 'Pilih format dan batas segmentasi.',
+      descriptionForFile: 'Pilih format dan batas segmentasi untuk {{name}}.',
+      submit: 'Ekspor',
+      pending: 'Mengekspor…',
+      errorTitle: 'Tidak dapat mengekspor Transkrip',
+      errorFallback: 'Tidak dapat mengekspor Transkrip. Coba lagi nanti.',
+      formatsLegend: 'Format',
+      formatsHint:
+        'Pilih satu format untuk unduhan langsung, atau beberapa format untuk mengunduh berkas .zip.',
+      formats: {
+        txtHint: 'Teks biasa, satu Segmen per baris',
+        csvHint: 'Spreadsheet dengan waktu mulai, selesai, dan teks',
+        srtHint: 'Subtitel dengan penanda waktu',
+      },
+      maxWordsLabel: 'Kata Maksimum per Segmen',
+      maxDurationLabel: 'Durasi Maksimum per Segmen',
+      maxCharsLabel: 'Karakter Maksimum per Segmen',
+      sentenceAwareLabel: 'Segmentasi Sesuai Kalimat',
+    },
+    detail: {
+      breadcrumbAriaLabel: 'Navigasi jalur',
+      projectFallback: 'Proyek',
+      notFoundTitle: 'File tidak ditemukan',
+      notFoundDescription: 'File ini tidak ada atau mungkin telah dihapus.',
+      loadErrorTitle: 'Tidak dapat memuat File',
+      loadErrorDescription:
+        'Terjadi kesalahan saat memuat File ini. Coba lagi nanti.',
+      retryErrorTitle: 'Tidak dapat mencoba ulang transkripsi',
+      playerAriaLabel: 'Pemutar audio untuk {{name}}',
+      play: 'Putar',
+      pause: 'Jeda',
+      timelineAriaLabel: 'Garis waktu audio',
+      timelineValueText: '{{current}} dari {{total}}',
+      playbackSpeedAriaLabel: 'Kecepatan putar',
+    },
+    transcript: {
+      queuedTitle: 'Menunggu antrean transkripsi',
+      queuedDescription:
+        'File ini sedang menunggu dalam antrean transkripsi lokal. Progres akan muncul otomatis saat proses dimulai.',
+      processingAriaLabel: 'Progres transkripsi',
+      processingTitle: 'Mentranskrip audio…',
+      processingDescription:
+        'Segmen akan muncul di sini secara otomatis setelah transkripsi selesai.',
+      progressLabel: 'Progres',
+      failedTitle: 'Transkripsi gagal',
+      failedFallback:
+        'Terjadi kesalahan saat mentranskrip File ini. Kamu bisa mencoba ulang transkripsi.',
+      emptyTitle: 'Belum ada Segmen Transkrip',
+      emptyDescription:
+        'Transkripsi selesai, tetapi tidak ada segmen suara yang terdeteksi dalam rekaman ini.',
+      heading: 'Transkrip',
+      segmentCount_one: '{{formattedCount}} Segmen',
+      segmentCount_other: '{{formattedCount}} Segmen',
+      playSegmentAriaLabel: 'Putar Segmen dari {{start}}',
+      segmentTextAriaLabel: 'Teks Segmen pada {{start}}',
+      editSegmentAriaLabel: 'Ubah Segmen pada {{start}}',
+      editedBadge: 'Diedit',
+      saveErrorTitle: 'Tidak dapat menyimpan Segmen',
+      saveErrorFallback: 'Tidak dapat menyimpan perubahan Segmen. Coba lagi.',
     },
   },
 }

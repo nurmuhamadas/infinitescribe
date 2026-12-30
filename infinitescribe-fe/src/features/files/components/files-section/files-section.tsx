@@ -5,12 +5,13 @@ import {
   WarningCircleIcon,
   WaveformIcon,
 } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 
 import { AppState } from '@/components/common/app-state'
 import { InlineAlert } from '@/components/common/inline-alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
+import { mapApiMutationError, resolveApiErrorMessage } from '@/utils/api-error'
 
 import { downloadFile } from '../../api/download-file'
 import { useFileEvents } from '../../hooks/use-file-events'
@@ -48,8 +49,8 @@ export function FilesSection({
   isDragDisabled = false,
   getFileFolderPath,
 }: FilesSectionProps) {
+  const { t } = useTranslation()
   const [isUploadOpen, setIsUploadOpen] = useState(false)
-  const [retryError, setRetryError] = useState<string | null>(null)
   const [exportingFile, setExportingFile] = useState<ProjectFile | null>(null)
   const [renamingFile, setRenamingFile] = useState<ProjectFile | null>(null)
   const [deletingFile, setDeletingFile] = useState<ProjectFile | null>(null)
@@ -66,21 +67,18 @@ export function FilesSection({
   } = useFiles(projectId, activeFolderId, trimmedQuery)
 
   const handleRetryFile = (fileId: string) => {
-    setRetryError(null)
-    retryMutation.mutate(fileId, {
-      onError: (error) => {
-        setRetryError(
-          mapApiMutationError(
-            error,
-            (apiError) =>
-              extractApiDetail(apiError.body) ??
-              'Could not retry transcription. Please try again.',
-            { preferServerDetail: true },
-          ),
-        )
-      },
-    })
+    retryMutation.reset()
+    retryMutation.mutate(fileId)
   }
+
+  const retryErrorMessage = retryMutation.isError
+    ? mapApiMutationError(
+        retryMutation.error,
+        (apiError) =>
+          resolveApiErrorMessage(apiError.body) ?? t('files.retryFallback'),
+        { preferServerDetail: true },
+      )
+    : null
 
   if (isSearching && !isPending && !isError && files.length === 0) {
     return null
@@ -98,7 +96,7 @@ export function FilesSection({
           id="contents-files-heading"
           className="font-heading text-sm font-semibold tracking-tight text-foreground"
         >
-          Files
+          {t('files.heading')}
           {fileCount !== undefined ? (
             <>
               {' '}
@@ -116,12 +114,12 @@ export function FilesSection({
           }}
         >
           <UploadSimpleIcon data-icon="inline-start" aria-hidden="true" />
-          Upload File
+          {t('files.uploadFile')}
         </Button>
       </div>
 
-      {retryError !== null ? (
-        <InlineAlert variant="destructive" title={retryError} />
+      {retryErrorMessage !== null ? (
+        <InlineAlert variant="destructive" title={retryErrorMessage} />
       ) : null}
 
       {isPending ? (
@@ -130,7 +128,7 @@ export function FilesSection({
           aria-live="polite"
           className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
         >
-          <span className="sr-only">Loading files…</span>
+          <span className="sr-only">{t('files.loading')}</span>
           <Skeleton className="h-9 w-full" aria-hidden="true" />
           <Skeleton className="h-9 w-full" aria-hidden="true" />
           <Skeleton className="h-9 w-full" aria-hidden="true" />
@@ -139,8 +137,8 @@ export function FilesSection({
         <AppState
           role="alert"
           icon={<WarningCircleIcon weight="duotone" />}
-          title="Could not load files"
-          description="Something went wrong while loading files for this location."
+          title={t('files.loadError')}
+          description={t('files.loadErrorDescription')}
           primaryAction={
             <Button
               type="button"
@@ -151,7 +149,7 @@ export function FilesSection({
               }}
             >
               <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
-              Retry
+              {t('common.retry')}
             </Button>
           }
           className="border-dashed bg-muted/25 py-10"
@@ -185,13 +183,13 @@ export function FilesSection({
           icon={<WaveformIcon weight="duotone" />}
           title={
             activeFolderName !== null
-              ? `No files in ${activeFolderName}`
-              : 'No files yet'
+              ? t('files.emptyInFolderTitle', { name: activeFolderName })
+              : t('files.emptyTitle')
           }
           description={
             activeFolderName !== null
-              ? 'Audio and video files added to this folder will appear here for transcription.'
-              : 'Audio and video files added to this project will appear here for transcription.'
+              ? t('files.emptyInFolderDescription')
+              : t('files.emptyDescription')
           }
           className="border-dashed bg-muted/25 py-12"
         />

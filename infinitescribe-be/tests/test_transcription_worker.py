@@ -336,6 +336,7 @@ async def test_worker_marks_file_failed_with_error_message_on_runner_error(
         file_id = upload.json()["id"]
 
         failed = await _wait_for_file_status(client, project.id, file_id, {"failed"})
+        assert failed["error_code"] == "TRANSCRIPTION_FAILED"
         error_message = failed["error_message"]
         assert isinstance(error_message, str)
         assert "unexpected error" in error_message.lower()
@@ -585,6 +586,9 @@ async def test_startup_recovery_fails_processing_and_resumes_queued_files(
         by_id = {item["id"]: item for item in list_response.json()}
         assert by_id[str(processing_file.id)]["status"] == "failed"
         assert by_id[str(processing_file.id)]["error_message"] == "Interrupted by server restart"
+        assert (
+            by_id[str(processing_file.id)]["error_code"] == "TRANSCRIPTION_INTERRUPTED_BY_RESTART"
+        )
 
 
 async def test_retry_failed_file_resets_state_clears_partial_segments_and_requeues(
@@ -610,6 +614,7 @@ async def test_retry_failed_file_resets_state_clears_partial_segments_and_requeu
         status=FileStatus.FAILED.value,
         progress_percent=55,
         error_message="Transient failure",
+        error_code="TRANSCRIPTION_FAILED",
         storage_key="retry-key",
     )
     db_session.add(failed_file)
@@ -660,6 +665,8 @@ async def test_retry_failed_file_resets_state_clears_partial_segments_and_requeu
         assert retried["status"] == "queued"
         assert retried["progress_percent"] == 0
         assert retried["error_message"] is None
+        assert retried["error_code"] is None
+        assert retried["error_params"] is None
 
         completed = await _wait_for_file_status(
             client, project.id, str(failed_file.id), {"completed"}
@@ -715,16 +722,20 @@ async def test_retry_rejects_non_failed_file_and_missing_resources(
         )
         assert conflict.status_code == 409
         assert "failed" in conflict.json()["detail"].lower()
+        assert conflict.json()["error_code"] == "FILE_NOT_FAILED"
+        assert conflict.json()["error_params"] == {"status": "completed"}
 
         missing_file = await client.post(
             f"{PROJECTS_PATH}/{project.id}/files/00000000-0000-0000-0000-000000000000/retry"
         )
         assert missing_file.status_code == 404
+        assert missing_file.json()["error_code"] == "FILE_NOT_FOUND"
 
         missing_project = await client.post(
             f"{PROJECTS_PATH}/00000000-0000-0000-0000-000000000000/files/{completed_file.id}/retry"
         )
         assert missing_project.status_code == 404
+        assert missing_project.json()["error_code"] == "PROJECT_NOT_FOUND"
 
 
 async def test_delete_processing_file_cancels_in_flight_job_and_removes_disk_file(

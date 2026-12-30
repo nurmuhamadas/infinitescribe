@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { ArrowClockwiseIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { AppState } from '@/components/common/app-state'
@@ -7,7 +8,8 @@ import { InlineAlert } from '@/components/common/inline-alert'
 import { NotFound } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/http-client'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
+import { i18n } from '@/lib/i18n'
+import { mapApiMutationError, resolveApiErrorMessage } from '@/utils/api-error'
 
 import { downloadFile } from '../../api/download-file'
 import { getFileAudioUrl } from '../../api/fetch-file-detail'
@@ -42,8 +44,7 @@ const getRetryErrorMessage = (error: unknown): string =>
   mapApiMutationError(
     error,
     (apiError) =>
-      extractApiDetail(apiError.body) ??
-      'Could not retry transcription. Please try again.',
+      resolveApiErrorMessage(apiError.body) ?? i18n.t('files.retryFallback'),
   )
 
 export function FileDetail({
@@ -53,6 +54,7 @@ export function FileDetail({
   folderAncestors,
   onFileDeleted,
 }: FileDetailProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const audioPlayerRef = useRef<FileAudioPlayerHandle>(null)
   const [isExportOpen, setIsExportOpen] = useState(false)
@@ -88,8 +90,8 @@ export function FileDetail({
     if (error instanceof ApiError && error.status === 404) {
       return (
         <NotFound
-          title="File not found"
-          description="This file doesn’t exist or may have been deleted."
+          title={t('files.detail.notFoundTitle')}
+          description={t('files.detail.notFoundDescription')}
         />
       )
     }
@@ -99,8 +101,8 @@ export function FileDetail({
         <AppState
           role="alert"
           icon={<WarningCircleIcon className="size-5 text-destructive" />}
-          title="Could not load file"
-          description="Something went wrong while fetching this file. Please try again."
+          title={t('files.detail.loadErrorTitle')}
+          description={t('files.detail.loadErrorDescription')}
           primaryAction={
             <Button
               type="button"
@@ -112,7 +114,7 @@ export function FileDetail({
               disabled={isFetching}
             >
               <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
-              Try again
+              {t('common.tryAgain')}
             </Button>
           }
         />
@@ -161,7 +163,7 @@ export function FileDetail({
       {retryMutation.isError ? (
         <InlineAlert
           variant="destructive"
-          title="Could not retry transcription"
+          title={t('files.detail.retryErrorTitle')}
           description={getRetryErrorMessage(retryMutation.error)}
         />
       ) : null}

@@ -4,13 +4,14 @@ from pathlib import Path
 from typing import Annotated, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, Form, Request, UploadFile, status
 from fastapi.responses import FileResponse as FastAPIFileResponse
 from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from infinitescribe.core.config import Settings
+from infinitescribe.core.errors import ApiError
 from infinitescribe.dependencies import (
     get_app_settings,
     get_db_session,
@@ -66,13 +67,21 @@ def _raise_not_found(
 ) -> NoReturn:
     if isinstance(exc, ProjectNotFoundError):
         detail = "Project not found"
+        error_code = "PROJECT_NOT_FOUND"
     elif isinstance(exc, FolderNotFoundError):
         detail = "Folder not found"
+        error_code = "FOLDER_NOT_FOUND"
     elif isinstance(exc, SegmentNotFoundError):
         detail = "Segment not found"
+        error_code = "SEGMENT_NOT_FOUND"
     else:
         detail = "File not found"
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=detail) from exc
+        error_code = "FILE_NOT_FOUND"
+    raise ApiError(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=detail,
+        error_code=error_code,
+    ) from exc
 
 
 def _publish_and_enqueue_after_commit(
@@ -98,9 +107,10 @@ async def _ensure_project_exists(project_id: UUID, request: Request) -> None:
     session_factory: async_sessionmaker[AsyncSession] = request.app.state.session_factory
     async with session_factory() as session:
         if await session.get(Project, project_id) is None:
-            raise HTTPException(
+            raise ApiError(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Project not found",
+                error_code="PROJECT_NOT_FOUND",
             )
 
 
@@ -168,19 +178,24 @@ async def upload_file_endpoint(
     except (ProjectNotFoundError, FolderNotFoundError) as exc:
         _raise_not_found(exc)
     except FileTooLargeError as exc:
-        raise HTTPException(
+        raise ApiError(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=str(exc),
+            error_code=exc.error_code,
+            error_params=exc.error_params,
         ) from exc
-    except (
-        UnsupportedMediaFormatError,
-        IncompatibleLanguageModelError,
-        ModelUnavailableError,
-        InvalidMediaError,
-    ) as exc:
-        raise HTTPException(
+    except (UnsupportedMediaFormatError, ModelUnavailableError) as exc:
+        raise ApiError(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
+            error_code=exc.error_code,
+            error_params=exc.error_params,
+        ) from exc
+    except (IncompatibleLanguageModelError, InvalidMediaError) as exc:
+        raise ApiError(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+            error_code=exc.error_code,
         ) from exc
 
     _publish_and_enqueue_after_commit(request, worker, session, created)
@@ -221,9 +236,11 @@ async def retry_file_endpoint(
     except (ProjectNotFoundError, FileNotFoundError) as exc:
         _raise_not_found(exc)
     except FileNotFailedError as exc:
-        raise HTTPException(
+        raise ApiError(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
+            error_code=exc.error_code,
+            error_params=exc.error_params,
         ) from exc
 
     _publish_and_enqueue_after_commit(request, worker, session, retried)
@@ -244,9 +261,10 @@ async def _resolve_stored_file(
 
     storage_path = settings.storage_dir / file_record.storage_key
     if not await asyncio.to_thread(storage_path.is_file):
-        raise HTTPException(
+        raise ApiError(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Stored media file not found",
+            error_code="STORED_MEDIA_NOT_FOUND",
         )
     return file_record, storage_path
 
@@ -301,9 +319,10 @@ async def export_transcript_endpoint(
     except (ProjectNotFoundError, FileNotFoundError) as exc:
         _raise_not_found(exc)
     except FileNotCompletedError as exc:
-        raise HTTPException(
+        raise ApiError(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
+            error_code=exc.error_code,
         ) from exc
 
     export_payload = build_export_payload(

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowClockwiseIcon, LockSimpleIcon } from '@phosphor-icons/react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { FormDialog } from '@/components/common/form-dialog'
@@ -13,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { extractApiDetail, mapApiMutationError } from '@/utils/api-error'
+import { mapApiMutationError, resolveApiErrorMessage } from '@/utils/api-error'
 
 import { useSystemCapabilities } from '../../hooks/use-system-capabilities'
 import { useUploadFile } from '../../hooks/use-upload-file'
@@ -55,19 +56,25 @@ const buildInitialFormValues = (
 const getPrerequisiteDescription = (
   hasAvailableModels: boolean,
   onSettingsClick: () => void,
+  t: (
+    key:
+      | 'nav.settings'
+      | 'files.upload.noModelsPrefix'
+      | 'files.upload.noModelsSuffix',
+  ) => string,
 ): ReactNode => {
   if (hasAvailableModels) {
     return null
   }
   const settingsLink = (
     <Link to="/settings" className="font-medium" onClick={onSettingsClick}>
-      Settings
+      {t('nav.settings')}
     </Link>
   )
   return (
     <>
-      No local Transcription Models are available. Open {settingsLink} to
-      download a model before transcribing.
+      {t('files.upload.noModelsPrefix')} {settingsLink}{' '}
+      {t('files.upload.noModelsSuffix')}
     </>
   )
 }
@@ -80,6 +87,7 @@ export function UploadFileDialog({
   activeFolderName,
   onFileUploaded,
 }: UploadFileDialogProps) {
+  const { t } = useTranslation()
   const languageId = useId()
   const languageErrorId = useId()
   const modelId = useId()
@@ -203,9 +211,13 @@ export function UploadFileDialog({
   const hasAvailableModels = firstAvailableModel !== null
   const prerequisiteWarning =
     capabilities !== undefined
-      ? getPrerequisiteDescription(hasAvailableModels, () => {
-          onOpenChange(false)
-        })
+      ? getPrerequisiteDescription(
+          hasAvailableModels,
+          () => {
+            onOpenChange(false)
+          },
+          t,
+        )
       : null
 
   const isPrerequisitesBlocked =
@@ -244,8 +256,8 @@ export function UploadFileDialog({
 
   const locationDescription =
     activeFolderName !== null
-      ? `Upload an audio or video recording into ${activeFolderName} to queue it for transcription.`
-      : 'Upload an audio or video recording into this project to queue it for transcription.'
+      ? t('files.upload.descriptionInFolder', { name: activeFolderName })
+      : t('files.upload.description')
 
   const modelOptions: SelectOption<TranscriptionModel>[] = useMemo(
     () =>
@@ -259,25 +271,25 @@ export function UploadFileDialog({
             {!model.available ? (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <LockSimpleIcon className="size-3.5" aria-hidden="true" />
-                <span>Unavailable</span>
+                <span>{t('files.upload.modelUnavailable')}</span>
               </span>
             ) : null}
           </span>
         ),
       })),
-    [orderedModels],
+    [orderedModels, t],
   )
 
   const beforeForm = isCapabilitiesPending ? (
     <div role="status" className="flex flex-col gap-2">
-      <span className="sr-only">Checking local transcription setup…</span>
+      <span className="sr-only">{t('files.upload.checkingSetup')}</span>
       <Skeleton className="h-14 w-full rounded-lg" aria-hidden="true" />
     </div>
   ) : isCapabilitiesError ? (
     <InlineAlert
       variant="destructive"
-      title="Could not check transcription setup"
-      description="Unable to verify local Transcription Model availability."
+      title={t('files.upload.setupErrorTitle')}
+      description={t('files.upload.setupErrorDescription')}
       action={
         <Button
           type="button"
@@ -289,14 +301,14 @@ export function UploadFileDialog({
           }}
         >
           <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" />
-          Retry
+          {t('common.retry')}
         </Button>
       }
     />
   ) : prerequisiteWarning !== null ? (
     <InlineAlert
       variant="warning"
-      title="Transcription setup incomplete"
+      title={t('files.upload.setupIncompleteTitle')}
       description={prerequisiteWarning}
     />
   ) : null
@@ -305,21 +317,21 @@ export function UploadFileDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Upload File"
+      title={t('files.upload.title')}
       description={locationDescription}
       beforeForm={beforeForm}
-      submitLabel="Transcribe"
-      pendingLabel="Uploading…"
+      submitLabel={t('files.upload.submit')}
+      pendingLabel={t('files.upload.pending')}
       isPending={uploadMutation.isPending}
       submitDisabled={isSubmitDisabled}
-      errorTitle="Upload failed"
+      errorTitle={t('files.upload.errorTitle')}
       errorMessage={
         uploadMutation.isError
           ? mapApiMutationError(
               uploadMutation.error,
               (apiError) =>
-                extractApiDetail(apiError.body) ??
-                'Could not upload this file. Check the file and try again.',
+                resolveApiErrorMessage(apiError.body) ??
+                t('files.upload.errorFallback'),
               { preferServerDetail: true },
             )
           : null
@@ -356,7 +368,7 @@ export function UploadFileDialog({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={languageId}>Language</Label>
+          <Label htmlFor={languageId}>{t('files.language.label')}</Label>
           <Controller
             control={control}
             name="language"
@@ -364,7 +376,7 @@ export function UploadFileDialog({
               <>
                 <LanguageCombobox
                   id={languageId}
-                  ariaLabel="Language"
+                  ariaLabel={t('files.language.label')}
                   ariaInvalid={fieldState.error !== undefined}
                   ariaDescribedBy={
                     fieldState.error !== undefined ? languageErrorId : undefined
@@ -392,16 +404,16 @@ export function UploadFileDialog({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={modelId}>Transcription Model</Label>
+          <Label htmlFor={modelId}>{t('files.upload.modelLabel')}</Label>
           <Controller
             control={control}
             name="modelName"
             render={({ field }) => (
               <SelectInput
                 id={modelId}
-                ariaLabel="Transcription Model"
+                ariaLabel={t('files.upload.modelLabel')}
                 value={field.value ?? ''}
-                placeholder="No models available"
+                placeholder={t('files.upload.modelPlaceholder')}
                 options={modelOptions}
                 disabled={
                   uploadMutation.isPending ||

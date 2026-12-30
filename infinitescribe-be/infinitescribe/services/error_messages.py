@@ -2,10 +2,20 @@
 
 import errno
 import socket
+from dataclasses import dataclass
 
 import av.error
 
 from infinitescribe.services.media import InvalidMediaError
+
+
+@dataclass(frozen=True, slots=True)
+class SanitizedError:
+    """Stable machine-readable error code paired with an English fallback message."""
+
+    code: str
+    message: str
+
 
 MODEL_DOWNLOAD_DISK_FULL_MESSAGE = (
     "Not enough disk space to download the Transcription Model. "
@@ -312,21 +322,21 @@ def _is_invalid_media_error(exc: BaseException) -> bool:
     return any(phrase in message for phrase in _INVALID_MEDIA_PHRASES)
 
 
-def sanitize_transcription_error(exc: BaseException) -> str:
-    """Map a File transcription exception to a concise, user-facing message."""
+def sanitize_transcription_error_detail(exc: BaseException) -> SanitizedError:
+    """Map a File transcription exception to a stable error code and English message."""
     chain = _iter_exception_chain(exc)
 
     if any(_is_disk_full_error(err) for err in chain):
-        return TRANSCRIPTION_DISK_FULL_MESSAGE
+        return SanitizedError("TRANSCRIPTION_DISK_FULL", TRANSCRIPTION_DISK_FULL_MESSAGE)
     if any(_is_permission_error(err) for err in chain):
-        return TRANSCRIPTION_PERMISSION_MESSAGE
+        return SanitizedError("TRANSCRIPTION_PERMISSION_DENIED", TRANSCRIPTION_PERMISSION_MESSAGE)
     if any(_is_cuda_oom_error(err) for err in chain):
-        return TRANSCRIPTION_CUDA_OOM_MESSAGE
+        return SanitizedError("TRANSCRIPTION_CUDA_OOM", TRANSCRIPTION_CUDA_OOM_MESSAGE)
     if any(_is_cuda_runtime_error(err) for err in chain):
-        return TRANSCRIPTION_CUDA_RUNTIME_MESSAGE
+        return SanitizedError("TRANSCRIPTION_CUDA_RUNTIME", TRANSCRIPTION_CUDA_RUNTIME_MESSAGE)
     if any(_is_missing_local_model_error(err) for err in chain):
-        return TRANSCRIPTION_MODEL_MISSING_MESSAGE
+        return SanitizedError("TRANSCRIPTION_MODEL_MISSING", TRANSCRIPTION_MODEL_MISSING_MESSAGE)
     if any(_is_invalid_media_error(err) for err in chain):
-        return TRANSCRIPTION_INVALID_MEDIA_MESSAGE
+        return SanitizedError("TRANSCRIPTION_INVALID_MEDIA", TRANSCRIPTION_INVALID_MEDIA_MESSAGE)
 
-    return TRANSCRIPTION_GENERIC_MESSAGE
+    return SanitizedError("TRANSCRIPTION_FAILED", TRANSCRIPTION_GENERIC_MESSAGE)

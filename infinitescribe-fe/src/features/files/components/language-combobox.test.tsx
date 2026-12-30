@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { i18n } from '@/lib/i18n'
+
 import type { TranscriptionModel } from '../types/file'
 import type { FileLanguage } from '../types/languages'
 import { LanguageCombobox } from './language-combobox'
@@ -137,5 +139,31 @@ describe('LanguageCombobox', () => {
 
     fireEvent.click(enabledCantonese)
     expect(onValueChange).toHaveBeenCalledWith('yue')
+  })
+
+  it('renders localized Indonesian group headings, language names, and model hints', async () => {
+    await i18n.changeLanguage('id')
+    render(<ControlledLanguageCombobox selectedModel="small" />)
+
+    const trigger = screen.getByRole('combobox', { name: /language/i })
+    expect(trigger).toHaveTextContent('Inggris (en)')
+
+    fireEvent.click(trigger)
+
+    expect(
+      await screen.findByText('Paling sering digunakan'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Semua bahasa')).toBeInTheDocument()
+
+    const searchInput = await screen.findByPlaceholderText(
+      /cari bahasa atau kode/i,
+    )
+    fireEvent.change(searchInput, { target: { value: 'yue' } })
+
+    const cantonese = screen.getByRole('option', { name: /Kanton \(yue\)/i })
+    expect(cantonese).toHaveAttribute('aria-disabled', 'true')
+    expect(cantonese).toHaveTextContent(
+      'Memerlukan large-v3 atau large-v3-turbo',
+    )
   })
 })
