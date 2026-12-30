@@ -16,13 +16,16 @@ built-in scale exists (for example, `bg-destructive/4` instead of
 ### Indonesian localization register and domain vocabulary
 
 Write Bahasa Indonesia copy across the app and web/docs in the
-friendly-professional `"kamu"` register (`parity.test.ts` blocks `"Anda"`)
-using the canonical terms: **Proyek**, **Folder**, **File**, **Transkrip**,
-**Segmen**, **Model Transkripsi**, **Bahasa Tampilan**, and **Bahasa
-Transkripsi**. Reserve capitalized **Folder** for the InfiniteScribe domain
-entity (use lowercase `folder` or `direktori` for OS filesystem paths), and use
-the full **Transcription Model** / **Model Transkripsi** term rather than an
-unqualified `model`.
+friendly-professional `"kamu"` register (`parity.test.ts`,
+`landing-copy.test.ts`, and `smoke-test.mjs` block `"Anda"`) using the canonical
+terms: **Proyek**, **Folder**, **File**, **Transkrip**, **Segmen**, **Model
+Transkripsi**, **Bahasa Tampilan**, and **Bahasa Transkripsi**. Reserve
+capitalized **Folder** for the InfiniteScribe domain entity (use lowercase
+`folder` or `direktori` for OS filesystem paths), use the full **Transcription
+Model** / **Model Transkripsi** term rather than an unqualified `model`, and
+format Indonesian decimal measurements and multipliers with comma decimals (for
+example, `0,5×`, `18,4 MB`) while keeping dot notation for technical literals
+such as version numbers, IP addresses, and CLI flags.
 
 ## Frontend (`infinitescribe-fe`)
 

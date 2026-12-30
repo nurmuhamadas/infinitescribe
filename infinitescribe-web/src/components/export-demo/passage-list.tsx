@@ -1,6 +1,6 @@
 import { LayoutGroup, motion } from 'motion/react'
 
-import type { Passage } from '../../lib/resegment.ts'
+import type { BreakReason, Passage, TimedWord } from '../../lib/resegment.ts'
 import {
   BREAK_REASON_LABELS,
   REFLOW_TRANSITION,
@@ -10,9 +10,19 @@ import {
 
 interface PassageListProps {
   passages: readonly Passage[]
+  words?: readonly TimedWord[]
+  breakReasonLabels?: Readonly<Record<BreakReason, string>>
+  timeJoiner?: string
+  charactersSuffix?: string
 }
 
-export function PassageList({ passages }: PassageListProps) {
+export function PassageList({
+  passages,
+  words = SAMPLE_WORDS,
+  breakReasonLabels = BREAK_REASON_LABELS,
+  timeJoiner = 'to',
+  charactersSuffix = 'characters',
+}: PassageListProps) {
   let wordIndex = 0
   return (
     <LayoutGroup>
@@ -32,8 +42,9 @@ export function PassageList({ passages }: PassageListProps) {
               </span>
               <div className="min-w-0">
                 <p className="flex flex-wrap gap-x-[0.3em] text-sm leading-relaxed text-foreground">
-                  {SAMPLE_WORDS.slice(firstWord, firstWord + passage.words).map(
-                    (word, offset) => (
+                  {words
+                    .slice(firstWord, firstWord + passage.words)
+                    .map((word, offset) => (
                       <motion.span
                         key={firstWord + offset}
                         layoutId={`word-${firstWord + offset}`}
@@ -41,21 +52,22 @@ export function PassageList({ passages }: PassageListProps) {
                       >
                         {word.text}
                       </motion.span>
-                    ),
-                  )}
+                    ))}
                 </p>
                 <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">
                   <span>
-                    {formatShortTime(passage.start)} to{' '}
+                    {formatShortTime(passage.start)} {timeJoiner}{' '}
                     {formatShortTime(passage.end)}
                   </span>
-                  <span>{passage.text.length} characters</span>
+                  <span>
+                    {passage.text.length} {charactersSuffix}
+                  </span>
                   <span
                     className={
                       passage.breakReason === 'end' ? '' : 'text-primary'
                     }
                   >
-                    {BREAK_REASON_LABELS[passage.breakReason]}
+                    {breakReasonLabels[passage.breakReason]}
                   </span>
                 </p>
               </div>

@@ -1,7 +1,16 @@
 ---
+import { type WebLocale } from '../../lib/i18n'
+import { LANDING_COPY } from '../../lib/landing-copy'
 import { GITHUB_URL, INSTALLATION_HREF } from '../../lib/site-links'
 import AcousticCanvas from './acoustic-canvas.astro'
 import HeroVisualFrame from './hero-visual-frame.astro'
+
+interface Props {
+  locale?: WebLocale
+}
+
+const { locale = 'en' } = Astro.props
+const copy = LANDING_COPY[locale].hero
 ---
 
 <section
@@ -18,14 +27,11 @@ import HeroVisualFrame from './hero-visual-frame.astro'
           id="hero-heading"
           class="font-heading text-foreground text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.35rem]"
         >
-          Unlimited offline transcription, on your own machine
+          {copy.heading}
         </h1>
 
         <p class="text-muted-foreground mt-6 max-w-[54ch] text-lg leading-relaxed">
-          InfiniteScribe is a self-hosted web app for organizing audio and video
-          Files into Projects and Folders, transcribing them locally with
-          faster-whisper Transcription Models, editing timestamped Segments, and
-          exporting clean Transcripts to SRT, CSV, or TXT.
+          {copy.body}
         </p>
 
         <div class="mt-9 flex flex-wrap items-center gap-3">
@@ -33,7 +39,7 @@ import HeroVisualFrame from './hero-visual-frame.astro'
             href={INSTALLATION_HREF}
             class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
-            Get Started
+            {copy.primaryCta}
           </a>
           <a
             href={GITHUB_URL}
@@ -41,34 +47,40 @@ import HeroVisualFrame from './hero-visual-frame.astro'
             rel="noopener noreferrer"
             class="border-border bg-card/90 text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-10 items-center justify-center rounded-md border px-5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
-            View on GitHub
+            {copy.secondaryCta}
           </a>
         </div>
 
         <dl class="border-border mt-10 grid max-w-lg grid-cols-3 gap-6 border-t pt-6">
           <div>
-            <dt class="text-muted-foreground text-xs">Privacy</dt>
+            <dt class="text-muted-foreground text-xs">
+              {copy.stats.privacyLabel}
+            </dt>
             <dd class="font-heading text-foreground mt-0.5 text-sm font-semibold">
-              100% local
+              {copy.stats.privacyValue}
             </dd>
           </div>
           <div>
-            <dt class="text-muted-foreground text-xs">Languages</dt>
+            <dt class="text-muted-foreground text-xs">
+              {copy.stats.languagesLabel}
+            </dt>
             <dd class="font-heading text-foreground mt-0.5 text-sm font-semibold">
-              100 languages
+              {copy.stats.languagesValue}
             </dd>
           </div>
           <div>
-            <dt class="text-muted-foreground text-xs">License</dt>
+            <dt class="text-muted-foreground text-xs">
+              {copy.stats.licenseLabel}
+            </dt>
             <dd class="font-heading text-foreground mt-0.5 text-sm font-semibold">
-              AGPL-3.0 Open Source
+              {copy.stats.licenseValue}
             </dd>
           </div>
         </dl>
       </div>
 
       <div class="lg:col-span-6 lg:pl-4">
-        <HeroVisualFrame />
+        <HeroVisualFrame locale={locale} />
       </div>
     </div>
   </div>

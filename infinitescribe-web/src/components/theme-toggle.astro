@@ -2,9 +2,15 @@
 // Zero-React 2-state Dark/Light toggle synced with Starlight's `starlight-theme` storage key.
 interface Props {
   surface?: 'landing' | 'docs'
+  lightLabel?: string
+  darkLabel?: string
 }
 
-const { surface = 'landing' } = Astro.props
+const {
+  surface = 'landing',
+  lightLabel = 'Switch to light theme',
+  darkLabel = 'Switch to dark theme',
+} = Astro.props
 
 const surfaceClass =
   surface === 'docs'
@@ -15,8 +21,10 @@ const surfaceClass =
 <button
   type="button"
   data-theme-toggle
-  aria-label="Switch to light theme"
-  title="Switch to light theme"
+  data-label-light={lightLabel}
+  data-label-dark={darkLabel}
+  aria-label={lightLabel}
+  title={lightLabel}
   class={`inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent transition-colors focus-visible:ring-2 focus-visible:outline-none ${surfaceClass}`}
 >
   <svg
@@ -68,9 +76,11 @@ const surfaceClass =
       document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
 
     const syncLabels = (theme) => {
-      const label =
-        theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
       for (const button of getButtons()) {
+        const label =
+          theme === 'dark'
+            ? button.dataset.labelLight || 'Switch to light theme'
+            : button.dataset.labelDark || 'Switch to dark theme'
         button.setAttribute('aria-label', label)
         button.setAttribute('title', label)
       }

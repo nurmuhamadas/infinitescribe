@@ -7,14 +7,16 @@ import {
 } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 
+import { type WebLocale } from '../../lib/i18n'
+import { interpolate, LANDING_COPY } from '../../lib/landing-copy'
 import {
-  MOCK_FILE,
   formatPlayerTime,
   formatSegmentTime,
   type MockSegment,
 } from './walkthrough-data'
 
 interface StageReviewProps {
+  locale?: WebLocale
   segments: readonly MockSegment[]
   onUpdateSegment: (segmentId: string, nextText: string) => void
   onEditingChange: (isEditing: boolean) => void
@@ -28,10 +30,14 @@ const WAVEFORM_BARS = [
 ] as const
 
 export function StageReview({
+  locale = 'en',
   segments,
   onUpdateSegment,
   onEditingChange,
 }: StageReviewProps) {
+  const walkthrough = LANDING_COPY[locale].walkthrough
+  const copy = walkthrough.review
+  const mockFile = walkthrough.mockFile
   const [currentTime, setCurrentTime] = useState(
     segments[0]?.startSeconds ?? 0.4,
   )
@@ -48,16 +54,16 @@ export function StageReview({
     const interval = window.setInterval(() => {
       setCurrentTime((prev) => {
         const next = prev + (tickMs / 1000) * playbackSpeed
-        if (next >= MOCK_FILE.durationSeconds) {
+        if (next >= mockFile.durationSeconds) {
           setIsPlaying(false)
-          return MOCK_FILE.durationSeconds
+          return mockFile.durationSeconds
         }
         return next
       })
     }, tickMs)
 
     return () => window.clearInterval(interval)
-  }, [isPlaying, playbackSpeed])
+  }, [isPlaying, mockFile.durationSeconds, playbackSpeed])
 
   useEffect(() => {
     onEditingChange(editingId !== null)
@@ -100,7 +106,7 @@ export function StageReview({
 
   const progressRatio = Math.min(
     1,
-    Math.max(0, currentTime / MOCK_FILE.durationSeconds),
+    Math.max(0, currentTime / mockFile.durationSeconds),
   )
 
   return (
@@ -111,14 +117,12 @@ export function StageReview({
           <button
             type="button"
             onClick={() => {
-              if (currentTime >= MOCK_FILE.durationSeconds) {
+              if (currentTime >= mockFile.durationSeconds) {
                 setCurrentTime(0)
               }
               setIsPlaying((playing) => !playing)
             }}
-            aria-label={
-              isPlaying ? 'Pause audio preview' : 'Play audio preview'
-            }
+            aria-label={isPlaying ? copy.pauseAria : copy.playAria}
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {isPlaying ? (
@@ -131,11 +135,11 @@ export function StageReview({
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between text-xs">
               <span className="truncate font-medium text-foreground">
-                {MOCK_FILE.fileName}
+                {mockFile.fileName}
               </span>
               <span className="text-muted-foreground tabular-nums">
                 {formatPlayerTime(currentTime)} /{' '}
-                {formatPlayerTime(MOCK_FILE.durationSeconds)}
+                {formatPlayerTime(mockFile.durationSeconds)}
               </span>
             </div>
 
@@ -162,12 +166,15 @@ export function StageReview({
               <input
                 type="range"
                 min={0}
-                max={MOCK_FILE.durationSeconds}
+                max={mockFile.durationSeconds}
                 step={0.1}
                 value={Number(currentTime.toFixed(1))}
                 onChange={(event) => setCurrentTime(Number(event.target.value))}
-                aria-label="Audio timeline scrubber"
-                aria-valuetext={`${formatPlayerTime(currentTime)} of ${formatPlayerTime(MOCK_FILE.durationSeconds)}`}
+                aria-label={copy.timelineAria}
+                aria-valuetext={interpolate(copy.timelineValueTemplate, {
+                  current: formatPlayerTime(currentTime),
+                  total: formatPlayerTime(mockFile.durationSeconds),
+                })}
                 data-waveform-slider="true"
                 className="absolute inset-0 h-full w-full cursor-pointer touch-none appearance-none opacity-0 focus-visible:outline-none"
               />
@@ -179,7 +186,9 @@ export function StageReview({
             onClick={() =>
               setSpeedIndex((idx) => (idx + 1) % SPEED_OPTIONS.length)
             }
-            aria-label={`Playback speed ${playbackSpeed}×. Click to change.`}
+            aria-label={interpolate(copy.speedAriaTemplate, {
+              speed: playbackSpeed,
+            })}
             className="inline-flex min-h-9 min-w-11 shrink-0 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground tabular-nums transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {playbackSpeed}×
@@ -190,12 +199,8 @@ export function StageReview({
       {/* Clickable & inline-editable Segments */}
       <div className="rounded-lg border border-border bg-background/70 p-3">
         <div className="flex items-center justify-between border-b border-border pb-2 text-xs">
-          <span className="font-medium text-foreground">
-            Interactive Transcript
-          </span>
-          <span className="text-muted-foreground">
-            Click a timestamp to seek, or edit any Segment
-          </span>
+          <span className="font-medium text-foreground">{copy.heading}</span>
+          <span className="text-muted-foreground">{copy.subheading}</span>
         </div>
 
         <ul className="mt-2.5 space-y-2">
@@ -216,7 +221,9 @@ export function StageReview({
                   <button
                     type="button"
                     onClick={() => handleSeekToSegment(segment)}
-                    aria-label={`Seek to Segment starting at ${formatSegmentTime(segment.startSeconds)}`}
+                    aria-label={interpolate(copy.seekAriaTemplate, {
+                      time: formatSegmentTime(segment.startSeconds),
+                    })}
                     className={`inline-flex min-h-7 shrink-0 items-center rounded px-1.5 py-0.5 font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
                       isActive
                         ? 'bg-primary text-primary-foreground'
@@ -242,12 +249,12 @@ export function StageReview({
                             }
                           }}
                           rows={2}
-                          aria-label="Edit Segment text"
+                          aria-label={copy.editTextareaAria}
                           className="w-full resize-none rounded-md border border-input bg-background px-2.5 py-1.5 text-xs leading-relaxed text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                         />
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] text-muted-foreground">
-                            Ctrl+Enter to save, Esc to cancel
+                            {copy.shortcutHint}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -256,7 +263,7 @@ export function StageReview({
                               className="inline-flex min-h-8 items-center gap-1 rounded border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                             >
                               <XIcon className="size-3" aria-hidden="true" />
-                              Cancel
+                              {copy.cancel}
                             </button>
                             <button
                               type="button"
@@ -268,7 +275,7 @@ export function StageReview({
                                 className="size-3"
                                 aria-hidden="true"
                               />
-                              Save
+                              {copy.save}
                             </button>
                           </div>
                         </div>
@@ -285,13 +292,15 @@ export function StageReview({
                         <div className="flex shrink-0 items-center gap-1.5">
                           {segment.isEdited && (
                             <span className="rounded bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                              Edited
+                              {copy.editedBadge}
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => handleStartEdit(segment)}
-                            aria-label={`Edit Segment ${formatSegmentTime(segment.startSeconds)}`}
+                            aria-label={interpolate(copy.editAriaTemplate, {
+                              time: formatSegmentTime(segment.startSeconds),
+                            })}
                             className="inline-flex size-9 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                           >
                             <PencilSimpleIcon

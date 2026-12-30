@@ -9,9 +9,15 @@ import { DEMO_FILE_STEM, EXPORT_FORMATS } from './export-demo-data'
 
 interface ExportOutputProps {
   passages: readonly Passage[]
+  fileStem?: string
+  formatAriaLabel?: string
 }
 
-export function ExportOutput({ passages }: ExportOutputProps) {
+export function ExportOutput({
+  passages,
+  fileStem = DEMO_FILE_STEM,
+  formatAriaLabel = 'Export format',
+}: ExportOutputProps) {
   const baseId = useId()
   const [format, setFormat] = useState<ExportFormat>('srt')
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -37,7 +43,7 @@ export function ExportOutput({ passages }: ExportOutputProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2">
         <div
           role="tablist"
-          aria-label="Export format"
+          aria-label={formatAriaLabel}
           onKeyDown={handleTabKeyDown}
           className="flex gap-1"
         >
@@ -68,7 +74,7 @@ export function ExportOutput({ passages }: ExportOutputProps) {
           })}
         </div>
         <span className="truncate font-mono text-xs text-muted-foreground">
-          {DEMO_FILE_STEM}.{format}
+          {fileStem}.{format}
         </span>
       </div>
       <pre

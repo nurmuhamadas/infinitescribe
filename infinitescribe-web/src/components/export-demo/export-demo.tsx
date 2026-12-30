@@ -2,6 +2,8 @@ import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react'
 import { MotionConfig } from 'motion/react'
 import { useId, useMemo, useState } from 'react'
 
+import { type WebLocale } from '../../lib/i18n'
+import { interpolate, LANDING_COPY } from '../../lib/landing-copy'
 import {
   resegmentWords,
   type BreakReason,
@@ -11,8 +13,7 @@ import {
 import {
   DEFAULT_DEMO_OPTIONS,
   NUMERIC_CONTROLS,
-  SAMPLE_WORDS,
-  formatSplitCount,
+  type NumericControl,
 } from './export-demo-data'
 import { ExportOutput } from './export-output'
 import { PassageList } from './passage-list'
@@ -33,12 +34,17 @@ function countBreaks(
   return counts
 }
 
-export function ExportDemo() {
+interface ExportDemoProps {
+  locale?: WebLocale
+}
+
+export function ExportDemo({ locale = 'en' }: ExportDemoProps) {
+  const copy = LANDING_COPY[locale].exportDemo
   const switchId = useId()
   const [options, setOptions] = useState<ResegmentOptions>(DEFAULT_DEMO_OPTIONS)
   const passages = useMemo(
-    () => resegmentWords(SAMPLE_WORDS, options),
-    [options],
+    () => resegmentWords(copy.sampleWords, options),
+    [copy.sampleWords, options],
   )
   const breaks = countBreaks(passages)
   const isDefault =
@@ -46,6 +52,22 @@ export function ExportDemo() {
     options.maxDuration === DEFAULT_DEMO_OPTIONS.maxDuration &&
     options.maxChars === DEFAULT_DEMO_OPTIONS.maxChars &&
     options.sentenceAware === DEFAULT_DEMO_OPTIONS.sentenceAware
+
+  const localizedControls: NumericControl[] = NUMERIC_CONTROLS.map(
+    (control) => ({
+      ...control,
+      label: copy.controls[control.key],
+      unit: control.key === 'maxDuration' ? copy.controls.durationUnit : '',
+    }),
+  )
+
+  const formatSplits = (count: number) =>
+    count === 0
+      ? copy.noSplits
+      : interpolate(
+          count === 1 ? copy.oneSplitTemplate : copy.manySplitsTemplate,
+          { count },
+        )
 
   return (
     <MotionConfig reducedMotion="user">
@@ -60,24 +82,22 @@ export function ExportDemo() {
               id="export-demo-heading"
               className="font-heading text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
             >
-              Re-segment a Transcript without transcribing it again
+              {copy.heading}
             </h2>
             <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">
-              InfiniteScribe keeps a timestamp for every word, so export can
-              regroup them into new passages on the spot. Drag the limits below.
-              The output is what InfiniteScribe would write for this 18-second
-              clip.
+              {copy.body}
             </p>
           </div>
 
           <div className="mt-12 grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
             <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-5 lg:self-start">
-              {NUMERIC_CONTROLS.map((control) => (
+              {localizedControls.map((control) => (
                 <SliderRow
                   key={control.key}
                   control={control}
                   value={options[control.key]}
                   splits={breaks[control.reason]}
+                  formatSplits={formatSplits}
                   onChange={(value) =>
                     setOptions((current) => ({
                       ...current,
@@ -93,7 +113,7 @@ export function ExportDemo() {
                     htmlFor={switchId}
                     className="text-sm font-medium text-foreground"
                   >
-                    Split at sentence ends
+                    {copy.sentenceAwareLabel}
                   </label>
                   <button
                     id={switchId}
@@ -123,7 +143,7 @@ export function ExportDemo() {
                 <div className="mt-1 flex justify-between gap-3 text-xs text-muted-foreground">
                   <code className="font-mono">sentence_aware</code>
                   <span className="tabular-nums">
-                    {formatSplitCount(breaks.sentence)}
+                    {formatSplits(breaks.sentence)}
                   </span>
                 </div>
               </div>
@@ -138,7 +158,7 @@ export function ExportDemo() {
                   className="size-4"
                   aria-hidden="true"
                 />
-                Reset to defaults
+                {copy.resetLabel}
               </button>
             </div>
 
@@ -146,13 +166,16 @@ export function ExportDemo() {
               <div className="rounded-xl border border-border bg-card p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <h3 className="font-heading text-base font-semibold text-foreground">
-                    Passages on the timeline
+                    {copy.timelineHeading}
                   </h3>
                   <p
                     className="text-sm text-muted-foreground tabular-nums"
                     aria-live="polite"
                   >
-                    {passages.length} passages from {SAMPLE_WORDS.length} words
+                    {interpolate(copy.passagesCountTemplate, {
+                      passages: passages.length,
+                      words: copy.sampleWords.length,
+                    })}
                   </p>
                 </div>
                 <div className="mt-4">
@@ -164,13 +187,23 @@ export function ExportDemo() {
                 <div className="min-w-0 rounded-xl border border-border bg-card px-5 py-2">
                   <div
                     tabIndex={0}
-                    aria-label="Passages"
+                    aria-label={copy.passagesAria}
                     className="themed-scroll max-h-116 overflow-auto rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
-                    <PassageList passages={passages} />
+                    <PassageList
+                      passages={passages}
+                      words={copy.sampleWords}
+                      breakReasonLabels={copy.breakReasons}
+                      timeJoiner={copy.timeJoiner}
+                      charactersSuffix={copy.charactersSuffix}
+                    />
                   </div>
                 </div>
-                <ExportOutput passages={passages} />
+                <ExportOutput
+                  passages={passages}
+                  fileStem={copy.fileStem}
+                  formatAriaLabel={copy.exportFormatAria}
+                />
               </div>
             </div>
           </div>

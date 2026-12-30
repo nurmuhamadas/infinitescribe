@@ -7,48 +7,24 @@ import {
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 
-import {
-  MOCK_FILE,
-  formatSegmentTime,
-  type MockSegment,
-} from './walkthrough-data'
+import { type WebLocale } from '../../lib/i18n'
+import { LANDING_COPY } from '../../lib/landing-copy'
+import { formatSegmentTime, type MockSegment } from './walkthrough-data'
 
 interface StageTranscribeProps {
+  locale?: WebLocale
   segments: readonly MockSegment[]
   reducedMotion: boolean
 }
 
-const SSE_MILESTONES = [
-  {
-    threshold: 0,
-    status: 'queued',
-    percent: 0,
-    note: 'Enqueued on local TranscriptionWorker',
-  },
-  {
-    threshold: 25,
-    status: 'processing',
-    percent: 25,
-    note: 'Loaded faster-whisper from local cache',
-  },
-  {
-    threshold: 65,
-    status: 'processing',
-    percent: 65,
-    note: 'Generating word-level timestamps',
-  },
-  {
-    threshold: 100,
-    status: 'completed',
-    percent: 100,
-    note: 'Transcript and Segments saved to SQLite',
-  },
-] as const
-
 export function StageTranscribe({
+  locale = 'en',
   segments,
   reducedMotion,
 }: StageTranscribeProps) {
+  const walkthrough = LANDING_COPY[locale].walkthrough
+  const copy = walkthrough.transcribe
+  const mockFile = walkthrough.mockFile
   const [progress, setProgress] = useState(reducedMotion ? 100 : 12)
   const [runId, setRunId] = useState(0)
 
@@ -85,10 +61,10 @@ export function StageTranscribe({
             </div>
             <div>
               <p className="text-sm font-medium text-foreground">
-                {MOCK_FILE.fileName}
+                {mockFile.fileName}
               </p>
               <p className="text-xs text-muted-foreground">
-                faster-whisper ({MOCK_FILE.model}) — local files only
+                faster-whisper ({mockFile.model}) — {copy.localFilesSuffix}
               </p>
             </div>
           </div>
@@ -96,7 +72,7 @@ export function StageTranscribe({
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
               <CpuIcon className="size-3.5" aria-hidden="true" />
-              CUDA GPU / CPU fallback
+              {copy.hardwareBadge}
             </span>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
@@ -112,10 +88,10 @@ export function StageTranscribe({
                     weight="fill"
                     aria-hidden="true"
                   />
-                  completed
+                  {copy.statusCompleted}
                 </>
               ) : (
-                'processing'
+                copy.statusProcessing
               )}
             </span>
           </div>
@@ -124,9 +100,7 @@ export function StageTranscribe({
         {/* Progress bar */}
         <div className="mt-3.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">
-              Live Server-Sent Events stream
-            </span>
+            <span className="text-muted-foreground">{copy.sseStreamLabel}</span>
             <div className="flex items-center gap-2">
               <span className="font-medium text-foreground tabular-nums">
                 {progress}%
@@ -141,7 +115,7 @@ export function StageTranscribe({
                     className="size-3"
                     aria-hidden="true"
                   />
-                  Replay
+                  {copy.replay}
                 </button>
               )}
             </div>
@@ -152,7 +126,7 @@ export function StageTranscribe({
             aria-valuenow={progress}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Transcription progress"
+            aria-label={copy.progressAria}
           >
             <motion.div
               className="h-full rounded-full bg-primary"
@@ -171,14 +145,12 @@ export function StageTranscribe({
       <div className="rounded-lg border border-border bg-background/70 p-3">
         <div className="flex items-center justify-between border-b border-border pb-2 text-xs">
           <span className="font-medium text-foreground">
-            {isCompleted
-              ? 'Saved Transcript Segments'
-              : 'Live file_status SSE events'}
+            {isCompleted ? copy.savedSegmentsHeading : copy.liveEventsHeading}
           </span>
           <span className="text-muted-foreground tabular-nums">
             {isCompleted
-              ? `${segments.length} Segments saved`
-              : `${progress}% transcribed`}
+              ? `${segments.length} ${copy.segmentsSavedSuffix}`
+              : `${progress}${copy.percentTranscribedSuffix}`}
           </span>
         </div>
 
@@ -203,7 +175,7 @@ export function StageTranscribe({
           </ul>
         ) : (
           <ul className="mt-2.5 space-y-2">
-            {SSE_MILESTONES.map((event) => {
+            {copy.milestones.map((event) => {
               const reached = progress >= event.threshold
               return (
                 <li

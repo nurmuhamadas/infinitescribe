@@ -8,6 +8,13 @@ import { GITHUB_URL } from './src/lib/site-links.ts'
 
 export default defineConfig({
   site: SITE_URL,
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en', 'id'],
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
   build: {
     inlineStylesheets: 'always',
   },

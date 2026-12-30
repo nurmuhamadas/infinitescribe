@@ -7,10 +7,11 @@ import {
 } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 
+import { type WebLocale } from '../../lib/i18n'
+import { interpolate, LANDING_COPY } from '../../lib/landing-copy'
 import { renderExport } from '../../lib/resegment'
 import {
   DEFAULT_RESEGMENT_OPTIONS,
-  MOCK_FILE,
   getExportDownloadFilename,
   resegmentTranscript,
   type ExportFormat,
@@ -19,6 +20,7 @@ import {
 } from './walkthrough-data'
 
 interface StageExportProps {
+  locale?: WebLocale
   segments: readonly MockSegment[]
 }
 
@@ -74,7 +76,10 @@ function OptionPillGroup<T extends number>({
   )
 }
 
-export function StageExport({ segments }: StageExportProps) {
+export function StageExport({ locale = 'en', segments }: StageExportProps) {
+  const walkthrough = LANDING_COPY[locale].walkthrough
+  const copy = walkthrough.export
+  const mockFile = walkthrough.mockFile
   const [selectedFormats, setSelectedFormats] = useState<ExportFormat[]>([
     'srt',
   ])
@@ -98,7 +103,7 @@ export function StageExport({ segments }: StageExportProps) {
   )
 
   const downloadFilename = getExportDownloadFilename(
-    MOCK_FILE.fileStem,
+    mockFile.fileStem,
     selectedFormats,
   )
   const isZipBundle = selectedFormats.length > 1
@@ -122,7 +127,7 @@ export function StageExport({ segments }: StageExportProps) {
       <div className="flex flex-col gap-3.5 rounded-lg border border-border bg-card p-3.5">
         <div>
           <span className="block text-xs font-medium text-foreground">
-            Export formats
+            {copy.formatsLabel}
           </span>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {ALL_FORMATS.map((fmt) => {
@@ -155,17 +160,17 @@ export function StageExport({ segments }: StageExportProps) {
             })}
           </div>
           <p className="mt-1.5 text-[11px] text-muted-foreground">
-            Select multiple formats to bundle as a .zip archive.
+            {copy.zipHint}
           </p>
         </div>
 
         <div className="space-y-2.5 border-t border-border pt-3">
           <span className="block text-xs font-medium text-foreground">
-            Re-segmentation rules
+            {copy.rulesLabel}
           </span>
 
           <OptionPillGroup
-            label="Max words per passage"
+            label={copy.maxWordsLabel}
             options={MAX_WORDS_PRESETS}
             value={options.maxWords as (typeof MAX_WORDS_PRESETS)[number]}
             onChange={(maxWords) =>
@@ -174,7 +179,7 @@ export function StageExport({ segments }: StageExportProps) {
           />
 
           <OptionPillGroup
-            label="Max duration"
+            label={copy.maxDurationLabel}
             options={MAX_DURATION_PRESETS}
             value={options.maxDuration as (typeof MAX_DURATION_PRESETS)[number]}
             formatLabel={(secs) => `${secs}s`}
@@ -184,7 +189,7 @@ export function StageExport({ segments }: StageExportProps) {
           />
 
           <OptionPillGroup
-            label="Max characters"
+            label={copy.maxCharsLabel}
             options={MAX_CHARS_PRESETS}
             value={options.maxChars as (typeof MAX_CHARS_PRESETS)[number]}
             onChange={(maxChars) =>
@@ -204,7 +209,9 @@ export function StageExport({ segments }: StageExportProps) {
             }
             className="flex min-h-9 w-full items-center justify-between rounded-md border border-border bg-background px-2.5 py-1.5 text-xs transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            <span className="font-medium text-foreground">Sentence-aware</span>
+            <span className="font-medium text-foreground">
+              {copy.sentenceAwareLabel}
+            </span>
             <span
               className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
                 options.sentenceAware
@@ -212,7 +219,7 @@ export function StageExport({ segments }: StageExportProps) {
                   : 'bg-muted text-muted-foreground'
               }`}
             >
-              {options.sentenceAware ? 'On' : 'Off'}
+              {options.sentenceAware ? copy.onLabel : copy.offLabel}
             </span>
           </button>
         </div>
@@ -253,8 +260,10 @@ export function StageExport({ segments }: StageExportProps) {
             })}
           </div>
           <span className="text-[11px] text-muted-foreground tabular-nums">
-            {passages.length} passages
-            {editedCount > 0 ? ` (${editedCount} edited)` : ''}
+            {passages.length} {copy.passagesSuffix}
+            {editedCount > 0
+              ? ` (${interpolate(copy.editedCountTemplate, { count: editedCount })})`
+              : ''}
           </span>
         </div>
 
