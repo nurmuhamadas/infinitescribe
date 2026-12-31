@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/nurmuhamadas/infinitescribe/compare/v0.2.1...v0.3.0) (2026-12-31)
+
+
+### Features
+
+* **fe:** add i18n foundation, Display Language switcher, and app shell localization ([#175](https://github.com/nurmuhamadas/infinitescribe/issues/175)) ([8155689](https://github.com/nurmuhamadas/infinitescribe/commit/8155689beb05d3b8261480deb28959548687b761))
+* **i18n:** localize Files, Transcript review/export, and Whisper language catalog ([#177](https://github.com/nurmuhamadas/infinitescribe/issues/177)) ([27fc525](https://github.com/nurmuhamadas/infinitescribe/commit/27fc525ad87cce7f1df0cb841105b8d3bf800f55))
+* **i18n:** localize Projects and Folders with backend HTTP error codes ([#180](https://github.com/nurmuhamadas/infinitescribe/issues/180)) ([c7e9ad6](https://github.com/nurmuhamadas/infinitescribe/commit/c7e9ad6c11969abe8086fb9bf51e29755bc3a824))
+* **i18n:** localize Settings, Transcription Models, system warnings, and onboarding tours ([#178](https://github.com/nurmuhamadas/infinitescribe/issues/178)) ([0155965](https://github.com/nurmuhamadas/infinitescribe/commit/015596504490a7abc7426b4320c4784026e00808))
+* **web:** add i18n routing, Indonesian landing page, language switcher, and SEO ([#176](https://github.com/nurmuhamadas/infinitescribe/issues/176)) ([a301aad](https://github.com/nurmuhamadas/infinitescribe/commit/a301aad99561497dc706ceba7975e0814c78ac9a))
+* **web:** add Starlight Bahasa Indonesia docs and 18-route smoke test ([#179](https://github.com/nurmuhamadas/infinitescribe/issues/179)) ([1851754](https://github.com/nurmuhamadas/infinitescribe/commit/18517549fe4a0814bbcba830617c679527373692))
+
+
+### Bug Fixes
+
+* **fe:** prevent header navbar overflow on mobile viewports ([e0c3281](https://github.com/nurmuhamadas/infinitescribe/commit/e0c32814076d3086ea5dd707206bda449d943966))
+
 ## [0.2.1](https://github.com/nurmuhamadas/infinitescribe/compare/v0.2.0...v0.2.1) (2026-12-28)
 
 
